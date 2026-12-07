@@ -51,7 +51,7 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         with seite.expect_download() as herunterladen:
             seite.click("text=Als Excel herunterladen")
         assert herunterladen.value.suggested_filename.endswith(".xlsx")
-        assert seite.locator(".liste").count() == 3
+        assert seite.locator(".liste").count() == 4  # Arten, Befunde, Linien, Fahrten
         seite.screenshot(path=SCREENSHOT_ORDNER / "pruefergebnis.png", full_page=True)
 
         # Fahrten nach roten Perlen sortieren (absteigend): Fahrt 3#L1 mit B3-Fehler zuerst

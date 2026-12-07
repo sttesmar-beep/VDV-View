@@ -36,7 +36,7 @@ def zeilen(mappe: Workbook, blatt: str) -> list[dict[str, object]]:
 def test_blaetter_und_zahlen_passen_zur_oberflaeche(tmp_path: Path) -> None:
     analyse = analyse_von(erzeuge_event_liste(), tmp_path)
     mappe = mappe_von(analyse)
-    assert mappe.sheetnames == ["Übersicht", "Befunde", "Fahrten", "Halte"]
+    assert mappe.sheetnames == ["Übersicht", "Befunde", "Linien", "Fahrten", "Halte"]
 
     uebersicht = {zeile[0]: zeile[1] for zeile in mappe["Übersicht"].iter_rows(values_only=True)}
     assert uebersicht["Telegramme"] == 38
@@ -53,6 +53,12 @@ def test_blaetter_und_zahlen_passen_zur_oberflaeche(tmp_path: Path) -> None:
 
     fahrten = zeilen(mappe, "Fahrten")
     halte = zeilen(mappe, "Halte")
+    linien = zeilen(mappe, "Linien")
+    assert [z["Linie"] for z in linien] == ["L1", "L2", "L3"]
+    assert sum(int(str(z["Halte"])) for z in linien) == len(halte)
+    assert sum(int(str(z["Fahrten"])) for z in linien) == len(fahrten)
+    assert uebersicht["Halte mit Echtzeit"] == 1
+    assert mappe["Linien"]["H2"].number_format == "0%"
     assert [f["Fahrt"] for f in fahrten] == [f.fahrt for f in analyse.fahrten]
     # Gegenrechnung: Halte je Perlenfarbe (Fahrten) = gezählte Perlen im Blatt Halte
     for nr, (zeile, fahrt) in enumerate(zip(fahrten, analyse.fahrten, strict=True), start=1):
@@ -95,6 +101,7 @@ def test_leere_analyse_und_dateiname(tmp_path: Path) -> None:
     analyse = analyse_von(b'<StatusAnfrage Sender="x"/>', tmp_path, "t.xml")
     mappe = mappe_von(analyse)
     assert zeilen(mappe, "Fahrten") == [] and zeilen(mappe, "Halte") == []
+    assert zeilen(mappe, "Linien") == []
     assert dateiname(analyse) == f"vdv-view_{analyse.kennung}.xlsx"  # keine Empfangszeit
     mit_zeit = analyse_von(erzeuge_event_liste(), tmp_path)
     assert dateiname(mit_zeit).startswith("vdv-view_2026-01-1")

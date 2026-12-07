@@ -57,8 +57,12 @@ filtern eine Suche (Linie, Richtung, Fahrt; mehrere Wörter müssen alle vorkomm
 (mit Fehlern, mit Fehlern oder Warnungen, ohne Echtzeit, fällt aus); die Einstellung bleibt beim
 Zurückblättern erhalten.
 
+**Echtzeit je Linie** zeigt je Linie den Anteil der Halte, deren letzte Meldung eine Prognose oder
+Ist-Zeit enthält, und die Fahrten ganz ohne Echtzeit; die Kachel oben zeigt den Wert über alle
+Fahrten. Gezählt wird unabhängig von Befunden (ein Halt mit Befund behält seine Echtzeit).
+
 **Als Excel herunterladen** (oben im Prüfergebnis) liefert eine Arbeitsmappe mit den Blättern
-Übersicht, Befunde (mit Linie und Fahrt), Fahrten (wie die Fahrtenliste) und Halte (je Fahrt die
+Übersicht, Befunde (mit Linie und Fahrt), Linien (Echtzeit-Quote), Fahrten (wie die Fahrtenliste) und Halte (je Fahrt die
 Perlenschnur: Soll, letzte Prognose, Status, Abweichung, Perlenfarbe, Befunde am Halt). Zeiten in
 Ortszeit; alle Tabellen mit Filter und fixierter Kopfzeile.
 

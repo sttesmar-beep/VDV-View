@@ -40,6 +40,13 @@ class Fahrt:
     befunde: list[Befund] = field(default_factory=list, repr=False, compare=False)
     # Anzahl Halte je Perlenfarbe (siehe perlenschnur.ZUSTAENDE), gesetzt von zaehle_zustaende
     zustaende: dict[str, int] = field(default_factory=dict, repr=False, compare=False)
+    # Anzahl Halte je Echtzeit (siehe perlenschnur.ECHTZEIT), unabhängig von Befunden
+    echtzeit: dict[str, int] = field(default_factory=dict, repr=False, compare=False)
+
+    @property
+    def hat_echtzeit(self) -> bool:
+        """Mindestens ein Halt mit Prognose oder Ist-Zeit."""
+        return self.echtzeit.get("real", 0) + self.echtzeit.get("prognose", 0) > 0
 
     @property
     def zaehler_schwere(self) -> dict[str, int]:

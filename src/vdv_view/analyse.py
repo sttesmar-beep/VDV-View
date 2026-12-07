@@ -6,6 +6,7 @@ Ergebnisse liegen nur im Arbeitsspeicher (Ablage mit begrenzter Größe), nichts
 from __future__ import annotations
 
 import logging
+import re
 import secrets
 import threading
 import time
@@ -30,6 +31,51 @@ from vdv_view.pruefung import (
 from vdv_view.schemas import SchemaVerzeichnis, VersionsErgebnis, erkenne_version
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class LinienQuote:
+    """Echtzeit je Linie: wie viele Halte haben eine Ist-Zeit oder Prognose."""
+
+    linie: str
+    fahrten: int
+    ohne_echtzeit: int  # Fahrten, bei denen kein Halt eine Prognose oder Ist-Zeit hat
+    real: int
+    prognose: int
+    soll: int
+
+    @property
+    def halte(self) -> int:
+        return self.real + self.prognose + self.soll
+
+    @property
+    def quote(self) -> float:
+        """Anteil der Halte mit Echtzeit (Real oder Prognose), 0 bis 1."""
+        return (self.real + self.prognose) / self.halte if self.halte else 0.0
+
+
+def _natuerlich(text: str) -> tuple[tuple[int, int | str], ...]:
+    """Sortierschlüssel, bei dem Zahlen als Zahlen zählen (Linie 2 vor Linie 10)."""
+    teile = re.split(r"(\d+)", text.casefold())
+    return tuple((0, int(t)) if t.isdigit() else (1, t) for t in teile if t)
+
+
+def linien_quoten(fahrten: list[Fahrt]) -> list[LinienQuote]:
+    """Echtzeit-Quote je Linie, nach Linie sortiert (Zahlen als Zahlen)."""
+    je_linie: dict[str, list[Fahrt]] = {}
+    for fahrt in fahrten:
+        je_linie.setdefault(fahrt.linie or "–", []).append(fahrt)
+    return [
+        LinienQuote(
+            linie=linie,
+            fahrten=len(liste),
+            ohne_echtzeit=sum(not f.hat_echtzeit for f in liste),
+            real=sum(f.echtzeit.get("real", 0) for f in liste),
+            prognose=sum(f.echtzeit.get("prognose", 0) for f in liste),
+            soll=sum(f.echtzeit.get("soll", 0) for f in liste),
+        )
+        for linie, liste in sorted(je_linie.items(), key=lambda e: (_natuerlich(e[0]), e[0]))
+    ]
 
 
 @dataclass
@@ -70,6 +116,23 @@ class Analyse:
     def gueltige_telegramme(self) -> int:
         mit_fehler = {b.telegramm for b in self.befunde if b.regel in ("A1", "A2")}
         return len(self.telegramme) - len(mit_fehler)
+
+    @property
+    def linien(self) -> list[LinienQuote]:
+        return linien_quoten(self.fahrten)
+
+    @property
+    def gesamt_quote(self) -> LinienQuote:
+        """Echtzeit über alle Fahrten (dieselbe Berechnung wie je Linie)."""
+        quoten = self.linien
+        return LinienQuote(
+            "alle",
+            sum(q.fahrten for q in quoten),
+            sum(q.ohne_echtzeit for q in quoten),
+            sum(q.real for q in quoten),
+            sum(q.prognose for q in quoten),
+            sum(q.soll for q in quoten),
+        )
 
     def fahrt(self, index: int) -> Fahrt | None:
         """Fahrt nach Position in der (sortierten) Fahrtenliste, ab 1."""
@@ -162,6 +225,11 @@ def zusammenfassung(analyse: Analyse) -> str:
         f"Befunde {'/'.join(str(n) for n in f.zaehler_schwere.values())} | "
         f"Perlen {' '.join(f'{z}={f.zustaende[z]}' for z in ZUSTAENDE if f.zustaende[z])}"
         for f in analyse.fahrten
+    ]
+    zeilen += [
+        f"Linie: {q.linie} | {q.fahrten} Fahrten, {q.ohne_echtzeit} ohne Echtzeit | "
+        f"Halte real={q.real} prognose={q.prognose} soll={q.soll} | Echtzeit {q.quote:.0%}"
+        for q in analyse.linien
     ]
     zeilen += [f"Hinweis: {h}" for h in analyse.hinweise]
     return "\n".join(zeilen) + "\n"

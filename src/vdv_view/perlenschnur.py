@@ -21,6 +21,8 @@ from vdv_view.pruefung import FEHLER, HINWEIS, SCHWEREN, WARNUNG, Befund
 
 # Perlenfarben in Anzeigereihenfolge (Legende, Spalten der Fahrtenliste)
 ZUSTAENDE = ("real", "prognose", "soll", "hinweis", "warnung", "fehler")
+# Echtzeit eines Halts unabhängig von Befunden (Grundlage der Echtzeit-Quote)
+ECHTZEIT = ("real", "prognose", "soll")
 
 # Größte Abweichung der Sollzeit, bei der ein mehrfach vorkommender Halt noch derselbe ist
 GLEICHER_HALT = timedelta(minutes=30)
@@ -109,17 +111,22 @@ class Halt:
         return ""
 
     @property
-    def zustand(self) -> str:
-        """Farbe der Perle: fehler, warnung, hinweis, real, prognose oder soll."""
-        schwere = self.schwere
-        if schwere:
-            return {FEHLER: "fehler", WARNUNG: "warnung", HINWEIS: "hinweis"}[schwere]
+    def echtzeit(self) -> str:
+        """Was die letzte Meldung zum Halt liefert: real, prognose oder soll (ohne Befunde)."""
         letzte = self.letzte
         if "Real" in (letzte.status_an, letzte.status_ab):
             return "real"
         if letzte.prognose_an or letzte.prognose_ab:
             return "prognose"
         return "soll"
+
+    @property
+    def zustand(self) -> str:
+        """Farbe der Perle: fehler, warnung, hinweis, sonst die Echtzeit (real, prognose, soll)."""
+        schwere = self.schwere
+        if schwere:
+            return {FEHLER: "fehler", WARNUNG: "warnung", HINWEIS: "hinweis"}[schwere]
+        return self.echtzeit
 
 
 @dataclass
@@ -229,10 +236,11 @@ def baue_perlenschnur(fahrt: Fahrt, telegramme: list[Telegramm]) -> Perlenschnur
 
 
 def zaehle_zustaende(fahrten: list[Fahrt], telegramme: list[Telegramm]) -> None:
-    """Je Fahrt die Halte je Perlenfarbe zählen (dieselbe Berechnung wie die Perlenschnur)."""
+    """Je Fahrt die Halte je Perlenfarbe und je Echtzeit zählen (wie die Perlenschnur)."""
     for fahrt in fahrten:
         halte = baue_perlenschnur(fahrt, telegramme).halte
         fahrt.zustaende = {z: sum(h.zustand == z for h in halte) for z in ZUSTAENDE}
+        fahrt.echtzeit = {e: sum(h.echtzeit == e for h in halte) for e in ECHTZEIT}
 
 
 def beschreibe(perlenschnur: Perlenschnur) -> str:

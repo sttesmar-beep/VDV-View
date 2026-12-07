@@ -12,6 +12,7 @@
   <div class="kachel"><span class="wert">{{ z['Warnung'] }}</span><span class="name">Warnungen</span></div>
   <div class="kachel"><span class="wert">{{ z['Hinweis'] }}</span><span class="name">Hinweise</span></div>
   <div class="kachel"><span class="wert">{{ analyse.fahrten|length }}</span><span class="name">Fahrten</span></div>
+  {% if analyse.fahrten %}{% set g = analyse.gesamt_quote %}<div class="kachel" title="{{ g.real + g.prognose }} von {{ g.halte }} Halten mit Prognose oder Ist-Zeit"><span class="wert">{{ '%.0f'|format(g.quote * 100) }} %</span><span class="name">Halte mit Echtzeit</span></div>{% endif %}
 </section>
 
 <table class="eigenschaften">
@@ -76,6 +77,26 @@
 </table>
 {% endif %}
 
+{% if analyse.fahrten %}
+<h2 id="linien">Echtzeit je Linie <span class="gedaempft">– Anteil der Halte, deren letzte Meldung eine Prognose oder Ist-Zeit enthält</span></h2>
+<table class="liste sortierbar" id="linientabelle">
+  <thead><tr><th>Linie</th><th class="zahl">Fahrten</th><th class="zahl">ohne Echtzeit</th><th class="zahl">Halte</th>
+  <th class="zahl perlenspalte" title="Halte: Ist-Zeit (Real)" aria-label="Halte: Ist-Zeit (Real)"><span class="perle real"></span></th>
+  <th class="zahl perlenspalte" title="Halte: Prognose" aria-label="Halte: Prognose"><span class="perle prognose"></span></th>
+  <th class="zahl perlenspalte" title="Halte: nur Soll" aria-label="Halte: nur Soll"><span class="perle soll"></span></th>
+  <th class="zahl">Echtzeit</th></tr></thead>
+  <tbody>
+  {% for q in analyse.linien %}
+  <tr>
+    <td>{{ q.linie }}</td><td class="zahl">{{ q.fahrten }}</td><td class="zahl{{ ' fehlerzahl' if q.ohne_echtzeit }}">{{ q.ohne_echtzeit or '' }}</td><td class="zahl">{{ q.halte }}</td>
+    <td class="zahl">{{ q.real }}</td><td class="zahl">{{ q.prognose }}</td><td class="zahl">{{ q.soll }}</td>
+    <td class="zahl quote" data-wert="{{ '%.4f'|format(q.quote) }}"><span class="balken" aria-hidden="true"><span style="width: {{ '%.1f'|format(q.quote * 100) }}%"></span></span> {{ '%.0f'|format(q.quote * 100) }} %</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
 <h2 id="fahrten">Fahrten <span class="gedaempft">({{ analyse.fahrten|length }}) – Klick auf die Fahrt zeigt die Perlenschnur, Klick auf eine Spaltenüberschrift sortiert</span></h2>
 {% if not analyse.fahrten %}
 <p class="gedaempft">Keine IstFahrt-Meldungen enthalten.</p>
@@ -102,7 +123,7 @@
   <tbody>
   {% for f in analyse.fahrten %}
   {% set fz = f.zaehler_schwere %}
-  <tr data-suche="{{ [f.linie, f.richtung, f.fahrt]|join(' ')|lower }}" data-fehler="{{ fz['Fehler'] }}" data-warnung="{{ fz['Warnung'] }}" data-echtzeit="{{ f.zustaende['real'] + f.zustaende['prognose'] }}" data-faellt-aus="{{ 1 if f.faellt_aus else 0 }}">
+  <tr data-suche="{{ [f.linie, f.richtung, f.fahrt]|join(' ')|lower }}" data-fehler="{{ fz['Fehler'] }}" data-warnung="{{ fz['Warnung'] }}" data-echtzeit="{{ 1 if f.hat_echtzeit else 0 }}" data-faellt-aus="{{ 1 if f.faellt_aus else 0 }}">
     <td>{{ f.linie }}</td><td>{{ f.richtung }}</td><td><a href="/analyse/{{ analyse.kennung }}/fahrt/{{ loop.index }}">{{ f.fahrt }}</a></td><td>{{ f.betriebstag }}</td>
     <td class="zahl">{{ f.meldungen|length }}</td><td class="zahl">{{ f.zustaende.values()|sum }}</td>
     {% for z, name in perlen.items() %}<td class="zahl perlenspalte" data-wert="{{ f.zustaende[z] }}">{% if f.zustaende[z] %}<span class="zahlperle {{ z }}" title="{{ f.zustaende[z] }} Halte: {{ name }}">{{ f.zustaende[z] }}</span>{% endif %}</td>{% endfor %}

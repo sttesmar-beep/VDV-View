@@ -121,7 +121,7 @@ def test_perlenschnur_seite(client: TestClient) -> None:
     ergebnis = antwort.headers["location"]
     uebersicht = client.get(ergebnis).text
     assert f'href="{ergebnis}/fahrt/1"' in uebersicht
-    assert uebersicht.count('<th class="zahl perlenspalte"') == 6
+    assert uebersicht.count('<th class="zahl perlenspalte"') == 6 + 3  # Fahrten + Linien
     assert '<span class="zahlperle fehler" title="1 Halte: Fehler">1</span>' in uebersicht
     assert 'id="fahrtentabelle"' in uebersicht and "tabelle.js" in uebersicht
     assert 'id="fahrtenfilter"' in uebersicht and "filter.js" in uebersicht

@@ -1,4 +1,4 @@
-"""Excel-Export eines Prüfergebnisses: Übersicht, Befunde, Fahrten und Halte (Perlenschnur).
+"""Excel-Export eines Prüfergebnisses: Übersicht, Befunde, Linien, Fahrten, Halte (Perlenschnur).
 
 Zeiten stehen in Ortszeit des Rechners (wie in der Oberfläche), weil Excel keine Zeitzonen kennt.
 Texte aus den Telegrammen werden nie als Formel gespeichert (Schutz vor Formel-Einschleusung).
@@ -86,6 +86,10 @@ def _uebersicht(blatt: Worksheet, analyse: Analyse) -> None:
         ["Fahrten", len(analyse.fahrten)],
     ]
     zeilen += [[f"Befunde {schwere}", n] for schwere, n in analyse.zaehler_schwere.items()]
+    if analyse.fahrten:
+        gesamt = analyse.gesamt_quote
+        zeilen.append(["Halte mit Echtzeit", round(gesamt.quote, 4)])
+        zeilen.append(["Fahrten ohne Echtzeit", gesamt.ohne_echtzeit])
     if analyse.version.besser:
         zeilen.append(["Versionswarnung", f"besser passt {analyse.version.besser}"])
     zeilen += [["Hinweis", hinweis] for hinweis in analyse.hinweise]
@@ -93,6 +97,8 @@ def _uebersicht(blatt: Worksheet, analyse: Analyse) -> None:
         _zeile(blatt, zeile)
     for zelle in blatt["A"]:
         zelle.font = Font(bold=True)
+        if zelle.value == "Halte mit Echtzeit":
+            blatt.cell(zelle.row, 2).number_format = "0%"
     blatt.column_dimensions["A"].width = 22
     blatt.column_dimensions["B"].width = 90
 
@@ -138,6 +144,40 @@ def _befunde(blatt: Worksheet, analyse: Analyse) -> None:
                 befund.original or None,
             ],
         )
+    _filter(blatt)
+
+
+def _linien(blatt: Worksheet, analyse: Analyse) -> None:
+    blatt.title = "Linien"
+    _tabelle(
+        blatt,
+        [
+            "Linie",
+            "Fahrten",
+            "ohne Echtzeit",
+            "Halte",
+            "Halte Ist-Zeit (Real)",
+            "Halte Prognose",
+            "Halte nur Soll",
+            "Echtzeit",
+        ],
+        [10, 9, 13, 8, 20, 15, 14, 10],
+    )
+    for quote in analyse.linien:
+        _zeile(
+            blatt,
+            [
+                quote.linie,
+                quote.fahrten,
+                quote.ohne_echtzeit,
+                quote.halte,
+                quote.real,
+                quote.prognose,
+                quote.soll,
+                round(quote.quote, 4),
+            ],
+        )
+        blatt.cell(blatt.max_row, 8).number_format = "0%"
     _filter(blatt)
 
 
@@ -253,6 +293,7 @@ def erzeuge_excel(analyse: Analyse) -> bytes:
         mappe.remove(blatt)
     _uebersicht(mappe.create_sheet(), analyse)
     _befunde(mappe.create_sheet(), analyse)
+    _linien(mappe.create_sheet(), analyse)
     _fahrten(mappe.create_sheet(), analyse)
     _halte(mappe.create_sheet(), analyse)
     puffer = BytesIO()
