@@ -2,6 +2,7 @@
 
 Stufe a: Lesbarkeit (A1), Schema (A2), Prüfvermerke (A3).
 Stufe b: Regeln der Schrift (B1–B5), unabhängig vom Schema – greifen auch ohne geladene XSDs.
+Stufe c: Plausibilität der Zeiten je Meldung (C1–C3).
 Regeltexte sind eigene Zusammenfassungen; Kapitel siehe docs/pruefregeln.md.
 """
 
@@ -10,10 +11,11 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 from lxml import etree
 
-from vdv_view.einlesen import Telegramm
+from vdv_view.einlesen import Telegramm, lies_zeit
 from vdv_view.meldungen import uebersetze, vermerk_lesbar
 from vdv_view.schemas import SchemaVerzeichnis
 
@@ -192,6 +194,124 @@ def pruefe_fachregeln(telegramme: list[Telegramm]) -> list[Befund]:
             elif name in ("Bestaetigung", "Status"):
                 befunde += _pruefe_ergebnis(nummer, element)
             befunde += _pruefe_zeitzone(nummer, element)
+    return befunde
+
+
+# C2: Rücksprünge der Prognose unter dieser Grenze sind eher Rundung (Hinweis), ab ihr Fehler
+C2_GRENZE = timedelta(seconds=60)
+
+
+@dataclass(frozen=True)
+class _Zeitpunkt:
+    """Eine Zeitangabe eines IstHalts für die Plausibilitätsprüfung."""
+
+    zeit: datetime
+    roh: str  # Uhrzeit wie gesendet, z. B. 10:12:00+01:00
+    halt: int  # Position des Halts in der Meldung
+    name: str  # HaltestellenName, sonst HaltID
+    zeile: int
+
+
+def _zeitpunkte(
+    halte: list[etree._Element], felder: tuple[str, str], status: tuple[str, str] | None = None
+) -> list[_Zeitpunkt]:
+    """Zeiten der Halte in Meldungsreihenfolge, je Halt erst Ankunft, dann Abfahrt.
+
+    Prognosen mit Status „Unbekannt“ bleiben außen vor (meldet schon B3).
+    """
+    ergebnis = []
+    for position, halt in enumerate(halte):
+        name_element = _kind(halt, "HaltestellenName")
+        if name_element is None or not (name_element.text or "").strip():
+            name_element = _kind(halt, "HaltID")
+        name = (name_element.text or "").strip() if name_element is not None else ""
+        for nummer, feld in enumerate(felder):
+            element = _kind(halt, feld)
+            if element is None:
+                continue
+            if status is not None:
+                status_element = _kind(halt, status[nummer])
+                if (
+                    status_element is not None
+                    and (status_element.text or "").strip() == "Unbekannt"
+                ):
+                    continue
+            text = (element.text or "").strip()
+            zeit = lies_zeit(text)
+            if zeit is None:
+                continue
+            if zeit.tzinfo is None:
+                zeit = zeit.replace(tzinfo=UTC)
+            roh = text.split("T", 1)[-1]
+            ergebnis.append(_Zeitpunkt(zeit, roh, position, name, _zeile(element)))
+    return ergebnis
+
+
+def _sekunden(differenz: timedelta) -> str:
+    return f"−{round(differenz.total_seconds())} s"
+
+
+def _ruecksprung(
+    regel: str, was: str, nummer: int, zeiten: list[_Zeitpunkt]
+) -> list[tuple[Befund, timedelta]]:
+    """Zeit sinkt von einem Halt zum nächsten (gleicher Halt: siehe C3)."""
+    ergebnis = []
+    for vorher, nachher in zip(zeiten, zeiten[1:], strict=False):
+        if nachher.halt != vorher.halt and nachher.zeit < vorher.zeit:
+            differenz = vorher.zeit - nachher.zeit
+            text = (
+                f"{was} springt zurück: {vorher.name} {vorher.roh} → {nachher.name} "
+                f"{nachher.roh} ({_sekunden(differenz)})"
+            )
+            ergebnis.append((Befund(regel, FEHLER, text, nummer, nachher.zeile), differenz))
+    return ergebnis
+
+
+def _abfahrt_vor_ankunft(nummer: int, zeiten: list[_Zeitpunkt], was: str) -> list[Befund]:
+    """C3: Am selben Halt liegt die Abfahrt nicht vor der Ankunft."""
+    befunde = []
+    for ankunft, abfahrt in zip(zeiten, zeiten[1:], strict=False):
+        if ankunft.halt == abfahrt.halt and abfahrt.zeit < ankunft.zeit:
+            text = (
+                f"{was}: Abfahrt vor Ankunft an {ankunft.name} – Ankunft {ankunft.roh}, "
+                f"Abfahrt {abfahrt.roh} ({_sekunden(ankunft.zeit - abfahrt.zeit)})"
+            )
+            befunde.append(Befund("C3", FEHLER, text, nummer, abfahrt.zeile))
+    return befunde
+
+
+def _pruefe_ist_fahrt(nummer: int, fahrt: etree._Element) -> list[Befund]:
+    """C1–C3 für eine IstFahrt (jede Meldung für sich)."""
+    halte = [h for h in fahrt if isinstance(h.tag, str) and _name(h) == "IstHalt"]
+    soll = _zeitpunkte(halte, ("Ankunftszeit", "Abfahrtszeit"))
+    prognose = _zeitpunkte(
+        halte,
+        ("IstAnkunftPrognose", "IstAbfahrtPrognose"),
+        ("IstAnkunftPrognoseStatus", "IstAbfahrtPrognoseStatus"),
+    )
+    befunde: list[Befund] = []
+    komplett = _kind(fahrt, "Komplettfahrt")
+    if komplett is not None and (komplett.text or "").strip() == "true":
+        befunde += [b for b, _ in _ruecksprung("C1", "Sollzeit", nummer, soll)]
+    for befund, differenz in _ruecksprung("C2", "Prognose", nummer, prognose):
+        if differenz < C2_GRENZE:
+            befund = Befund("C2", HINWEIS, befund.text, befund.telegramm, befund.zeile)
+        befunde.append(befund)
+    befunde += _abfahrt_vor_ankunft(nummer, soll, "Soll")
+    befunde += _abfahrt_vor_ankunft(nummer, prognose, "Prognose")
+    befunde.sort(key=lambda b: (b.zeile, b.regel))
+    return befunde
+
+
+def pruefe_plausibilitaet(telegramme: list[Telegramm]) -> list[Befund]:
+    """C1–C3 für alle IstFahrten aller lesbaren Telegramme."""
+    befunde: list[Befund] = []
+    for telegramm in telegramme:
+        if telegramm.wurzel is None:
+            continue
+        for element in telegramm.wurzel.iter(etree.Element):
+            if _name(element) == "IstFahrt":
+                befunde += _pruefe_ist_fahrt(telegramm.nummer, element)
     return befunde
 
 

@@ -160,5 +160,5 @@ def test_zaehler_der_fahrtenliste_passen_zur_perlenschnur(tmp_path: Path) -> Non
         for zustand in ZUSTAENDE:
             assert fahrt.zustaende[zustand] == sum(h.zustand == zustand for h in halte)
             gesamt[zustand] += fahrt.zustaende[zustand]
-    # Folgemeldungen der Fahrten 0, 2, 4: erste Hälfte erreicht; Fahrt 3: ein B3-Fehler
-    assert gesamt == {"real": 7, "prognose": 25, "soll": 0, "hinweis": 0, "warnung": 0, "fehler": 1}
+    # Folgemeldungen der Fahrten 0, 2, 4: erste Hälfte erreicht; Fehler: B3 (Fahrt 3), C2 (Fahrt 2)
+    assert gesamt == {"real": 7, "prognose": 24, "soll": 0, "hinweis": 0, "warnung": 0, "fehler": 2}

@@ -2,7 +2,7 @@
 
 Absichtlich gemein: Umlaute, Sonderzeichen (' " % _ ; &), leere Felder, Mitternachtsgrenze,
 Zeitzonen +01:00 und Z, Prüfvermerke, ungültige StatusAntwort, Folgemeldungen mit Ist-Zeiten
-und je ein Verstoß gegen B2 (Fahrt 5), B3 (Fahrt 3), B4 (Fahrt 2) und B5 (Fahrt 4).
+und je ein Verstoß gegen B2 (Fahrt 5), B3 (Fahrt 3), B4 (Fahrt 2), B5 (Fahrt 4) und C2 (Fahrt 2).
 Deterministisch über einen festen Zufallsstartwert. Enthält KEINE echten Daten.
 
 Aufbau einer Event-Liste (neueste Einträge zuerst, ISO-8859-1):
@@ -131,6 +131,9 @@ class Generator:
             zeilen.append(f"        <Abfahrtszeit>{self._zeit(soll, plan.mit_z)}</Abfahrtszeit>")
         if position > 0:
             zeilen.append(f"        <Ankunftszeit>{self._zeit(soll, plan.mit_z)}</Ankunftszeit>")
+        # Gemein (C2): In der Folgemeldung von Fahrt 2 springt die Prognose am letzten Halt zurück.
+        if plan.nummer == 2 and folge and letzter:
+            verspaetung -= timedelta(minutes=5)
         prognose = self._zeit(soll + verspaetung, plan.mit_z)
         if not letzter:
             zeilen.append(f"        <IstAbfahrtPrognose>{prognose}</IstAbfahrtPrognose>")

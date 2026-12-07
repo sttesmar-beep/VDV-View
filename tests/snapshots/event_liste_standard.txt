@@ -239,7 +239,7 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
         <HaltID>9000205</HaltID>
         <HaltestellenName>Markt 'Alt' "Mitte"</HaltestellenName>
         <Ankunftszeit>2026-01-16T00:07:59+01:00</Ankunftszeit>
-        <IstAnkunftPrognose>2026-01-16T00:09:59+01:00</IstAnkunftPrognose>
+        <IstAnkunftPrognose>2026-01-16T00:04:59+01:00</IstAnkunftPrognose>
         <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <LinienText>L3</LinienText>

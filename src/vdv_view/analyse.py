@@ -23,6 +23,7 @@ from vdv_view.pruefung import (
     gruppiere,
     pruefe_fachregeln,
     pruefe_lesbarkeit,
+    pruefe_plausibilitaet,
     pruefe_schema,
     pruefe_vermerke,
 )
@@ -113,6 +114,7 @@ def analysiere(
     a1 = pruefe_lesbarkeit(telegramme)
     a2 = pruefe_schema(telegramme, verzeichnis, ergebnis.version)
     befunde = a1 + a2 + pruefe_vermerke(telegramme, a2) + pruefe_fachregeln(telegramme)
+    befunde += pruefe_plausibilitaet(telegramme)
     fahrten = sammle_fahrten(telegramme)
     ordne_befunde(fahrten, befunde)
     zaehle_zustaende(fahrten, telegramme)

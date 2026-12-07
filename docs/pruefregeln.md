@@ -56,9 +56,9 @@ und dem Halt zugeordnet, in deren XML die Zeile liegt (Anzeige in der Perlenschn
 ## Stufe c – Plausibilität je Fahrt (über alle Meldungen der Fahrt)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |
 |---|---|---|---|---|---|
-| C1 | Bei `Komplettfahrt=true` steigen die Sollzeiten in Halt-Reihenfolge an | 5.2.2.1 | Fehler | 2.x | geplant |
-| C2 | Prognosen ohne negativen Zeitsprung entlang der Fahrt | 6.1.13 | Fehler | 2.x | geplant |
-| C3 | Am selben Halt liegt die Abfahrt nicht vor der Ankunft (Soll und Prognose) | 6.1.13 | Fehler | 2.x | geplant |
+| C1 | Bei `Komplettfahrt=true` steigen die Sollzeiten in Halt-Reihenfolge an | 5.2.2.1 | Fehler | 2.x | umgesetzt (mit Test) |
+| C2 | Prognosen ohne negativen Zeitsprung entlang der Fahrt | 6.1.13 | Fehler (unter 60 s Hinweis) | 2.x | umgesetzt (mit Test) |
+| C3 | Am selben Halt liegt die Abfahrt nicht vor der Ankunft (Soll und Prognose) | 6.1.13 | Fehler | 2.x | umgesetzt (mit Test) |
 | C4 | `FahrtStartEnde` ändert sich nach der ersten Meldung nicht | 5.2.2.2.1 | Fehler | 2.x | geplant |
 | C5 | `FaelltAus` wird nur mit einer Komplettfahrt von true auf false zurückgesetzt | 5.2.2.1 | Warnung | 2.x | geplant |
 | C6 | `Zusatzfahrt` ändert sich nach der Erstmeldung nicht | 5.2.2.1 | Warnung | 2.x | geplant |
@@ -66,6 +66,14 @@ und dem Halt zugeordnet, in deren XML die Zeile liegt (Anzeige in der Perlenschn
 | C8 | Eine gemeldete Fahrt wird bis zum Ende gemeldet (Abbruch mitten in der Fahrt) | 6.1.6 | Hinweis | 2.x | geplant |
 | C9 | Je Soll-Fahrt höchstens eine referenzierende Ist-Fahrt | 5.2.2.2.1 | Fehler | 2.x | geplant |
 | C10 | Abgleich mit REF-AUS: zu jeder IstFahrt gibt es eine SollFahrt, außer `Zusatzfahrt` | 6.1.10/11 | Warnung | 2.x | geplant (braucht REF-AUS im Mitschnitt) |
+
+Umsetzung C1–C3: Jede Meldung (IstFahrt) wird für sich geprüft, in der Halt-Reihenfolge der Meldung,
+je Halt erst Ankunft, dann Abfahrt. Prognosen verschiedener Meldungen werden bewusst nicht
+miteinander verglichen (sie stammen von verschiedenen Zeitpunkten). C1 nur bei `Komplettfahrt=true`.
+C2 übergeht Prognosen mit Status `Unbekannt` (meldet B3). Gleiche Zeiten sind erlaubt. Zeiten
+verschiedener Zeitzonen werden richtig verglichen; der Befundtext zeigt die Uhrzeit wie gesendet.
+Gegenprobe mit echten Mitschnitten (V2015a): C1 und C3 ohne Befund; C2 79 Rücksprünge in 34
+Meldungen, davon 40 unter 60 s (Hinweis) und 39 ab 60 s (Fehler, größter −530 s).
 
 ## Stufe d – Kommunikation (Abonnement-Ablauf)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |

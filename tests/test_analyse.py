@@ -21,7 +21,7 @@ def test_eventliste_ohne_schemas(tmp_path: Path) -> None:
     assert analyse.version.version == "2015a"  # aus dem Prüfvermerk
     assert any("Keine XSD-Schemas" in h for h in analyse.hinweise)
     # Prüfvermerk ohne Schema: Hinweis „nicht bestätigt“
-    assert sorted(b.regel for b in analyse.befunde) == ["A3", "B2", "B3", "B4", "B5"]
+    assert sorted(b.regel for b in analyse.befunde) == ["A3", "B2", "B3", "B4", "B5", "C2"]
     assert "nicht bestätigt" in next(b.text for b in analyse.befunde if b.regel == "A3")
 
 

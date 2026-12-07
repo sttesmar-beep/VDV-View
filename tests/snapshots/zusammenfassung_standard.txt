@@ -8,10 +8,12 @@ Art: AUS DatenBereitAnfrage 18
 Art: AUS DatenBereitAntwort 18
 Art: AUS StatusAnfrage 2
 Art: AUS StatusAntwort 2
-Befunde Fehler: 2
+Befunde Fehler: 4
 Befunde Warnung: 2
 Befunde Hinweis: 5
 Gruppe: Fehler B3 2× IstAnkunftPrognoseStatus=Unbekannt, aber IstAnkunftPrognose gesendet
+Gruppe: Fehler C2 1× Prognose springt zurück: Weg_100% ; & Co 23:50:26+01:00 → Hauptbahnhof 23:48:26+01:00 (−120 s)
+Gruppe: Fehler C2 1× Prognose springt zurück: Ölmühle/Süd ÄÖÜ äöü ß 00:05:59+01:00 → Markt 'Alt' "Mitte" 00:04:59+01:00 (−60 s)
 Gruppe: Warnung B5 2× Bestaetigung mit Ergebnis=notok, Fehlernummer 3: Puffer & Speicher "voll" - 100%
 Gruppe: Hinweis B2 2× FahrtRef ohne FahrtStartEnde – beide Angaben werden dringend empfohlen
 Gruppe: Hinweis B4 2× Zeit ohne Zeitzone in DatenAbrufenAnfrage@Zst – gilt als UTC
@@ -20,7 +22,7 @@ Fahrt: L1 | HIN | 0#L1 | 2026-01-15 | 4 Meldungen | 6 Halte | Befunde 0/0/0 | Pe
 Fahrt: L1 | RÜCK | 3#L1 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 2/0/0 | Perlen prognose=5 fehler=1
 Fahrt: L2 | RÜCK | 1#L2 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 0/0/0 | Perlen prognose=6
 Fahrt: L2 | HIN | 4#L2 | 2026-01-15 | 4 Meldungen | 4 Halte | Befunde 0/0/0 | Perlen real=2 prognose=2
-Fahrt: L3 | HIN | 2#L3 | 2026-01-15 | 4 Meldungen | 6 Halte | Befunde 0/0/0 | Perlen real=2 prognose=4
+Fahrt: L3 | HIN | 2#L3 | 2026-01-15 | 4 Meldungen | 6 Halte | Befunde 2/0/0 | Perlen real=2 prognose=2 fehler=2
 Fahrt: L3 | RÜCK | 5#L3 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 0/0/2 | Perlen prognose=6
 Hinweis: export.csv: 9 Zeile(n) ohne XML übersprungen.
 Hinweis: Keine XSD-Schemas geladen – Schemaprüfung übersprungen. Einmalig ausführen: uv run python -m vdv_view.quellen

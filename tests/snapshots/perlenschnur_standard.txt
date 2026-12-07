@@ -33,7 +33,7 @@ Fahrt L3 HIN 2#L3 2026-01-15 → Weg 'A' "B" 100% Rest_ ; & Co
  3 9000202 Weg_100% ; & Co | Soll 22:55/22:55 | Prognose 22:57/22:57 Real/Real | +2 min | 2 Meldungen | real
  4 9000203 Hauptbahnhof | Soll 22:59/22:59 | Prognose 23:01/23:01 Prognose/Prognose | +2 min | 2 Meldungen | prognose
  5 9000204 Ölmühle/Süd ÄÖÜ äöü ß | Soll 23:03/23:03 | Prognose 23:05/23:05 Prognose/Prognose | +2 min | 2 Meldungen | prognose
- 6 9000205 Markt 'Alt' "Mitte" | Soll 23:07/--:-- | Prognose 23:09/--:-- Prognose/– | +2 min | 2 Meldungen | prognose
+ 6 9000205 Markt 'Alt' "Mitte" | Soll 23:07/--:-- | Prognose 23:04/--:-- Prognose/– | -3 min | 2 Meldungen | fehler | Fehler C2
 
 Fahrt L3 RÜCK 5#L3 2026-01-15 → Ölmühle - Süd ÄÖÜ äöü ß
  1 9000500 Hauptbahnhof | Soll --:--/23:00 | Prognose --:--/23:01 –/Prognose | +1 min | 1 Meldungen | prognose
