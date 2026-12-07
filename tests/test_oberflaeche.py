@@ -48,6 +48,9 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         seite.click("button[type=submit]")
         seite.wait_for_url("**/analyse/**")
         assert seite.locator("h1").inner_text() == "Prüfergebnis"
+        with seite.expect_download() as herunterladen:
+            seite.click("text=Als Excel herunterladen")
+        assert herunterladen.value.suggested_filename.endswith(".xlsx")
         assert seite.locator(".liste").count() == 3
         seite.screenshot(path=SCREENSHOT_ORDNER / "pruefergebnis.png", full_page=True)
 

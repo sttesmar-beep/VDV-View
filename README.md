@@ -57,6 +57,11 @@ filtern eine Suche (Linie, Richtung, Fahrt; mehrere Wörter müssen alle vorkomm
 (mit Fehlern, mit Fehlern oder Warnungen, ohne Echtzeit, fällt aus); die Einstellung bleibt beim
 Zurückblättern erhalten.
 
+**Als Excel herunterladen** (oben im Prüfergebnis) liefert eine Arbeitsmappe mit den Blättern
+Übersicht, Befunde (mit Linie und Fahrt), Fahrten (wie die Fahrtenliste) und Halte (je Fahrt die
+Perlenschnur: Soll, letzte Prognose, Status, Abweichung, Perlenfarbe, Befunde am Halt). Zeiten in
+Ortszeit; alle Tabellen mit Filter und fixierter Kopfzeile.
+
 Die VDV-Version wird erkannt (Vorgabe > Prüfvermerk > Probe gegen alle Schemas; bei Gleichstand
 die älteste, strengste). Im Ergebnis lässt sie sich umstellen. Ergebnisse liegen nur im
 Arbeitsspeicher (die letzten 5).

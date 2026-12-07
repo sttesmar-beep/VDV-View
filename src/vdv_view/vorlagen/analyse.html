@@ -3,7 +3,7 @@
 {% block navigation %}<a href="/">Neue Prüfung</a>{% endblock %}
 {% block inhalt %}
 {% set z = analyse.zaehler_schwere %}
-<h1>Prüfergebnis</h1>
+<div class="titelzeile"><h1>Prüfergebnis</h1><a class="knopf" href="/analyse/{{ analyse.kennung }}/excel" download>Als Excel herunterladen</a></div>
 
 <section class="kacheln" aria-label="Übersicht">
   <div class="kachel"><span class="wert">{{ analyse.telegramme|length }}</span><span class="name">Telegramme</span></div>

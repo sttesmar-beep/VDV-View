@@ -15,6 +15,7 @@ from starlette.datastructures import UploadFile
 from vdv_view import __version__
 from vdv_view.analyse import Ablage, analysiere
 from vdv_view.einlesen import EinleseFehler
+from vdv_view.excel import dateiname, erzeuge_excel
 from vdv_view.konfiguration import Konfiguration, lade_konfiguration
 from vdv_view.meldungen import vermerk_lesbar
 from vdv_view.perlenschnur import baue_perlenschnur
@@ -155,6 +156,17 @@ def erstelle_app(konfiguration: Konfiguration | None = None) -> FastAPI:
                 "index": index,
                 "p": baue_perlenschnur(fahrt, analyse.telegramme),
             },
+        )
+
+    @app.get("/analyse/{kennung}/excel")
+    def excel_herunterladen(kennung: str) -> Response:
+        analyse = ablage.hole(kennung)
+        if analyse is None:
+            raise HTTPException(404, "Analyse nicht (mehr) vorhanden")
+        return Response(
+            erzeuge_excel(analyse),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{dateiname(analyse)}"'},
         )
 
     @app.get("/gesund")
