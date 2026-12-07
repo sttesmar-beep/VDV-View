@@ -1,4 +1,4 @@
-"""Einheitliches Logging (statt print) – in der exe zusätzlich in eine Datei."""
+"""Einheitliches Logging (statt print) – auf die Konsole und in eine Protokolldatei."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def protokoll_datei() -> Path:
 def richte_protokoll_ein(stufe: str = "INFO", datei: Path | None = None) -> None:
     """Richtet das Logging ein: Konsole, falls vorhanden, und optional eine Datei."""
     handler: list[logging.Handler] = []
-    if sys.stderr is not None:  # in der exe ohne Konsole ist stderr None
+    if sys.stderr is not None:  # ohne Konsole (z. B. pythonw) ist stderr None
         handler.append(logging.StreamHandler())
     if datei is not None:
         datei.parent.mkdir(parents=True, exist_ok=True)

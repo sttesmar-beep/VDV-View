@@ -29,7 +29,7 @@ class HintergrundServer:
 
     def __init__(self, konfiguration: Konfiguration, port: int | None = None) -> None:
         self.port = port if port is not None else freier_port()
-        # log_config=None: kein eigenes uvicorn-Logging (in der exe gibt es keine Konsole).
+        # log_config=None: uvicorn nutzt das gemeinsame Logging (Konsole + Protokolldatei).
         self._server = uvicorn.Server(
             uvicorn.Config(
                 erstelle_app(konfiguration),

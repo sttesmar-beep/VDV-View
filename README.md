@@ -7,16 +7,7 @@ Unterstützt werden alle VDV-Schema-Stände von 2.3 bis 3.1.0.
 
 > Stand: Grundgerüst. Einlesen, Prüfen, Perlenschnur und Export folgen als nächste Funktionen.
 
-## Als Programm (Windows, ohne Installation)
-1. Auf GitHub unter **Actions › Prüfung** den neuesten grünen Lauf öffnen, unten bei
-   **Artifacts** `VDV-View-Windows` herunterladen.
-2. ZIP entpacken (z. B. nach `C:\Programme-eigene\VDV-View`) und `VDV-View.exe` doppelklicken.
-
-Es öffnet sich ein eigenes Fenster (Edge WebView2, unter Windows 10/11 vorhanden).
-Protokoll: `%LOCALAPPDATA%\VDV-View\vdv-view.log`. Startprüfung ohne Fenster:
-`VDV-View.exe --selbsttest` (Exit-Code 0 = in Ordnung).
-
-## Für die Entwicklung einrichten
+## Einmalig einrichten
 Voraussetzung: [uv](https://docs.astral.sh/uv/) (installiert auch das passende Python).
 
 ```bash
@@ -33,8 +24,10 @@ uv run vdv-view-quellen
 ```bash
 uv run vdv-view
 ```
-Öffnet VDV-View im eigenen Fenster. Mit `--browser` stattdessen im Standardbrowser
-(`http://127.0.0.1:8453/`). Die Oberfläche ist nur auf dem eigenen Rechner erreichbar.
+Öffnet VDV-View im Standardbrowser unter `http://127.0.0.1:8453/`. Die Oberfläche ist nur auf
+dem eigenen Rechner erreichbar. Beenden mit `Strg+C`. Startprüfung ohne Browser:
+`uv run vdv-view --selbsttest` (Exit-Code 0 = in Ordnung, Protokoll in
+`%LOCALAPPDATA%\VDV-View\vdv-view.log`).
 
 Blockiert Windows den Start mit „Zugriff verweigert (os error 5)“ (Firmenrichtlinie gegen die
 kleinen Start-Dateien in `.venv\Scripts`), direkt über Python starten:
@@ -44,12 +37,6 @@ uv run python -m vdv_view.start
 ```bash
 uv run python -m vdv_view.quellen
 ```
-
-## exe selbst bauen (nur unter Windows)
-```bash
-uv run pyinstaller --noconfirm --clean --workpath build/pyinstaller --distpath dist tools/vdv-view.spec
-```
-Ergebnis: `dist\VDV-View\VDV-View.exe` (Ordner-Variante; die CI baut sie bei jedem Push).
 
 Einstellungen (optional, als Umgebungsvariablen, siehe `.env.beispiel`):
 
@@ -78,10 +65,10 @@ VDV_VIEW_SNAPSHOTS_AKTUALISIEREN=1 uv run pytest
 ## Aufbau
 | Bereich | Ordner/Dateien |
 |---|---|
-| Code | `src/vdv_view/` (`app.py` Oberfläche, `server.py`, `start.py` Fenster/Start, `quellen.py` VDV-Quellen) |
+| Code | `src/vdv_view/` (`app.py` Oberfläche, `server.py`, `start.py` Start, `quellen.py` VDV-Quellen) |
 | Vorlagen/Stil | `src/vdv_view/vorlagen/`, `src/vdv_view/statisch/` |
 | Tests | `tests/` (`testdaten.py` erzeugt künstliche Mitschnitte, `snapshot.py`) |
-| Werkzeuge | `tools/pruefen.sh`, `tools/vdv-view.spec` + `tools/exe_start.py` (exe bauen) |
+| Werkzeuge | `tools/pruefen.sh` |
 | Doku | `docs/` (`pruefregeln.md`, `entscheidungen.md`, `betrieb.md`) |
 
 ## Betrieb

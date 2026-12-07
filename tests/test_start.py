@@ -50,4 +50,4 @@ def test_belegter_port_wird_sauber_gemeldet(
         belegt.bind(("127.0.0.1", 0))
         belegt.listen()
         monkeypatch.setenv("VDV_VIEW_PORT", str(belegt.getsockname()[1]))
-        assert main(["--browser"]) == 2
+        assert main(["--ohne-browser"]) == 2

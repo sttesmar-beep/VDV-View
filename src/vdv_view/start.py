@@ -1,8 +1,8 @@
-"""Startbefehl `vdv-view`: öffnet VDV-View im eigenen Programmfenster.
+"""Startbefehl `vdv-view`: startet VDV-View lokal und öffnet es im Standardbrowser.
 
 Optionen:
-    --browser     statt Fenster im Standardbrowser öffnen (zum Entwickeln)
-    --selbsttest  Server starten, /gesund abfragen, beenden (für CI und Fehlersuche)
+    --ohne-browser  Browser nicht automatisch öffnen
+    --selbsttest    Server starten, /gesund und Startseite abfragen, beenden (Fehlersuche, CI)
 """
 
 from __future__ import annotations
@@ -21,7 +21,6 @@ from vdv_view.protokoll import protokoll_datei, richte_protokoll_ein
 from vdv_view.server import HintergrundServer
 
 log = logging.getLogger(__name__)
-FENSTER_TITEL = "VDV-View"
 
 
 def selbsttest(server: HintergrundServer) -> bool:
@@ -35,21 +34,11 @@ def selbsttest(server: HintergrundServer) -> bool:
     return ok
 
 
-def oeffne_fenster(server: HintergrundServer) -> None:
-    """Zeigt die App in einem eigenen Fenster (pywebview, unter Windows Edge WebView2)."""
-    import webview  # erst hier laden: braucht eine grafische Oberfläche
-
-    webview.create_window(
-        FENSTER_TITEL, server.adresse, width=1280, height=820, min_size=(900, 600)
-    )
-    webview.start()
-
-
 def main(argumente: list[str] | None = None) -> int:
     """Startet VDV-View; Rückgabe ist der Exit-Code."""
     parser = argparse.ArgumentParser(prog="vdv-view", description=__doc__)
     art = parser.add_mutually_exclusive_group()
-    art.add_argument("--browser", action="store_true", help="im Standardbrowser öffnen")
+    art.add_argument("--ohne-browser", action="store_true", help="Browser nicht öffnen")
     art.add_argument("--selbsttest", action="store_true", help="Start prüfen und beenden")
     optionen = parser.parse_args(argumente)
 
@@ -67,13 +56,11 @@ def main(argumente: list[str] | None = None) -> int:
     try:
         if optionen.selbsttest:
             return 0 if selbsttest(server) else 1
-        if optionen.browser:
+        if not optionen.ohne_browser:
             webbrowser.open(server.adresse)
-            log.info("Im Browser geöffnet – beenden mit Strg+C")
-            while True:
-                time.sleep(1)
-        oeffne_fenster(server)
-        return 0
+        log.info("VDV-View läuft auf %s – beenden mit Strg+C", server.adresse)
+        while True:
+            time.sleep(1)
     except KeyboardInterrupt:
         return 0
     except Exception:

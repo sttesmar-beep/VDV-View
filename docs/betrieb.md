@@ -7,7 +7,7 @@ Server-Einrichtung, Update-Skript mit Rücksprung, Server-Sicherung und Benachri
 ## Übersicht
 | Was | Wo |
 |---|---|
-| Programm | entpackter Ordner mit `VDV-View.exe` (aus der CI) – oder die Kopie des Repositorys |
+| Programm | die eigene Kopie des Repositorys, z. B. `C:\VDV-View\VDV-View\vdv-view` |
 | Mitschnitte (echte Daten) | `~/vdv-view/mitschnitte` (`VDV_VIEW_DATEN`) |
 | VDV-Schriften und XSD | `~/vdv-view/quellen` (`VDV_VIEW_QUELLEN`) |
 | Geheimnisse | keine |
@@ -15,15 +15,12 @@ Server-Einrichtung, Update-Skript mit Rücksprung, Server-Sicherung und Benachri
 
 ## Zustand prüfen
 ```bash
-VDV-View.exe --selbsttest
+uv run python -m vdv_view.start --selbsttest
 ```
 Exit-Code 0 und „Selbsttest bestanden“ im Protokoll = in Ordnung.
 
 ## Aktualisieren
-exe: Neuestes grünes Artifact `VDV-View-Windows` herunterladen, alten Ordner ersetzen. Bei
-Problemen den alten Ordner behalten und wieder verwenden.
-
-Entwicklungs-Kopie, erst wenn die CI auf GitHub grün ist:
+Erst wenn die CI auf GitHub grün ist:
 ```bash
 cd ~/VDV-View
 git pull
