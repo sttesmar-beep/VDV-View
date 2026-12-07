@@ -1,0 +1,192 @@
+"""Stufe c, Teil 2: Plausibilität über alle Meldungen einer Fahrt (C4–C9).
+
+C1–C3 prüfen jede Meldung für sich (siehe pruefung.py). Die Regeln hier vergleichen die Meldungen
+einer Fahrt in zeitlicher Reihenfolge. Regeltexte sind eigene Zusammenfassungen; Kapitel siehe
+docs/pruefregeln.md.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import datetime, timedelta
+
+from lxml import etree
+
+from vdv_view.einlesen import Telegramm
+from vdv_view.fahrten import Fahrt
+from vdv_view.perlenschnur import baue_perlenschnur
+from vdv_view.pruefung import FEHLER, HINWEIS, WARNUNG, Befund
+
+# C8: Fahrt gilt als verstummt, wenn die letzte Meldung so lange vor dem geplanten Ende kam …
+C8_STILLE = timedelta(minutes=10)
+# … und der Mitschnitt mindestens so lange über das geplante Ende hinaus läuft.
+C8_NACHLAUF = timedelta(minutes=15)
+
+_START_ENDE = ("StartHaltID", "Startzeit", "EndHaltID", "Endzeit")
+
+
+def _kind(element: etree._Element, pfad: str) -> etree._Element | None:
+    return element.find("/".join("{*}" + teil for teil in pfad.split("/")))
+
+
+def _text(element: etree._Element, pfad: str) -> str | None:
+    """Text eines Unterelements; None, wenn es fehlt."""
+    treffer = _kind(element, pfad)
+    return None if treffer is None else (treffer.text or "").strip()
+
+
+def _zeile(element: etree._Element | None) -> int:
+    zeile = element.sourceline if element is not None else None
+    return zeile if isinstance(zeile, int) else 0
+
+
+def _uhrzeit(wert: datetime | None) -> str:
+    """Uhrzeit mit Zeitzone, z. B. 15:51:06+01:00 (wie in den Befundtexten von C1–C3)."""
+    if wert is None:
+        return "–"
+    text = wert.isoformat(timespec="seconds")
+    return text.split("T", 1)[1].replace("+00:00", "Z")
+
+
+def _ortszeit(wert: datetime | None) -> str:
+    """Uhrzeit in Ortszeit des Rechners, z. B. 14:43:46 (sonst mischt C8 Zeitzonen)."""
+    if wert is None:
+        return "–"
+    return wert.astimezone().strftime("%H:%M:%S")
+
+
+def _pruefe_start_ende(fahrt: Fahrt) -> list[Befund]:
+    """C4: FahrtStartEnde ändert sich nach der ersten Meldung nicht."""
+    befunde = []
+    erstes: dict[str, str] | None = None
+    for nummer, ist_fahrt in fahrt.ist_fahrten:
+        element = _kind(ist_fahrt, "FahrtRef/FahrtStartEnde")
+        if element is None:
+            continue
+        werte = {feld: _text(element, feld) or "" for feld in _START_ENDE}
+        if erstes is None:
+            erstes = werte
+            continue
+        aenderungen = [
+            f"{f} {erstes[f] or '–'} → {werte[f] or '–'}"
+            for f in _START_ENDE
+            if werte[f] != erstes[f]
+        ]
+        if aenderungen:
+            text = "FahrtStartEnde geändert: " + ", ".join(aenderungen)
+            befunde.append(Befund("C4", FEHLER, text, nummer, _zeile(element)))
+            erstes = werte  # jede Änderung nur einmal melden
+    return befunde
+
+
+def _pruefe_kennzeichen(fahrt: Fahrt) -> list[Befund]:
+    """C5: FaelltAus nur per Komplettfahrt zurücknehmen; C6: Zusatzfahrt bleibt gleich."""
+    befunde = []
+    faellt_aus: str | None = None
+    zusatz: str | None = None
+    for nummer, ist_fahrt in fahrt.ist_fahrten:
+        komplett = _text(ist_fahrt, "Komplettfahrt") == "true"
+        element = _kind(ist_fahrt, "FaelltAus")
+        if element is not None:
+            wert = (element.text or "").strip()
+            if faellt_aus == "true" and wert == "false" and not komplett:
+                text = (
+                    "FaelltAus von true auf false zurückgesetzt, aber nicht in einer Komplettfahrt"
+                )
+                befunde.append(Befund("C5", WARNUNG, text, nummer, _zeile(element)))
+            faellt_aus = wert
+        element = _kind(ist_fahrt, "Zusatzfahrt")
+        if element is not None:
+            wert = (element.text or "").strip()
+            if zusatz is not None and wert != zusatz:
+                text = f"Zusatzfahrt nach der Erstmeldung geändert: {zusatz} → {wert}"
+                befunde.append(Befund("C6", WARNUNG, text, nummer, _zeile(element)))
+            zusatz = wert
+    return befunde
+
+
+def _pruefe_real(fahrt: Fahrt, telegramme: list[Telegramm]) -> list[Befund]:
+    """C7: Eine Zeit mit Status Real ändert sich später nicht (Komplettfahrt: Hinweis)."""
+    befunde = []
+    for halt in baue_perlenschnur(fahrt, telegramme).halte:
+        name = halt.name or halt.halt_id
+        for art, wort in (("an", "Ankunft"), ("ab", "Abfahrt")):
+            real: datetime | None = None
+            for meldung in halt.meldungen:
+                zeit: datetime | None = getattr(meldung, f"prognose_{art}")
+                status: str = getattr(meldung, f"status_{art}")
+                if real is not None and zeit is not None and zeit != real:
+                    schwere = HINWEIS if meldung.komplettfahrt else WARNUNG
+                    text = (
+                        f"Ist-Zeit (Real) nachträglich geändert: {wort} {name} "
+                        f"{_uhrzeit(real)} → {_uhrzeit(zeit)}"
+                    )
+                    befunde.append(Befund("C7", schwere, text, meldung.telegramm, meldung.zeile))
+                    real = None
+                if status == "Real" and zeit is not None:
+                    real = zeit
+    return befunde
+
+
+def _pruefe_bis_zum_ende(
+    fahrt: Fahrt, telegramme: list[Telegramm], mitschnitt_ende: datetime | None
+) -> list[Befund]:
+    """C8: Eine gemeldete Fahrt wird bis zum Ende gemeldet (Hinweis)."""
+    if mitschnitt_ende is None or fahrt.letzte is None or not fahrt.ist_fahrten:
+        return []
+    halte = baue_perlenschnur(fahrt, telegramme).halte
+    if not halte:
+        return []
+    ende = halte[-1].soll_an or halte[-1].soll_ab
+    if ende is None or ende + C8_NACHLAUF > mitschnitt_ende:
+        return []
+    stille = ende - fahrt.letzte
+    if stille < C8_STILLE:
+        return []
+    nummer, ist_fahrt = fahrt.ist_fahrten[-1]
+    text = (
+        f"Fahrt verstummt {round(stille.total_seconds() / 60)} min vor dem geplanten Ende "
+        f"({halte[-1].name or halte[-1].halt_id} {_ortszeit(ende)}); letzte Meldung "
+        f"{_ortszeit(fahrt.letzte)}, Mitschnitt läuft bis {_ortszeit(mitschnitt_ende)} (Ortszeit)"
+    )
+    return [Befund("C8", HINWEIS, text, nummer, _zeile(ist_fahrt))]
+
+
+def _pruefe_doppelte_fahrten(fahrten: list[Fahrt]) -> list[Befund]:
+    """C9: Je Soll-Fahrt höchstens eine Ist-Fahrt – ersatzweise über Linie, Start und Startzeit."""
+    gruppen: dict[tuple[str, str, str], list[tuple[Fahrt, int, etree._Element]]] = defaultdict(list)
+    for fahrt in fahrten:
+        for nummer, ist_fahrt in fahrt.ist_fahrten:
+            element = _kind(ist_fahrt, "FahrtRef/FahrtStartEnde")
+            start = _text(element, "StartHaltID") if element is not None else None
+            zeit = _text(element, "Startzeit") if element is not None else None
+            if element is not None and start and zeit:
+                gruppen[(fahrt.linie, start, zeit)].append((fahrt, nummer, element))
+                break  # erste Meldung mit FahrtStartEnde zählt
+    befunde = []
+    for (linie, start, zeit), eintraege in sorted(gruppen.items()):
+        kennungen = sorted({f.fahrt for f, _, _ in eintraege})
+        if len(kennungen) < 2:
+            continue
+        for fahrt, nummer, element in eintraege:
+            andere = ", ".join(k for k in kennungen if k != fahrt.fahrt)
+            text = (
+                f"Gleicher Start wie Fahrt {andere}: Linie {linie or '–'} ab {start} um {zeit} – "
+                "zwei Ist-Fahrten für eine Soll-Fahrt (oder Verstärker)?"
+            )
+            befunde.append(Befund("C9", WARNUNG, text, nummer, _zeile(element)))
+    return befunde
+
+
+def pruefe_fahrtregeln(
+    fahrten: list[Fahrt], telegramme: list[Telegramm], mitschnitt_ende: datetime | None
+) -> list[Befund]:
+    """C4–C9 für alle Fahrten (Meldungen in zeitlicher Reihenfolge)."""
+    befunde: list[Befund] = []
+    for fahrt in fahrten:
+        befunde += _pruefe_start_ende(fahrt)
+        befunde += _pruefe_kennzeichen(fahrt)
+        befunde += _pruefe_real(fahrt, telegramme)
+        befunde += _pruefe_bis_zum_ende(fahrt, telegramme, mitschnitt_ende)
+    befunde += _pruefe_doppelte_fahrten(fahrten)
+    return befunde

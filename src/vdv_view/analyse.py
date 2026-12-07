@@ -16,6 +16,7 @@ from datetime import datetime
 
 from vdv_view.einlesen import Eingabe, EinleseFehler, Telegramm, lies_eingabe, nummeriere
 from vdv_view.fahrten import Fahrt, ordne_befunde, sammle_fahrten
+from vdv_view.fahrtregeln import pruefe_fahrtregeln
 from vdv_view.perlenschnur import ZUSTAENDE, zaehle_zustaende
 from vdv_view.pruefung import (
     SCHWEREN,
@@ -179,6 +180,8 @@ def analysiere(
     befunde = a1 + a2 + pruefe_vermerke(telegramme, a2) + pruefe_fachregeln(telegramme)
     befunde += pruefe_plausibilitaet(telegramme)
     fahrten = sammle_fahrten(telegramme)
+    zeiten = [t.zeit for t in telegramme if t.zeit is not None]
+    befunde += pruefe_fahrtregeln(fahrten, telegramme, max(zeiten) if zeiten else None)
     ordne_befunde(fahrten, befunde)
     zaehle_zustaende(fahrten, telegramme)
     dauer = time.perf_counter() - beginn
