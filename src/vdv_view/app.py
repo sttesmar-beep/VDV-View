@@ -16,6 +16,7 @@ from vdv_view import __version__
 from vdv_view.analyse import Ablage, analysiere
 from vdv_view.einlesen import EinleseFehler
 from vdv_view.konfiguration import Konfiguration, lade_konfiguration
+from vdv_view.meldungen import vermerk_lesbar
 from vdv_view.perlenschnur import baue_perlenschnur
 from vdv_view.schemas import VERSIONEN, SchemaVerzeichnis
 
@@ -31,6 +32,7 @@ def _ortszeit(wert: datetime | None, muster: str = "%d.%m.%Y %H:%M:%S") -> str:
 
 
 vorlagen.env.filters["ortszeit"] = _ortszeit
+vorlagen.env.globals["vermerk_lesbar"] = vermerk_lesbar
 
 
 def erstelle_app(konfiguration: Konfiguration | None = None) -> FastAPI:

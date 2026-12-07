@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from lxml import etree
 
 from vdv_view.einlesen import Telegramm
-from vdv_view.meldungen import uebersetze
+from vdv_view.meldungen import uebersetze, vermerk_lesbar
 from vdv_view.schemas import SchemaVerzeichnis
 
 FEHLER = "Fehler"
@@ -91,7 +91,11 @@ def pruefe_vermerke(telegramme: list[Telegramm], schema_befunde: list[Befund]) -
         if not t.vermerk:
             continue
         abgleich = "von A2 bestätigt" if t.nummer in mit_a2 else "von A2 nicht bestätigt"
-        befunde.append(Befund("A3", HINWEIS, f"Prüfvermerk ({abgleich}): {t.vermerk}", t.nummer))
+        version, text = vermerk_lesbar(t.vermerk)
+        kopf = f"Prüfvermerk {version}" if version else "Prüfvermerk"
+        befunde.append(
+            Befund("A3", HINWEIS, f"{kopf} ({abgleich}): {text}", t.nummer, 0, t.vermerk)
+        )
     return befunde
 
 

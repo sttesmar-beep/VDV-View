@@ -9,7 +9,7 @@ import pytest
 from lxml import etree
 
 from vdv_view.analyse import analysiere
-from vdv_view.meldungen import uebersetze
+from vdv_view.meldungen import uebersetze, vermerk_lesbar
 from vdv_view.schemas import SchemaVerzeichnis
 
 XSD = """<?xml version="1.0"?>
@@ -152,3 +152,61 @@ def test_vdv_meldungen_aus_dem_bild_des_auftraggebers(echte_schemas: Path) -> No
     englisch = re.compile(r"\b(Expected|not allowed|is not|Missing|Character content)\b")
     assert [t for t in texte if englisch.search(t)] == []
     assert "„HaltID“ darf laut Schema keinen Text enthalten, nur Unterelemente." in texte
+
+
+@pytest.mark.parametrize(
+    ("vermerk", "erwartet"),
+    [
+        (  # so steht er in den echten Event-Listen
+            "VDVVersion: V2015a Line 6: cvc-complex-type.2.4.b: Content des Elements "
+            "'StatusAntwort' ist nicht vollständig. '{DatenVersionID}' wird erwartet.",
+            (
+                "V2015a",
+                "Zeile 6: In „StatusAntwort“ fehlt das Pflicht-Unterelement DatenVersionID.",
+            ),
+        ),
+        (
+            "VDVVersion: V2017b Line 3: cvc-complex-type.2.4.a: Ungültiger Content wurde "
+            "beginnend mit Element 'Ankunftszeit' gefunden. '{\"urn:vdv\":IstAbfahrtPrognose, "
+            '"urn:vdv":RichtungsText}\' wird erwartet. Line 9: cvc-complex-type.2.4.d: Ungültiger '
+            "Content wurde beginnend mit Element 'X' gefunden. An dieser Stelle wird kein "
+            "untergeordnetes Element erwartet.",
+            (
+                "V2017b",
+                "Zeile 3: „Ankunftszeit“ ist an dieser Stelle nicht erlaubt. Erwartet wird hier: "
+                "IstAbfahrtPrognose, RichtungsText. · Zeile 9: „X“ ist an dieser Stelle nicht "
+                "erlaubt.",
+            ),
+        ),
+        (
+            "Line 2: cvc-complex-type.2.4.b: The content of element 'IstHalt' is not complete. "
+            "One of '{HaltID, Abfahrtszeit}' is expected.",
+            (
+                "",
+                "Zeile 2: In „IstHalt“ fehlt ein Pflicht-Unterelement. "
+                "Erwartet wird eines von: HaltID, Abfahrtszeit.",
+            ),
+        ),
+        (
+            "Line 4: cvc-complex-type.2.4.a: Invalid content was found starting with element "
+            "'Y'. One of '{Z}' is expected.",
+            ("", "Zeile 4: „Y“ ist an dieser Stelle nicht erlaubt. Erwartet wird hier: Z."),
+        ),
+        (
+            "VDVVersion: V2015a Line 5: cvc-datatype-valid.1.2.1: '15.01.2026' ist kein gültiger "
+            "Wert für 'dateTime'.",
+            (
+                "V2015a",
+                "Zeile 5: Wert „15.01.2026“ ist ungültig. "
+                "Erwartet: Datum und Uhrzeit nach ISO 8601, z. B. 2026-12-07T09:46:21+01:00.",
+            ),
+        ),
+        (  # Unbekanntes bleibt (ohne Fehlercode) erhalten
+            "VDVVersion: V2015a Line 7: cvc-xyz.1: Etwas Neues.",
+            ("V2015a", "Zeile 7: Etwas Neues."),
+        ),
+        ("VDVVersion: V2015a", ("V2015a", "")),
+    ],
+)
+def test_vermerk_lesbar(vermerk: str, erwartet: tuple[str, str]) -> None:
+    assert vermerk_lesbar(vermerk) == erwartet

@@ -179,3 +179,87 @@ def uebersetze(meldung: str) -> str:
             ergebnis = uebersetzung(ort, treffer)
             return ergebnis[0].upper() + ergebnis[1:]
     return text
+
+
+# --- Prüfvermerke des Überwachungswerkzeugs (Xerces-Meldungen, teils deutsch, teils englisch) ---
+
+_VERMERK_VERSION = re.compile(r"VDVVersion:\s*(?P<v>\S+)")
+_VERMERK_ZEILE = re.compile(r"Line (?P<z>\d+):\s*(?P<t>.*?)(?=\s*Line \d+:|$)", re.S)
+_XERCES_CODE = re.compile(r"^cvc-[\w.-]+:\s*")
+_XERCES_NAMENSRAUM = re.compile(r'"[^"]*":')
+
+
+def _xerces_liste(text: str) -> str:
+    """'{A, "ns":B}' → 'A, B'."""
+    return ", ".join(t.strip() for t in text.strip("{} ").split(",") if t.strip())
+
+
+def _pflicht(element: str, liste: str) -> str:
+    namen = _xerces_liste(liste)
+    if "," in namen:
+        return f"In „{element}“ fehlt ein Pflicht-Unterelement. Erwartet wird eines von: {namen}."
+    return f"In „{element}“ fehlt das Pflicht-Unterelement {namen}."
+
+
+_XERCES_REGELN: list[tuple[re.Pattern[str], Callable[[re.Match[str]], str]]] = [
+    (
+        re.compile(
+            r"Content des Elements '(?P<e>[^']+)' ist nicht vollständig\. "
+            r"'(?P<l>\{.*?\})' wird erwartet\.?$"
+        ),
+        lambda m: _pflicht(m["e"], m["l"]),
+    ),
+    (
+        re.compile(
+            r"The content of element '(?P<e>[^']+)' is not complete\. "
+            r"One of '(?P<l>\{.*?\})' is expected\.?$"
+        ),
+        lambda m: _pflicht(m["e"], m["l"]),
+    ),
+    (
+        re.compile(
+            r"(?:Ungültiger Content wurde beginnend mit Element|Invalid content was found starting "
+            r"with element) '(?P<e>[^']+)'(?: gefunden)?\. (?:One of )?'(?P<l>\{.*?\})' "
+            r"(?:wird erwartet|is expected)\.?$"
+        ),
+        lambda m: (
+            f"„{m['e']}“ ist an dieser Stelle nicht erlaubt. "
+            f"Erwartet wird hier: {_xerces_liste(m['l'])}."
+        ),
+    ),
+    (
+        re.compile(
+            r"(?:Ungültiger Content wurde beginnend mit Element|Invalid content was found starting "
+            r"with element) '(?P<e>[^']+)'.*(?:kein untergeordnetes Element|No child element).*$"
+        ),
+        lambda m: f"„{m['e']}“ ist an dieser Stelle nicht erlaubt.",
+    ),
+    (
+        re.compile(
+            r"'(?P<v>.*)' ist kein gültiger Wert für '(?P<t>[^']+)'\.?$"
+            r"|'(?P<v2>.*)' is not a valid value for '(?P<t2>[^']+)'\.?$"
+        ),
+        lambda m: f"Wert „{m['v'] or m['v2']}“ ist ungültig. Erwartet: {_typ(m['t'] or m['t2'])}.",
+    ),
+]
+
+
+def _xerces(text: str) -> str:
+    text = _XERCES_NAMENSRAUM.sub("", _XERCES_CODE.sub("", text.strip()))
+    for muster, uebersetzung in _XERCES_REGELN:
+        treffer = muster.match(text)
+        if treffer:
+            return uebersetzung(treffer)
+    return text
+
+
+def vermerk_lesbar(vermerk: str) -> tuple[str, str]:
+    """Prüfvermerk → (Version, verständlicher Text); unbekannte Teile bleiben erhalten."""
+    version_treffer = _VERMERK_VERSION.search(vermerk)
+    version = version_treffer["v"] if version_treffer else ""
+    rest = _VERMERK_VERSION.sub("", vermerk, count=1).strip()
+    zeilen = list(_VERMERK_ZEILE.finditer(rest))
+    if not zeilen:
+        return version, _xerces(rest) if rest else ""
+    teile = [f"Zeile {z['z']}: {_xerces(z['t'])}" for z in zeilen]
+    return version, " · ".join(teile)

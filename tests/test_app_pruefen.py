@@ -153,3 +153,18 @@ def test_versionswarnung_mit_knopf(test_schemas: Path) -> None:
     seite = client.get(neu.headers["location"]).text
     assert "passt wahrscheinlich nicht" not in seite
     assert "Keine Befunde." in seite
+
+
+def test_pruefvermerk_verstaendlich_mit_original(client: TestClient) -> None:
+    antwort = client.post(
+        "/pruefen",
+        files=[("dateien", ("liste.txt", erzeuge_event_liste(), "text/plain"))],
+        follow_redirects=False,
+    )
+    ergebnis = antwort.headers["location"]
+    uebersicht = client.get(ergebnis).text
+    assert "Prüfvermerk V2015a (von A2 nicht bestätigt): Zeile 6: In „StatusAntwort“" in uebersicht
+    seite = client.get(f"{ergebnis}/telegramm/38").text  # StatusAntwort mit Vermerk
+    assert "fehlt das Pflicht-Unterelement DatenVersionID." in seite
+    assert 'title="Original: VDVVersion: V2015a Line 6: cvc-complex-type.2.4.b' in seite
+    assert "Ã" not in seite

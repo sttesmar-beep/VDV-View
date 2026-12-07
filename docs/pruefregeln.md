@@ -35,7 +35,9 @@ Die Zuordnung zu älteren Versionen wird beim Umsetzen jeder Regel in der jeweil
 | A3 | Prüfvermerke des Überwachungswerkzeugs werden übernommen und mit A2 abgeglichen | Hinweis | alle | umgesetzt (mit Test) |
 
 Meldungen von A2 werden ins Deutsche übersetzt (`meldungen.py`); die Originalmeldung des
-XML-Prüfers steht als Tooltip daneben.
+XML-Prüfers steht als Tooltip daneben. Prüfvermerke (A3) werden ebenso verständlich angezeigt
+(„Zeile 6: In „StatusAntwort“ fehlt das Pflicht-Unterelement DatenVersionID.“), Original als
+Tooltip. Die Event-Liste ist ISO-8859-1, ihre Prüfvermerke aber UTF-8 – Umlaute werden repariert.
 
 ## Stufe b – Regeln der Schrift (Pflichtfelder, erlaubte Werte)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |

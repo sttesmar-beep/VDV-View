@@ -9,7 +9,7 @@
   <tr><th scope="row">Dienst</th><td>{{ t.dienst or '–' }}</td></tr>
   <tr><th scope="row">Quelle</th><td>{{ t.quelle }}, Position {{ t.position }}</td></tr>
   {% if t.formatiert %}<tr><th scope="row">Hinweis</th><td>Einzeiliges XML – zur Anzeige formatiert, Zeilennummern beziehen sich darauf.</td></tr>{% endif %}
-  {% if t.vermerk %}<tr><th scope="row">Prüfvermerk</th><td>{{ t.vermerk }}</td></tr>{% endif %}
+  {% if t.vermerk %}{% set vl = vermerk_lesbar(t.vermerk) %}<tr><th scope="row">Prüfvermerk</th><td><span class="mit-original" title="Original: {{ t.vermerk }}">{{ vl[1] }}</span>{% if vl[0] %} <span class="gedaempft">({{ vl[0] }})</span>{% endif %}</td></tr>{% endif %}
 </table>
 {% if befunde %}
 <ul class="befundliste">
