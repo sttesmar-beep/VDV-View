@@ -7,7 +7,7 @@ Abfahrt (E2, E4).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 from lxml import etree
@@ -19,7 +19,7 @@ from vdv_view.pruefung import FEHLER, HINWEIS, SCHWEREN, WARNUNG, Befund
 E4_HINWEIS = timedelta(minutes=5)
 E4_WARNUNG = timedelta(minutes=15)
 
-DFI_REGELN = ("E1", "E2", "E3", "E4")
+DFI_REGELN = ("E1", "E2", "E3", "E4", "E6")
 
 # Test-Anzeiger: bis zu dieser Restzeit Countdown („3 min“), danach Uhrzeit.
 COUNTDOWN = timedelta(minutes=15)
@@ -297,8 +297,55 @@ def _pruefe_folge(abfahrt: DfiAbfahrt, vorher: DfiMeldung, m: DfiMeldung) -> lis
     return befunde
 
 
+def _erste_meldung(abfahrt: DfiAbfahrt) -> DfiMeldung | None:
+    """Erste Meldung mit Zeitpunkt, die die Abfahrt auf den Anzeiger bringt (keine Löschung)."""
+    return next(
+        (m for m in abfahrt.meldungen if m.art != LOESCHEN and m.gueltig_ab is not None), None
+    )
+
+
+def _pruefe_doppelte(abfahrten: list[DfiAbfahrt]) -> list[Befund]:
+    """E6: Beim Eintreffen einer Abfahrt steht dieselbe Abfahrt (Linie, Ziel, Planzeit) mit
+    anderer Fahrtkennung noch auf dem Anzeiger – Befund an der später eingetroffenen."""
+    je_anzeiger: dict[str, list[tuple[datetime, int, DfiAbfahrt, DfiMeldung]]] = {}
+    for nummer, abfahrt in enumerate(abfahrten):
+        erste = _erste_meldung(abfahrt)
+        if erste is not None and erste.gueltig_ab is not None:
+            eintrag = (erste.gueltig_ab, nummer, abfahrt, erste)
+            je_anzeiger.setdefault(abfahrt.azb_id, []).append(eintrag)
+    befunde = []
+    for liste in je_anzeiger.values():
+        for start, nummer, neu, erste in liste:
+            zeile_neu = _sichtbare_zeile(neu, start)
+            if zeile_neu is None:
+                continue
+            for start_alt, nummer_alt, alt, _ in liste:
+                if alt.fahrt == neu.fahrt or not _vergleichbar(start_alt, start):
+                    continue
+                if (start_alt, nummer_alt) >= (start, nummer):
+                    continue
+                zeile_alt = _sichtbare_zeile(alt, start)
+                if zeile_alt is None or _doppel_schluessel(zeile_alt) != _doppel_schluessel(
+                    zeile_neu
+                ):
+                    continue
+                befunde.append(
+                    Befund(
+                        "E6",
+                        WARNUNG,
+                        f"Abfahrt doppelt am Anzeiger {neu.azb_id}: Linie {neu.linie} → "
+                        f"{neu.ziel} Plan {_uhrzeit(zeile_neu.plan)} als {neu.fahrt}, zugleich "
+                        f"noch {alt.fahrt} – alte Kennung nicht gelöscht?",
+                        erste.telegramm,
+                        erste.zeile,
+                    )
+                )
+                break
+    return befunde
+
+
 def pruefe_dfi(abfahrten: list[DfiAbfahrt]) -> list[Befund]:
-    """E1–E4 für alle Abfahrten; Reihenfolge nach Telegramm und Zeile."""
+    """E1–E4 und E6 für alle Abfahrten; Reihenfolge nach Telegramm und Zeile."""
     befunde: list[Befund] = []
     for abfahrt in abfahrten:
         vorher: DfiMeldung | None = None
@@ -309,6 +356,7 @@ def pruefe_dfi(abfahrten: list[DfiAbfahrt]) -> list[Befund]:
             if vorher is not None:
                 befunde += _pruefe_folge(abfahrt, vorher, meldung)
             vorher = meldung
+    befunde += _pruefe_doppelte(abfahrten)
     return sorted(befunde, key=lambda b: (b.telegramm, b.zeile, b.regel))
 
 
@@ -325,6 +373,14 @@ class TafelZeile:
     prognose: bool  # Zeit ist eine Prognose (sonst Plan)
     faellt_aus: bool
     ankunft: bool  # endende Fahrt: nur Ankunftszeit
+    plan: datetime | None = None
+    fahrt: str = ""
+    doppelt: bool = False  # dieselbe Abfahrt steht mit anderer Fahrtkennung nochmals da
+
+
+def _doppel_schluessel(zeile: TafelZeile) -> tuple[str, str, datetime | None]:
+    """Gleiche Abfahrt für Fahrgäste: gleiche Linie, gleiches Ziel, gleiche Planzeit (E6, Tafel)."""
+    return (zeile.linie, zeile.ziel, zeile.plan)
 
 
 @dataclass(frozen=True)
@@ -362,7 +418,12 @@ def _tafelzeile(abfahrt: DfiAbfahrt, m: DfiMeldung, zeitpunkt: datetime) -> Tafe
     else:
         anzeige = zeit.astimezone().strftime("%H:%M")
     verspaetung = ""
-    if not m.faellt_aus and plan is not None and prognose is not None:
+    if (
+        not m.faellt_aus
+        and plan is not None
+        and prognose is not None
+        and _vergleichbar(plan, prognose)
+    ):
         minuten = round((prognose - plan).total_seconds() / 60)
         verspaetung = f"{minuten:+d}" if minuten else ""
     return TafelZeile(
@@ -375,7 +436,21 @@ def _tafelzeile(abfahrt: DfiAbfahrt, m: DfiMeldung, zeitpunkt: datetime) -> Tafe
         prognose=prognose is not None and not m.faellt_aus,
         faellt_aus=m.faellt_aus,
         ankunft=ankunft,
+        plan=plan,
+        fahrt=abfahrt.fahrt,
     )
+
+
+def _sichtbare_zeile(abfahrt: DfiAbfahrt, zeitpunkt: datetime) -> TafelZeile | None:
+    """Zeile der Abfahrt zur Zeit T aus der letzten bis T bekannten Meldung, sonst None."""
+    bekannt = [
+        m
+        for m in abfahrt.meldungen
+        if m.gueltig_ab is not None
+        and _vergleichbar(m.gueltig_ab, zeitpunkt)
+        and m.gueltig_ab <= zeitpunkt
+    ]
+    return _tafelzeile(abfahrt, bekannt[-1], zeitpunkt) if bekannt else None
 
 
 def tafel(abfahrten: list[DfiAbfahrt], azb_id: str, zeitpunkt: datetime, zeilen: int = 8) -> Tafel:
@@ -384,23 +459,18 @@ def tafel(abfahrten: list[DfiAbfahrt], azb_id: str, zeitpunkt: datetime, zeilen:
     Je Abfahrt gilt die letzte bis T bekannte Meldung. Weg sind gelöschte Abfahrten
     (AZBFahrtLoeschen, BereichVerlassen), verfallene (VerfallZst erreicht) und vorbeie
     (maßgebliche Zeit vor T). Ausfälle stehen bis zur Planzeit als „fällt aus“ da.
+    Zeilen derselben Abfahrt mit verschiedener Fahrtkennung sind als doppelt markiert (E6).
     """
-    sichtbar: list[TafelZeile] = []
-    for abfahrt in abfahrten:
-        if abfahrt.azb_id != azb_id:
-            continue
-        bekannt = [
-            m
-            for m in abfahrt.meldungen
-            if m.gueltig_ab is not None
-            and _vergleichbar(m.gueltig_ab, zeitpunkt)
-            and m.gueltig_ab <= zeitpunkt
-        ]
-        if bekannt:
-            zeile = _tafelzeile(abfahrt, bekannt[-1], zeitpunkt)
-            if zeile is not None:
-                sichtbar.append(zeile)
-    sichtbar.sort(key=lambda z: (z.zeit, z.linie, z.ziel))
+    sichtbar = [
+        zeile
+        for abfahrt in abfahrten
+        if abfahrt.azb_id == azb_id and (zeile := _sichtbare_zeile(abfahrt, zeitpunkt)) is not None
+    ]
+    anzahl: dict[tuple[str, str, datetime | None], int] = {}
+    for zeile in sichtbar:
+        anzahl[_doppel_schluessel(zeile)] = anzahl.get(_doppel_schluessel(zeile), 0) + 1
+    sichtbar = [replace(z, doppelt=anzahl[_doppel_schluessel(z)] > 1) for z in sichtbar]
+    sichtbar.sort(key=lambda z: (z.zeit, z.linie, z.ziel, z.fahrt))
     return Tafel(azb_id, zeitpunkt, sichtbar[:zeilen], max(0, len(sichtbar) - zeilen))
 
 

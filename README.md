@@ -62,13 +62,14 @@ Ist-Zeit enthält, und die Fahrten ganz ohne Echtzeit; die Kachel oben zeigt den
 Fahrten. Gezählt wird unabhängig von Befunden (ein Halt mit Befund behält seine Echtzeit).
 
 **Anzeiger (DFI)** erscheint, wenn der Mitschnitt DFI-Daten enthält: je Anzeiger (AZBID) Abo,
-Abfahrten, Meldungen, Anteil mit Status „Ist“, erste/letzte Meldung und Befunde der Regeln E1–E4.
+Abfahrten, Meldungen, Anteil mit Status „Ist“, erste/letzte Meldung und Befunde der Regeln E1–E6.
 Abonnierte Anzeiger ohne Abfahrten stehen mit 0 (rot) in der Liste – Klick auf „Abfahrten“ sortiert
 sie nach oben.
 
 **Test-Anzeiger:** Klick auf eine AZBID zeigt die nachgebaute Tafel des Anzeigers. Mit dem Zeitregler
 wählst du die Uhrzeit im Mitschnitt; „Abspielen“ lässt die Zeit im Zeitraffer laufen (1 Sekunde =
-1 Minute). Regeln der Tafel: `docs/pruefregeln.md`, Abschnitt „Test-Anzeiger“.
+1 Minute). Regeln der Tafel: `docs/pruefregeln.md`, Abschnitt „Test-Anzeiger“. Dieselbe
+Abfahrt mit zwei Fahrtkennungen ist rot als „doppelt“ markiert (Regel E6).
 
 **Bei RMV nachsehen** (auf der Seite einer Fahrt) fragt die RMV-Fahrgastinformation ab und zeigt je
 Halt, was Fahrgäste dort sehen: Echtzeit (Prognose oder vom RMV korrigiert), Abweichung zur letzten

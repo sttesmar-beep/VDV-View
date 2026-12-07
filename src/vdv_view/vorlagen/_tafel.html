@@ -5,9 +5,9 @@
   <thead><tr><th>Linie</th><th>Ziel</th><th>Steig</th><th class="tafel-zeit">Abfahrt</th></tr></thead>
   <tbody>
   {% for z in t.zeilen %}
-  <tr{{ ' class="ausfall"'|safe if z.faellt_aus }}>
+  <tr{% if z.faellt_aus or z.doppelt %} class="{{ 'ausfall' if z.faellt_aus }}{{ ' ' if z.faellt_aus and z.doppelt }}{{ 'doppelt' if z.doppelt }}"{% endif %}{% if z.doppelt %} title="Dieselbe Abfahrt steht mit anderer Fahrtkennung nochmals da ({{ z.fahrt }})"{% endif %}>
     <td class="tafel-linie"><span>{{ z.linie }}</span></td>
-    <td class="tafel-ziel">{{ z.ziel }}{% if z.ankunft %} <small>Ankunft</small>{% endif %}</td>
+    <td class="tafel-ziel">{{ z.ziel }}{% if z.ankunft %} <small>Ankunft</small>{% endif %}{% if z.doppelt %} <small class="tafel-doppelt">doppelt</small>{% endif %}</td>
     <td class="tafel-steig">{{ z.steig }}</td>
     <td class="tafel-zeit"><span class="tafel-punkt {{ 'prognose' if z.prognose else 'plan' }}" title="{{ 'Prognose' if z.prognose else 'Planzeit' }}" aria-label="{{ 'Prognose' if z.prognose else 'Planzeit' }}"></span>{{ z.anzeige }}{% if z.verspaetung %} <small class="tafel-versp">{{ z.verspaetung }}</small>{% endif %}</td>
   </tr>

@@ -190,3 +190,79 @@ def test_seite_mit_tafel_regler_und_teilansicht(client: TestClient) -> None:
         client.get(f"{ort}/anzeiger/11/tafel", params={"zeit": zeitpunkt, "zeilen": 0}).status_code
         == 422
     )
+
+
+# --- E6: dieselbe Abfahrt doppelt am Anzeiger (zwei Fahrtkennungen) ---------------------------
+
+
+def doppelt(*, verfall_alt: str | None = None, loeschen_um: str | None = None) -> list[str]:
+    """Alte Kennung um 09:00, neue um 09:30 – gleiche Linie, Ziel und Planzeit 10:00."""
+    dokumente = [
+        antwort(lage(zst="09:00", fahrt="9#X#800666", ab=("10:00", "10:01"), verfall=verfall_alt))
+    ]
+    if loeschen_um:
+        dokumente.append(
+            f'<DatenAbrufenAntwort {NS}><AZBNachricht Zst="{TAG}T09:00:00Z">'
+            f'<AZBFahrtLoeschen Zst="{TAG}T{loeschen_um}:00+01:00"><AZBID>11</AZBID><FahrtID>'
+            f"<FahrtBezeichner>9#X#800666</FahrtBezeichner><Betriebstag>{TAG}</Betriebstag>"
+            "</FahrtID><HstSeqZaehler>3</HstSeqZaehler><LinienID>L1</LinienID>"
+            "<LinienText>L1</LinienText><RichtungsID>1</RichtungsID><RichtungsText>Z"
+            "</RichtungsText></AZBFahrtLoeschen></AZBNachricht></DatenAbrufenAntwort>"
+        )
+    dokumente.append(antwort(lage(zst="09:30", fahrt="9#X#800677", ab=("10:00", "10:02"))))
+    analyse = pruefe(*dokumente)
+    return [b.text for b in analyse.befunde if b.regel == "E6"]
+
+
+def test_e6_abfahrt_doppelt_mit_zwei_kennungen() -> None:
+    texte = doppelt()
+    assert texte == [
+        "Abfahrt doppelt am Anzeiger 11: Linie L1 → Groß-Gerau \"Süd\" 50% & Co; 'x' "
+        "Plan 10:00:00+01:00 als 9#X#800677, zugleich noch 9#X#800666 – alte Kennung nicht "
+        "gelöscht?"
+    ]
+    analyse = pruefe(
+        antwort(lage(zst="09:00", fahrt="9#X#800666", ab=("10:00", "10:01"))),
+        antwort(lage(zst="09:30", fahrt="9#X#800677", ab=("10:00", "10:02"))),
+    )
+    befund = next(b for b in analyse.befunde if b.regel == "E6")
+    assert (befund.schwere, befund.telegramm) == ("Warnung", 2)
+    assert analyse.anzeiger[0].befunde["Warnung"] == 1
+
+
+def test_e6_gegenproben_geloescht_verfallen_andere_zeit() -> None:
+    assert doppelt(loeschen_um="09:20") == []  # alte Kennung vorher gelöscht
+    assert doppelt(verfall_alt="09:30") == []  # alte Kennung genau beim Eintreffen verfallen
+    assert len(doppelt(verfall_alt="09:31")) == 1  # Grenzfall: eine Minute Überschneidung
+    andere_zeit = pruefe(
+        antwort(lage(zst="09:00", fahrt="9#X#800666", ab=("10:00", "10:01"))),
+        antwort(lage(zst="09:30", fahrt="10#X#800677", ab=("10:20", None))),
+    )
+    assert e_befunde(andere_zeit) == []  # Takt: gleiche Linie, andere Planzeit
+    gleiche_kennung = pruefe(
+        antwort(lage(zst="09:00", ab=("10:00", "10:01"))),
+        antwort(lage(zst="09:30", ab=("10:00", "10:02"))),
+    )
+    assert e_befunde(gleiche_kennung) == []
+
+
+def test_tafel_markiert_doppelte_zeilen() -> None:
+    dokumente = (
+        antwort(lage(zst="09:00", fahrt="9#X#800666", ab=("10:00", "10:01"))),
+        antwort(lage(zst="09:30", fahrt="9#X#800677", ab=("10:00", "10:02"))),
+        antwort(lage(zst="09:30", fahrt="7#Y", linie="L7", ab=("10:05", None), status="Soll")),
+    )
+    t = zeige(*dokumente, uhr="09:45")
+    assert [(z.linie, z.doppelt) for z in t.zeilen] == [("L1", True), ("L1", True), ("L7", False)]
+    assert [z.doppelt for z in zeige(*dokumente, uhr="09:15").zeilen] == [False]
+
+
+def test_tafelseite_zeigt_doppelt(client: TestClient) -> None:
+    ort = _hochladen(
+        client,
+        antwort(lage(zst="09:00", fahrt="9#X#800666", ab=("10:00", "10:01"))),
+        antwort(lage(zst="09:30", fahrt="9#X#800677", ab=("10:00", "10:02"))),
+    )
+    zeitpunkt = int(um("09:45").timestamp())
+    teil = client.get(f"{ort}/anzeiger/11/tafel", params={"zeit": zeitpunkt}).text
+    assert teil.count('class="doppelt"') == 2 and teil.count(">doppelt<") == 2

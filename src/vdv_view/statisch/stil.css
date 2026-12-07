@@ -179,3 +179,6 @@ section.rmv .knopf { margin-right: 0.75rem; }
 .tafel .ausfall .tafel-ziel { text-decoration: line-through; color: #8b919b; }
 .tafel .ausfall .tafel-zeit { color: #ff7b72; }
 .tafel-leer, .tafel-fuss { color: #8b919b; margin: 0.6rem 0 0; }
+.tafel .doppelt td { background: rgba(255, 123, 114, 0.12); }
+.tafel .doppelt td:first-child { box-shadow: inset 3px 0 0 #ff7b72; }
+.tafel-doppelt { color: #ff7b72 !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }

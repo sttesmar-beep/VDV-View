@@ -94,6 +94,7 @@ Eine Abfahrt ist eine Fahrt an einem Anzeiger: AZBID + FahrtBezeichner + Betrieb
 | E3 | `FahrtStatus=Ist` nur mit Prognosezeit (Ankunft oder Abfahrt) | 6.3.8.3.1.5, 6.3.8.3.1.7 | Warnung | 2.x | umgesetzt (mit Test) |
 | E4 | Prognose springt zwischen zwei Meldungen nicht zurück | 6.3.8.1 | Hinweis ab 5 min, Warnung ab 15 min | 2.x | umgesetzt (mit Test) |
 | E5 | Abfahrt verschwindet vor ihrer Zeit ohne Löschmeldung | 6.3.8.1, 6.3.8.2 | Hinweis | 2.x | zurückgestellt: Daten kommen nur bei Änderung (Hysterese), Probe ergab 284 von 727 Abfahrten als Scheinbefund |
+| E6 | Dieselbe Abfahrt (Linie, Ziel, Planzeit) steht nicht mit zwei Fahrtkennungen gleichzeitig am Anzeiger | 6.3.8.3.1 | Warnung | 2.x | umgesetzt (mit Test) |
 
 Umsetzung E1–E4 (`dfi.py`): E4 vergleicht die maßgebliche Prognose (Abfahrt, sonst Ankunft)
 aufeinanderfolgender Meldungen derselben Abfahrt; Prognosen nach vorn (mehr Verspätung) sind erlaubt.
@@ -102,6 +103,11 @@ Abfahrten, Meldungen, Ist-Anteil, Zeitraum und Befunden; abonnierte Anzeiger ohn
 0 Abfahrten in der Liste (stumm).
 Gegenprobe mit echtem Mitschnitt (DFI, V2.3): 727 Abfahrten an 77 Anzeigern, 120 Anzeiger insgesamt
 (43 stumm, 4 ohne Abo); E1–E3 ohne Befund, E4 24 Hinweise (alle 5–14 min), keine Warnung.
+E6 prüft beim Eintreffen der ersten Meldung einer Abfahrt, ob dieselbe Abfahrt mit anderer Kennung
+nach den Tafel-Regeln noch auf dem Anzeiger steht; Befund an der später eingetroffenen. Gegenprobe:
+176 Warnungen an 69 Anzeigern, jeweils gleiche Fahrt mit geändertem letztem Teil der Fahrtkennung
+(z. B. `…#803110480900` → `…#803246860900`); ein weiterer Fall zu Recht ohne Befund, weil die alte
+Kennung eine Minute vor Eintreffen der neuen verfallen war.
 
 ### Test-Anzeiger (keine Prüfregel, Darstellung)
 Je Anzeiger zeigt eine nachgebaute Tafel den Stand zu einer wählbaren Zeit T (`dfi.tafel`, Kapitel
@@ -116,6 +122,8 @@ Je Anzeiger zeigt eine nachgebaute Tafel den Stand zu einer wählbaren Zeit T (`
   „3 min“), danach Uhrzeit in Ortszeit. Abweichung Prognose − Plan in Minuten („+3“).
 - Zeiten mit und ohne Zeitzone werden nicht verglichen (Meldung bleibt unberücksichtigt).
 - Löschmeldungen lösen keine Regeln E1–E4 aus.
+- Zeilen derselben Abfahrt (Linie, Ziel, Planzeit) mit verschiedener Fahrtkennung sind als
+  „doppelt“ markiert – dieselbe Erkennung wie E6.
 
 ## Stufe d – Kommunikation (Abonnement-Ablauf)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |
