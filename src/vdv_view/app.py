@@ -16,6 +16,7 @@ from vdv_view import __version__
 from vdv_view.analyse import Ablage, analysiere
 from vdv_view.einlesen import EinleseFehler
 from vdv_view.konfiguration import Konfiguration, lade_konfiguration
+from vdv_view.perlenschnur import baue_perlenschnur
 from vdv_view.schemas import VERSIONEN, SchemaVerzeichnis
 
 PAKET_ORDNER = Path(__file__).parent
@@ -134,6 +135,23 @@ def erstelle_app(konfiguration: Konfiguration | None = None) -> FastAPI:
                 "t": telegramm,
                 "befunde": befunde,
                 "zeilen": telegramm.xml.splitlines() or [""],
+            },
+        )
+
+    @app.get("/analyse/{kennung}/fahrt/{index}", response_class=HTMLResponse)
+    def fahrt_zeigen(kennung: str, index: int, request: Request) -> HTMLResponse:
+        analyse = ablage.hole(kennung)
+        fahrt = analyse.fahrt(index) if analyse else None
+        if analyse is None or fahrt is None:
+            raise HTTPException(404, "Fahrt nicht vorhanden")
+        return vorlagen.TemplateResponse(
+            request,
+            "fahrt.html",
+            {
+                "version": __version__,
+                "analyse": analyse,
+                "index": index,
+                "p": baue_perlenschnur(fahrt, analyse.telegramme),
             },
         )
 

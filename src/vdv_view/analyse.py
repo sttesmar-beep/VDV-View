@@ -14,12 +14,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from vdv_view.einlesen import Eingabe, EinleseFehler, Telegramm, lies_eingabe, nummeriere
-from vdv_view.fahrten import Fahrt, sammle_fahrten
+from vdv_view.fahrten import Fahrt, ordne_befunde, sammle_fahrten
 from vdv_view.pruefung import (
     SCHWEREN,
     Befund,
     BefundGruppe,
     gruppiere,
+    pruefe_fachregeln,
     pruefe_lesbarkeit,
     pruefe_schema,
     pruefe_vermerke,
@@ -68,6 +69,12 @@ class Analyse:
         mit_fehler = {b.telegramm for b in self.befunde if b.regel in ("A1", "A2")}
         return len(self.telegramme) - len(mit_fehler)
 
+    def fahrt(self, index: int) -> Fahrt | None:
+        """Fahrt nach Position in der (sortierten) Fahrtenliste, ab 1."""
+        if 1 <= index <= len(self.fahrten):
+            return self.fahrten[index - 1]
+        return None
+
     def telegramm(self, nummer: int) -> Telegramm | None:
         if 1 <= nummer <= len(self.telegramme):
             return self.telegramme[nummer - 1]
@@ -104,7 +111,9 @@ def analysiere(
         )
     a1 = pruefe_lesbarkeit(telegramme)
     a2 = pruefe_schema(telegramme, verzeichnis, ergebnis.version)
-    befunde = a1 + a2 + pruefe_vermerke(telegramme, a2)
+    befunde = a1 + a2 + pruefe_vermerke(telegramme, a2) + pruefe_fachregeln(telegramme)
+    fahrten = sammle_fahrten(telegramme)
+    ordne_befunde(fahrten, befunde)
     dauer = time.perf_counter() - beginn
     analyse = Analyse(
         kennung=secrets.token_urlsafe(8),
@@ -113,7 +122,7 @@ def analysiere(
         telegramme=telegramme,
         version=ergebnis,
         befunde=befunde,
-        fahrten=sammle_fahrten(telegramme),
+        fahrten=fahrten,
         dauer_sekunden=dauer,
         hinweise=hinweise,
     )
@@ -143,7 +152,8 @@ def zusammenfassung(analyse: Analyse) -> str:
     zeilen += [f"Gruppe: {g.schwere} {g.regel} {g.anzahl}× {g.text}" for g in analyse.gruppen]
     zeilen += [
         f"Fahrt: {f.linie} | {f.richtung} | {f.fahrt} | {f.betriebstag} | "
-        f"{len(f.meldungen)} Meldungen | {len(f.halte)} Halte"
+        f"{len(f.meldungen)} Meldungen | {len(f.halte)} Halte | "
+        f"Befunde {'/'.join(str(n) for n in f.zaehler_schwere.values())}"
         for f in analyse.fahrten
     ]
     zeilen += [f"Hinweis: {h}" for h in analyse.hinweise]

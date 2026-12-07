@@ -35,11 +35,16 @@ Die Zuordnung zu älteren Versionen wird beim Umsetzen jeder Regel in der jeweil
 ## Stufe b – Regeln der Schrift (Pflichtfelder, erlaubte Werte)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |
 |---|---|---|---|---|---|
-| B1 | `FahrtRef` enthält `FahrtID` oder `FahrtStartEnde` | 5.2.2.2 | Fehler | 2.x | geplant |
-| B2 | `FahrtRef` enthält beide (dringend empfohlen) | 5.2.2.2 | Hinweis | 2.x | geplant |
-| B3 | Prognosestatus `Unbekannt` ohne Prognosezeit | 5.2.2.3.2/4 | Fehler | 2.x | geplant |
-| B4 | Zeitangaben nach ISO 8601; ohne Zeitzone gilt UTC – wird gemeldet | 454 3.6, 453 6.1.2 | Hinweis | alle | geplant |
-| B5 | `Bestaetigung`/`Status` mit `Ergebnis="notok"` wird mit Fehlernummer gemeldet | 453 5.1, 6.1.10 | Warnung | alle | geplant |
+| B1 | `FahrtRef` enthält `FahrtID` oder `FahrtStartEnde` | 5.2.2.2 | Fehler | 2.x | umgesetzt (mit Test) |
+| B2 | `FahrtRef` enthält beide (dringend empfohlen) | 5.2.2.2 | Hinweis | 2.x | umgesetzt (mit Test) |
+| B3 | Prognosestatus `Unbekannt` ohne Prognosezeit | 5.2.2.3.2/4 | Fehler | 2.x | umgesetzt (mit Test) |
+| B4 | Zeitangaben nach ISO 8601; ohne Zeitzone gilt UTC – wird gemeldet | 454 3.6, 453 6.1.2 | Hinweis | alle | umgesetzt (mit Test) |
+| B5 | `Bestaetigung`/`Status` mit `Ergebnis="notok"` wird mit Fehlernummer gemeldet | 453 5.1, 6.1.10 | Warnung | alle | umgesetzt (mit Test) |
+
+Umsetzung: B3 meldet eine gesendete Prognosezeit trotz Status `Unbekannt` (Ankunft und Abfahrt
+getrennt). B4 prüft alle Elementtexte und Attribute, die wie eine ISO-Zeit ohne Zeitzone aussehen.
+Die Regeln der Stufe b greifen auch ohne geladene XSDs. Befunde mit Zeilenangabe werden der Fahrt
+und dem Halt zugeordnet, in deren XML die Zeile liegt (Anzeige in der Perlenschnur).
 
 ## Stufe c – Plausibilität je Fahrt (über alle Meldungen der Fahrt)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |

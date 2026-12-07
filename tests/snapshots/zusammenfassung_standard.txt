@@ -1,22 +1,26 @@
 Eingaben: liste.txt (Event-Liste, ISO-8859-1), export.csv (CSV-Export, UTF-8)
-Telegramme: 52, gültig: 52
+Telegramme: 76, gültig: 76
 Version: 2015a (aus dem Prüfvermerk des Überwachungswerkzeugs)
 Passend: –
-Art: AUS DatenAbrufenAnfrage 12
-Art: AUS DatenAbrufenAntwort 12
-Art: AUS DatenBereitAnfrage 12
-Art: AUS DatenBereitAntwort 12
+Art: AUS DatenAbrufenAnfrage 18
+Art: AUS DatenAbrufenAntwort 18
+Art: AUS DatenBereitAnfrage 18
+Art: AUS DatenBereitAntwort 18
 Art: AUS StatusAnfrage 2
 Art: AUS StatusAntwort 2
-Befunde Fehler: 0
-Befunde Warnung: 0
-Befunde Hinweis: 1
+Befunde Fehler: 2
+Befunde Warnung: 2
+Befunde Hinweis: 5
+Gruppe: Fehler B3 2× IstAnkunftPrognoseStatus=Unbekannt, aber IstAnkunftPrognose gesendet
+Gruppe: Warnung B5 2× Bestaetigung mit Ergebnis=notok, Fehlernummer 3: Puffer & Speicher "voll" - 100%
+Gruppe: Hinweis B2 2× FahrtRef ohne FahrtStartEnde – beide Angaben werden dringend empfohlen
+Gruppe: Hinweis B4 2× Zeit ohne Zeitzone in DatenAbrufenAnfrage@Zst – gilt als UTC
 Gruppe: Hinweis A3 1× Prüfvermerk (von A2 nicht bestätigt): VDVVersion: V2015a Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht vollständig. '{DatenVersionID}' wird erwartet.
-Fahrt: L1 | HIN | 0#L1 | 2026-01-15 | 2 Meldungen | 6 Halte
-Fahrt: L1 | RÜCK | 3#L1 | 2026-01-15 | 2 Meldungen | 6 Halte
-Fahrt: L2 | RÜCK | 1#L2 | 2026-01-15 | 2 Meldungen | 4 Halte
-Fahrt: L2 | HIN | 4#L2 | 2026-01-15 | 2 Meldungen | 4 Halte
-Fahrt: L3 | HIN | 2#L3 | 2026-01-15 | 2 Meldungen | 4 Halte
-Fahrt: L3 | RÜCK | 5#L3 | 2026-01-15 | 2 Meldungen | 5 Halte
-Hinweis: export.csv: 6 Zeile(n) ohne XML übersprungen.
+Fahrt: L1 | HIN | 0#L1 | 2026-01-15 | 4 Meldungen | 6 Halte | Befunde 0/0/0
+Fahrt: L1 | RÜCK | 3#L1 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 2/0/0
+Fahrt: L2 | RÜCK | 1#L2 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 0/0/0
+Fahrt: L2 | HIN | 4#L2 | 2026-01-15 | 4 Meldungen | 4 Halte | Befunde 0/0/0
+Fahrt: L3 | HIN | 2#L3 | 2026-01-15 | 4 Meldungen | 6 Halte | Befunde 0/0/0
+Fahrt: L3 | RÜCK | 5#L3 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 0/0/2
+Hinweis: export.csv: 9 Zeile(n) ohne XML übersprungen.
 Hinweis: Keine XSD-Schemas geladen – Schemaprüfung übersprungen. Einmalig ausführen: uv run python -m vdv_view.quellen

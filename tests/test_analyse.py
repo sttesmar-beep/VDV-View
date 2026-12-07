@@ -15,14 +15,14 @@ from vdv_view.schemas import SchemaVerzeichnis
 
 def test_eventliste_ohne_schemas(tmp_path: Path) -> None:
     analyse = analysiere([("liste.txt", erzeuge_event_liste())], SchemaVerzeichnis(tmp_path))
-    assert len(analyse.telegramme) == 26
+    assert len(analyse.telegramme) == 38
     assert len(analyse.fahrten) == 6
-    assert sum(len(f.meldungen) for f in analyse.fahrten) == 6
+    assert sum(len(f.meldungen) for f in analyse.fahrten) == 6 + 3  # Erst- und Folgemeldungen
     assert analyse.version.version == "2015a"  # aus dem Prüfvermerk
     assert any("Keine XSD-Schemas" in h for h in analyse.hinweise)
     # Prüfvermerk ohne Schema: Hinweis „nicht bestätigt“
-    assert [b.regel for b in analyse.befunde] == ["A3"]
-    assert "nicht bestätigt" in analyse.befunde[0].text
+    assert sorted(b.regel for b in analyse.befunde) == ["A3", "B2", "B3", "B4", "B5"]
+    assert "nicht bestätigt" in next(b.text for b in analyse.befunde if b.regel == "A3")
 
 
 def test_snapshot_zusammenfassung(tmp_path: Path) -> None:
@@ -38,7 +38,7 @@ def test_fahrten_gegenrechnung(tmp_path: Path) -> None:
     ist_fahrten = sum(
         len(list(t.wurzel.iter("IstFahrt"))) for t in analyse.telegramme if t.wurzel is not None
     )
-    assert sum(len(f.meldungen) for f in analyse.fahrten) == ist_fahrten == 9
+    assert sum(len(f.meldungen) for f in analyse.fahrten) == ist_fahrten == 9 + 5
     assert all(len(f.halte) >= 3 for f in analyse.fahrten)
     assert analyse.fahrten == sorted(
         analyse.fahrten, key=lambda f: (f.linie, f.betriebstag, f.fahrt, f.schluessel)

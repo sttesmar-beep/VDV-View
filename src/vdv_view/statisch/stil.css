@@ -72,3 +72,36 @@ pre.xml { background: #0f172a; color: #e2e8f0; padding: 0.8rem 0; border-radius:
 pre.xml > code > span { display: block; padding: 0 1rem 0 0; white-space: pre; }
 pre.xml .nr { display: inline-block; width: 3.5rem; padding-right: 0.8rem; text-align: right; color: #64748b; user-select: none; }
 pre.xml .markiert { background: rgba(244, 63, 94, 0.28); }
+:root { --real: #1a7f37; --prognose: #1f5fbf; --soll: #c3cad6; }
+.kopf a + a { margin-left: 0.2rem; }
+.marke-schwere.gut { background: var(--gut-flaeche); color: var(--gut); }
+.liste .fehlerzahl { color: var(--fehler); font-weight: 650; }
+.legende { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: center; font-size: 0.85rem; }
+.legende .perle { margin-right: -0.5rem; }
+.perle { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 2px solid var(--flaeche); box-shadow: 0 0 0 2px var(--soll); background: var(--soll); vertical-align: middle; }
+.perle.real { background: var(--real); box-shadow: 0 0 0 2px var(--real); }
+.perle.prognose { background: var(--flaeche); box-shadow: 0 0 0 3px var(--prognose); }
+.perle.hinweis { background: var(--hinweis); box-shadow: 0 0 0 3px var(--hinweis-flaeche); }
+.perle.warnung { background: #d49b00; box-shadow: 0 0 0 3px var(--warnung-flaeche); }
+.perle.fehler { background: var(--fehler); box-shadow: 0 0 0 3px var(--fehler-flaeche); }
+ol.perlenschnur { list-style: none; padding: 0; margin: 0; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; }
+.perlenschnur .halt { display: grid; grid-template-columns: 6.5rem 2.5rem 1fr 11rem 5rem; align-items: start; padding: 0 0.8rem; }
+.perlenschnur .halt:hover { background: #f8fafc; }
+.perlenschnur .sollzeit, .perlenschnur .prognosezeit { display: grid; font-size: 0.85rem; font-variant-numeric: tabular-nums; padding: 0.55rem 0; }
+.perlenschnur .sollzeit { text-align: right; padding-right: 0.4rem; color: var(--gedaempft); }
+.perlenschnur .schnur { position: relative; align-self: stretch; display: flex; justify-content: center; align-items: flex-start; }
+.perlenschnur .schnur .perle { flex: none; }
+.perlenschnur .schnur::before { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--linie); }
+.perlenschnur .halt:first-child .schnur::before { top: 0.95rem; }
+.perlenschnur .halt:last-child .schnur::before { bottom: calc(100% - 0.95rem); }
+.perlenschnur .schnur .perle { position: relative; margin-top: 0.55rem; }
+.perlenschnur .haltinfo { padding: 0.45rem 0.4rem; min-width: 0; }
+.perlenschnur .haltname { font-weight: 550; }
+.perlenschnur details { font-size: 0.82rem; margin-top: 0.15rem; }
+.perlenschnur summary { cursor: pointer; color: var(--gedaempft); }
+.perlenschnur .haltbefunde { margin: 0.25rem 0; padding-left: 1.1rem; font-size: 0.85rem; }
+.perlenschnur .abweichung { padding: 0.55rem 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--gut); }
+.perlenschnur .abweichung.spaet { color: var(--fehler); }
+.perlenschnur .abweichung.frueh { color: var(--warnung); }
+.liste.meldungen { margin-top: 0.3rem; font-size: 0.8rem; }
+.liste.meldungen th, .liste.meldungen td { padding: 0.2rem 0.5rem; }

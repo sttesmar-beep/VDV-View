@@ -8,6 +8,7 @@ from datetime import datetime
 from lxml import etree
 
 from vdv_view.einlesen import Telegramm
+from vdv_view.pruefung import SCHWEREN, Befund
 
 
 def _text(element: etree._Element, pfad: str) -> str:
@@ -32,6 +33,15 @@ class Fahrt:
     komplettfahrten: int = 0
     faellt_aus: bool = False
     zusatzfahrt: bool = False
+    # (Telegramm-Nummer, IstFahrt-Element) je Meldung – Grundlage der Perlenschnur
+    ist_fahrten: list[tuple[int, etree._Element]] = field(
+        default_factory=list, repr=False, compare=False
+    )
+    befunde: list[Befund] = field(default_factory=list, repr=False, compare=False)
+
+    @property
+    def zaehler_schwere(self) -> dict[str, int]:
+        return {s: sum(b.schwere == s for b in self.befunde) for s in SCHWEREN}
 
 
 def fahrt_schluessel(ist_fahrt: etree._Element) -> tuple[str, str, str]:
@@ -60,6 +70,7 @@ def sammle_fahrten(telegramme: list[Telegramm]) -> list[Fahrt]:
                 fahrt = Fahrt(schluessel, linie, _text(ist_fahrt, "RichtungsID"), bezeichnung, tag)
                 fahrten[schluessel] = fahrt
             fahrt.meldungen.append(telegramm.nummer)
+            fahrt.ist_fahrten.append((telegramm.nummer, ist_fahrt))
             for halt in ist_fahrt.iter("{*}IstHalt"):
                 fahrt.halte.add(_text(halt, "HaltID"))
             if telegramm.zeit is not None:
@@ -69,3 +80,27 @@ def sammle_fahrten(telegramme: list[Telegramm]) -> list[Fahrt]:
             fahrt.faellt_aus |= _text(ist_fahrt, "FaelltAus") == "true"
             fahrt.zusatzfahrt |= _text(ist_fahrt, "Zusatzfahrt") == "true"
     return sorted(fahrten.values(), key=lambda f: (f.linie, f.betriebstag, f.fahrt, f.schluessel))
+
+
+def zeilenbereich(element: etree._Element) -> tuple[int, int]:
+    """Erste und letzte Zeile eines Elements im (ggf. formatierten) Telegramm."""
+    zeilen: list[int] = []
+    for unterelement in element.iter():
+        zeile = unterelement.sourceline
+        if isinstance(zeile, int):
+            zeilen.append(zeile)
+    return (min(zeilen), max(zeilen)) if zeilen else (0, 0)
+
+
+def ordne_befunde(fahrten: list[Fahrt], befunde: list[Befund]) -> None:
+    """Befunde mit Zeilenangabe der Fahrt zuordnen, in deren IstFahrt die Zeile liegt."""
+    bereiche: dict[int, list[tuple[int, int, Fahrt]]] = {}
+    for fahrt in fahrten:
+        fahrt.befunde = []
+        for nummer, element in fahrt.ist_fahrten:
+            bereiche.setdefault(nummer, []).append((*zeilenbereich(element), fahrt))
+    for befund in befunde:
+        for anfang, ende, fahrt in bereiche.get(befund.telegramm, []):
+            if befund.zeile and anfang <= befund.zeile <= ende:
+                fahrt.befunde.append(befund)
+                break

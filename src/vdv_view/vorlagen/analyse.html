@@ -7,7 +7,7 @@
 
 <section class="kacheln" aria-label="Übersicht">
   <div class="kachel"><span class="wert">{{ analyse.telegramme|length }}</span><span class="name">Telegramme</span></div>
-  <div class="kachel"><span class="wert">{{ analyse.gueltige_telegramme }}</span><span class="name">gültig</span></div>
+  <div class="kachel"><span class="wert">{{ analyse.gueltige_telegramme }}</span><span class="name">schemagültig</span></div>
   <div class="kachel {{ 'schlecht' if z['Fehler'] else 'gut' }}"><span class="wert">{{ z['Fehler'] }}</span><span class="name">Fehler</span></div>
   <div class="kachel"><span class="wert">{{ z['Warnung'] }}</span><span class="name">Warnungen</span></div>
   <div class="kachel"><span class="wert">{{ z['Hinweis'] }}</span><span class="name">Hinweise</span></div>
@@ -62,18 +62,20 @@
 </table>
 {% endif %}
 
-<h2>Fahrten <span class="gedaempft">({{ analyse.fahrten|length }})</span></h2>
+<h2 id="fahrten">Fahrten <span class="gedaempft">({{ analyse.fahrten|length }}) – Klick auf die Fahrt zeigt die Perlenschnur</span></h2>
 {% if not analyse.fahrten %}
 <p class="gedaempft">Keine IstFahrt-Meldungen enthalten.</p>
 {% else %}
 <table class="liste">
-  <thead><tr><th>Linie</th><th>Richtung</th><th>Fahrt</th><th>Betriebstag</th><th class="zahl">Meldungen</th><th class="zahl">Halte</th><th>Erste Meldung</th><th>Letzte Meldung</th><th>Kennzeichen</th></tr></thead>
+  <thead><tr><th>Linie</th><th>Richtung</th><th>Fahrt</th><th>Betriebstag</th><th class="zahl">Meldungen</th><th class="zahl">Halte</th><th>Erste Meldung</th><th>Letzte Meldung</th><th class="zahl">Fehler</th><th class="zahl">Warn.</th><th class="zahl">Hinw.</th><th>Kennzeichen</th></tr></thead>
   <tbody>
   {% for f in analyse.fahrten %}
   <tr>
-    <td>{{ f.linie }}</td><td>{{ f.richtung }}</td><td>{{ f.fahrt }}</td><td>{{ f.betriebstag }}</td>
+    {% set fz = f.zaehler_schwere %}
+    <td>{{ f.linie }}</td><td>{{ f.richtung }}</td><td><a href="/analyse/{{ analyse.kennung }}/fahrt/{{ loop.index }}">{{ f.fahrt }}</a></td><td>{{ f.betriebstag }}</td>
     <td class="zahl">{{ f.meldungen|length }}</td><td class="zahl">{{ f.halte|length }}</td>
     <td>{{ f.erste|ortszeit('%H:%M:%S') }}</td><td>{{ f.letzte|ortszeit('%H:%M:%S') }}</td>
+    <td class="zahl{{ ' fehlerzahl' if fz['Fehler'] }}">{{ fz['Fehler'] or '' }}</td><td class="zahl">{{ fz['Warnung'] or '' }}</td><td class="zahl">{{ fz['Hinweis'] or '' }}</td>
     <td>{% if f.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}{% if f.zusatzfahrt %} <span class="marke-schwere hinweis">Zusatzfahrt</span>{% endif %}</td>
   </tr>
   {% endfor %}

@@ -16,7 +16,8 @@ from vdv_view.einlesen import (
     nummeriere,
 )
 
-TELEGRAMME_STANDARD = 6 * 4 + 2  # je Fahrt 4 Nachrichten + StatusAnfrage/-Antwort
+# 6 Erstmeldungen + 3 Folgemeldungen (gerade Fahrten) zu je 4 Nachrichten + StatusAnfrage/-Antwort
+TELEGRAMME_STANDARD = (6 + 3) * 4 + 2
 
 
 def test_eventliste() -> None:
@@ -39,7 +40,7 @@ def test_csv() -> None:
     assert eingabe.format == FORMAT_CSV
     assert eingabe.zeichensatz == "UTF-8"
     assert len(eingabe.telegramme) == TELEGRAMME_STANDARD
-    assert eingabe.hinweise == ["6 Zeile(n) ohne XML übersprungen."]
+    assert eingabe.hinweise == ["9 Zeile(n) ohne XML übersprungen."]
     # einzeiliges XML wird formatiert, Umlaute bleiben erhalten
     antwort = next(t for t in eingabe.telegramme if t.art == "DatenAbrufenAntwort")
     assert antwort.formatiert and antwort.xml.count("\n") > 10

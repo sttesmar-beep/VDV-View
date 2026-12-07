@@ -1,0 +1,89 @@
+{% extends "basis.html" %}
+{% set f = p.fahrt %}
+{% block titel %}Fahrt {{ f.fahrt }} – VDV-View{% endblock %}
+{% block navigation %}
+<a href="/analyse/{{ analyse.kennung }}#fahrten">Zurück zum Prüfergebnis</a>
+{% if index > 1 %}<a href="/analyse/{{ analyse.kennung }}/fahrt/{{ index - 1 }}" rel="prev">← vorige Fahrt</a>{% endif %}
+{% if index < analyse.fahrten|length %}<a href="/analyse/{{ analyse.kennung }}/fahrt/{{ index + 1 }}" rel="next">nächste Fahrt →</a>{% endif %}
+{% endblock %}
+{% block inhalt %}
+{% set fz = f.zaehler_schwere %}
+<h1>Linie {{ f.linie }} <span class="gedaempft">Fahrt {{ f.fahrt }}{% if p.richtungstext %} → {{ p.richtungstext }}{% endif %}</span></h1>
+
+<table class="eigenschaften">
+  <tr><th scope="row">Betriebstag</th><td>{{ f.betriebstag or '–' }}</td></tr>
+  <tr><th scope="row">Richtung</th><td>{{ f.richtung or '–' }}</td></tr>
+  <tr><th scope="row">Meldungen</th><td>{{ f.meldungen|length }} <span class="gedaempft">(davon {{ f.komplettfahrten }} Komplettfahrt{{ 'en' if f.komplettfahrten != 1 }}), {{ f.erste|ortszeit('%H:%M:%S') }} – {{ f.letzte|ortszeit('%H:%M:%S') }}</span></td></tr>
+  <tr><th scope="row">Halte</th><td>{{ p.halte|length }}</td></tr>
+  <tr><th scope="row">Befunde</th><td>
+    {% if f.befunde %}{% for s, n in fz.items() if n %}<span class="marke-schwere {{ s|lower }}">{{ n }} {{ s }}</span> {% endfor %}{% else %}<span class="marke-schwere gut">keine</span>{% endif %}
+  </td></tr>
+  {% if f.faellt_aus or f.zusatzfahrt %}<tr><th scope="row">Kennzeichen</th><td>{% if f.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}{% if f.zusatzfahrt %} <span class="marke-schwere hinweis">Zusatzfahrt</span>{% endif %}</td></tr>{% endif %}
+</table>
+
+{% if p.fahrt_befunde %}
+<h2>Befunde zur Fahrt</h2>
+<ul class="befundliste">
+  {% for b in p.fahrt_befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: {{ b.text }} – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+
+<h2>Perlenschnur</h2>
+<p class="legende gedaempft">
+  <span class="perle real"></span> Ist-Zeit (Real)
+  <span class="perle prognose"></span> Prognose
+  <span class="perle soll"></span> nur Soll
+  <span class="perle hinweis"></span> Hinweis
+  <span class="perle warnung"></span> Warnung
+  <span class="perle fehler"></span> Fehler
+  · Zeiten in Ortszeit, Abweichung = letzte Prognose − Soll
+</p>
+<ol class="perlenschnur">
+{% for h in p.halte %}
+{% set m = h.letzte %}
+{% set abw = h.abweichung_minuten %}
+<li class="halt">
+  <div class="sollzeit">
+    {% if h.soll_an %}<span title="Soll-Ankunft">an {{ h.soll_an|ortszeit('%H:%M') }}</span>{% endif %}
+    {% if h.soll_ab %}<span title="Soll-Abfahrt">ab {{ h.soll_ab|ortszeit('%H:%M') }}</span>{% endif %}
+  </div>
+  <div class="schnur"><span class="perle {{ h.zustand }}" title="{{ h.zustand }}"></span></div>
+  <div class="haltinfo">
+    <div class="haltname">{{ h.name or h.halt_id }} {% if h.name %}<span class="gedaempft">{{ h.halt_id }}</span>{% endif %}
+      {% for merkmal in m.merkmale %}<span class="marke-schwere hinweis">{{ merkmal }}</span> {% endfor %}
+    </div>
+    {% if h.befunde %}
+    <ul class="haltbefunde">
+      {% for b in h.befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: {{ b.text }} – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+    <details>
+      <summary>{{ h.meldungen|length }} Meldung{{ 'en' if h.meldungen|length != 1 }}</summary>
+      <table class="liste meldungen">
+        <thead><tr><th>Telegramm</th><th>Empfangen</th><th>Soll an/ab</th><th>Prognose an</th><th>Prognose ab</th><th>Status an/ab</th><th>Merkmale</th></tr></thead>
+        <tbody>
+        {% for hm in h.meldungen %}
+        <tr>
+          <td><a href="/analyse/{{ analyse.kennung }}/telegramm/{{ hm.telegramm }}#z{{ hm.zeile }}">#{{ hm.telegramm }}</a>{% if hm.komplettfahrt %} <span class="gedaempft">komplett</span>{% endif %}</td>
+          <td>{{ hm.empfangen|ortszeit('%H:%M:%S') }}</td>
+          <td>{{ hm.soll_an|ortszeit('%H:%M') }} / {{ hm.soll_ab|ortszeit('%H:%M') }}</td>
+          <td>{{ hm.prognose_an|ortszeit('%H:%M:%S') }}</td>
+          <td>{{ hm.prognose_ab|ortszeit('%H:%M:%S') }}</td>
+          <td>{{ hm.status_an or '–' }} / {{ hm.status_ab or '–' }}</td>
+          <td>{{ hm.merkmale|join(', ') }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  </div>
+  <div class="prognosezeit">
+    {% if m.prognose_an %}<span title="Prognose Ankunft">an {{ m.prognose_an|ortszeit('%H:%M:%S') }}</span>{% endif %}
+    {% if m.prognose_ab %}<span title="Prognose Abfahrt">ab {{ m.prognose_ab|ortszeit('%H:%M:%S') }}</span>{% endif %}
+    {% if m.status_an or m.status_ab %}<span class="gedaempft">{{ m.status_an or '–' }} / {{ m.status_ab or '–' }}</span>{% endif %}
+  </div>
+  <div class="abweichung {{ 'spaet' if abw and abw >= 3 else ('frueh' if abw and abw < 0 else '') }}">{% if abw is not none %}{{ '%+d'|format(abw) }} min{% endif %}</div>
+</li>
+{% endfor %}
+</ol>
+{% endblock %}

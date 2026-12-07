@@ -31,7 +31,7 @@ def test_datei_hochladen(client: TestClient) -> None:
     assert "liste.txt" in seite.text and "Event-Liste" in seite.text
     assert "DatenAbrufenAntwort" in seite.text
     assert seite.text.count("<h1>") == 1
-    assert "Fahrten <span" in seite.text
+    assert 'id="fahrten">Fahrten' in seite.text
 
 
 def test_mehrere_dateien_und_text(client: TestClient) -> None:
@@ -110,3 +110,25 @@ def test_html_wird_maskiert(client: TestClient) -> None:
     kennung = str(seite.url).rsplit("/", 1)[1]
     telegramm = client.get(f"/analyse/{kennung}/telegramm/1")
     assert "<script>alert" not in telegramm.text
+
+
+def test_perlenschnur_seite(client: TestClient) -> None:
+    antwort = client.post(
+        "/pruefen",
+        files=[("dateien", ("liste.txt", erzeuge_event_liste(), "text/plain"))],
+        follow_redirects=False,
+    )
+    ergebnis = antwort.headers["location"]
+    uebersicht = client.get(ergebnis).text
+    assert f'href="{ergebnis}/fahrt/1"' in uebersicht
+    seite = client.get(f"{ergebnis}/fahrt/2")  # 3#L1 mit B3-Fehler
+    assert seite.status_code == 200
+    assert seite.text.count("<h1>") == 1
+    assert "Perlenschnur" in seite.text
+    assert seite.text.count('class="halt"') == 6
+    assert "perle fehler" in seite.text and "IstAnkunftPrognoseStatus=Unbekannt" in seite.text
+    assert "Markt &#39;Alt&#39; &#34;Mitte&#34;" in seite.text  # Sonderzeichen maskiert
+    assert 'rel="prev"' in seite.text and 'rel="next"' in seite.text
+    for index in (0, 7, 999):
+        assert client.get(f"{ergebnis}/fahrt/{index}").status_code == 404
+    assert client.get("/analyse/unbekannt/fahrt/1").status_code == 404

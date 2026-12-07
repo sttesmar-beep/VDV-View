@@ -96,7 +96,8 @@ Ist das Projekt neu (Abschnitt „Dieses Projekt“ noch leer), zuerst `PROJEKTS
     per Umgebungsvariable einstellbar. Tests nutzen nur künstlich erzeugte Daten.
   - **VDV-Schriften und XSDs** nicht ins Repository; sie werden mit `vdv-view-quellen` vom VDV geladen.
     Texte aus den Schriften nicht wörtlich übernehmen, nur Kapitelverweise.
-  - Haltestellennamen: vorerst nur HaltIDs; Namen später aus Haltestellenliste (CSV/VDV 452) oder REF-AUS.
+  - Haltestellennamen: aus `HaltestellenName` im IstHalt, sofern gesendet; sonst HaltID. Später ggf. aus
+    Haltestellenliste (CSV/VDV 452) oder REF-AUS.
   - Repository bleibt **privat**.
   - Gestrichen, da kein Server: PROJEKTSTART Schritt 4 (Update-Skript, Server-Sicherung, Benachrichtigung), HTTPS,
     Anmeldung. Das Werkzeug liest Mitschnitte nur; eigene Daten zum Sichern entstehen vorerst nicht.

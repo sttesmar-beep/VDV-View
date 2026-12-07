@@ -39,7 +39,7 @@ def test_alle_xml_bloecke_wohlgeformt() -> None:
         for block in re.split(r"\n(?= [A-Z_]+=)", text)
         if "<?xml" in block
     ]
-    assert len(bloecke) == 6 * 4 + 3  # je Fahrt 4 Nachrichten + Status, Antwort, Vermerk
+    assert len(bloecke) == (6 + 3) * 4 + 3  # je Abruf 4 Nachrichten + Status, Antwort, Vermerk
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
     for xml in bloecke:
         etree.fromstring(xml.strip().encode("iso-8859-1"), parser)

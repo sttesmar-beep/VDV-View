@@ -1,12 +1,12 @@
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:43.600000002Z
- ID=20260115:00000021
+ TIME=2026-01-15T22:43:04.900000002Z
+ ID=20260115:00000030
 VDVVersion: V2015a
  
 Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht vollständig. '{DatenVersionID}' wird erwartet.
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <StatusAntwort>
-  <Status Zst="2026-01-15T23:42:43+01:00" Ergebnis="ok"></Status>
+  <Status Zst="2026-01-15T23:43:04+01:00" Ergebnis="ok"></Status>
   <DatenBereit>false</DatenBereit>
   <StartDienstZst>2026-01-15T23:40:00+01:00</StartDienstZst>
 </StatusAntwort>
@@ -14,15 +14,15 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
 
  CONTEXT_PATH=/PRUEF/aus/status.xml/
  MESSAGE_SUBTYPE=Status
- RESPONSE_TIME_MILLIS=6
+ RESPONSE_TIME_MILLIS=62
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:43.600000000Z
- ID=20260115:00000020
+ TIME=2026-01-15T22:43:04.900000000Z
+ ID=20260115:0000002f
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <StatusAntwort>
-  <Status Zst="2026-01-15T23:42:43+01:00" Ergebnis="ok"></Status>
+  <Status Zst="2026-01-15T23:43:04+01:00" Ergebnis="ok"></Status>
   <DatenBereit>false</DatenBereit>
   <StartDienstZst>2026-01-15T23:40:00+01:00</StartDienstZst>
 </StatusAntwort>
@@ -34,111 +34,9 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:43.600000000Z
- ID=20260115:0000001f
-<?xml version="1.0" encoding="ISO-8859-1"?><StatusAnfrage Sender="PRUEF" Zst="2026-01-15T23:42:43+01:00"/>
-
-
- SUBSCRIPTION_ID=1
- SUBSCRIPTION_CREATED_ON=2026-01-15T22:40:00.000000000Z
- JOURNEYREF=5#L3-2026-01-15
- LINEREF=L3
- BLOCKREF=3005
- LINE_ID=L3
- SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:33.600000001Z
- ID=20260115:0000001e
-
- CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
- MESSAGE_SUBTYPE=DatenAbrufen
- RESPONSE_TIME_MILLIS=33
- MESSAGE_REQUEST_OR_REPLY=REPLY
- CONTENT_TYPE=text/xml; charset=ISO-8859-1
- SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:33.600000000Z
- ID=20260115:0000001d
-<?xml version="1.0" encoding="ISO-8859-1"?>
-<DatenAbrufenAntwort>
-  <Bestaetigung Zst="2026-01-15T23:42:33+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
-  <WeitereDaten>false</WeitereDaten>
-  <AUSNachricht AboID="1">
-    <IstFahrt>
-      <LinienID>L3</LinienID>
-      <RichtungsID>RÜCK</RichtungsID>
-      <FahrtRef>
-        <FahrtID>
-          <FahrtBezeichner>5#L3</FahrtBezeichner>
-          <Betriebstag>2026-01-15</Betriebstag>
-        </FahrtID>
-        <FahrtStartEnde>
-          <StartHaltID>9000500</StartHaltID>
-          <Startzeit>2026-01-15T22:50:33Z</Startzeit>
-          <EndHaltID>9000502</EndHaltID>
-          <Endzeit>2026-01-15T22:53:33Z</Endzeit>
-        </FahrtStartEnde>
-      </FahrtRef>
-      <Komplettfahrt>false</Komplettfahrt>
-      <UmlaufID>3005</UmlaufID>
-      <IstHalt>
-        <HaltID>9000500</HaltID>
-        <Abfahrtszeit>2026-01-15T22:50:33Z</Abfahrtszeit>
-        <IstAbfahrtPrognose>2026-01-15T22:51:33Z</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
-      </IstHalt>
-      <IstHalt>
-        <HaltID>9000501</HaltID>
-        <Abfahrtszeit>2026-01-15T22:51:33Z</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T22:51:33Z</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-15T22:52:33Z</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
-      </IstHalt>
-      <IstHalt>
-        <HaltID>9000502</HaltID>
-        <Ankunftszeit>2026-01-15T22:53:33Z</Ankunftszeit>
-      </IstHalt>
-      <LinienText>L3</LinienText>
-      <ProduktID>BUS</ProduktID>
-      <RichtungsText>Ölmühle - Süd ÄÖÜ äöü ß</RichtungsText>
-    </IstFahrt>
-  </AUSNachricht>
-</DatenAbrufenAntwort>
-
-
- CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml
- RECEIVER_ADDRESS=127.0.0.1:9099
- MESSAGE_SUBTYPE=DatenAbrufen
- MESSAGE_REQUEST_OR_REPLY=REQUEST
- CONTENT_TYPE=text/xml; charset=ISO-8859-1
- SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:33.550000000Z
- ID=20260115:0000001c
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:42:33+01:00">
-    <DatensatzAlle>false</DatensatzAlle>
-</DatenAbrufenAnfrage>
-
-
- CONTEXT_PATH=/TEST/aus/datenbereit.xml
- MESSAGE_SUBTYPE=DatenBereit
- RESPONSE_TIME_MILLIS=7
- MESSAGE_REQUEST_OR_REPLY=REPLY
- CONTENT_TYPE=text/xml; charset=ISO-8859-1
- SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:33.500000000Z
- ID=20260115:0000001b
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
-    <Bestaetigung Zst="2026-01-15T23:42:33+01:00" Ergebnis="ok" Fehlernummer="0"/>
-</DatenBereitAntwort>
-
-
- CONTEXT_PATH=/TEST/aus/datenbereit.xml
- RECEIVER_ADDRESS=127.0.0.1:9099
- MESSAGE_SUBTYPE=DatenBereit
- MESSAGE_REQUEST_OR_REPLY=REQUEST
- CONTENT_TYPE=text/xml; charset=ISO-8859-1
- SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:33.500000000Z
- ID=20260115:0000001a
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:42:33+01:00"/>
+ TIME=2026-01-15T22:43:04.900000000Z
+ ID=20260115:0000002e
+<?xml version="1.0" encoding="ISO-8859-1"?><StatusAnfrage Sender="PRUEF" Zst="2026-01-15T23:43:04+01:00"/>
 
 
  SUBSCRIPTION_ID=1
@@ -148,20 +46,20 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  BLOCKREF=3004
  LINE_ID=L2
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:05.500000001Z
- ID=20260115:00000019
+ TIME=2026-01-15T22:42:54.900000001Z
+ ID=20260115:0000002d
 
  CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
  MESSAGE_SUBTYPE=DatenAbrufen
- RESPONSE_TIME_MILLIS=55
+ RESPONSE_TIME_MILLIS=69
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:05.500000000Z
- ID=20260115:00000018
+ TIME=2026-01-15T22:42:54.900000000Z
+ ID=20260115:0000002c
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <DatenAbrufenAntwort>
-  <Bestaetigung Zst="2026-01-15T23:42:05+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <Bestaetigung Zst="2026-01-15T23:42:54+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
   <WeitereDaten>false</WeitereDaten>
   <AUSNachricht AboID="1">
     <IstFahrt>
@@ -174,29 +72,37 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
         </FahrtID>
         <FahrtStartEnde>
           <StartHaltID>9000400</StartHaltID>
-          <Startzeit>2026-01-15T23:52:05+01:00</Startzeit>
+          <Startzeit>2026-01-15T23:47:49+01:00</Startzeit>
           <EndHaltID>9000402</EndHaltID>
-          <Endzeit>2026-01-15T23:58:05+01:00</Endzeit>
+          <Endzeit>2026-01-15T23:49:49+01:00</Endzeit>
         </FahrtStartEnde>
       </FahrtRef>
-      <Komplettfahrt>true</Komplettfahrt>
+      <Komplettfahrt>false</Komplettfahrt>
       <UmlaufID>3004</UmlaufID>
       <IstHalt>
         <HaltID>9000400</HaltID>
-        <Abfahrtszeit>2026-01-15T23:52:05+01:00</Abfahrtszeit>
-        <IstAbfahrtPrognose>2026-01-15T23:52:05+01:00</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <HaltestellenName>Weg_100% ; &amp; Co</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:47:49+01:00</Abfahrtszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:49:49+01:00</IstAbfahrtPrognose>
+        <IstAbfahrtPrognoseStatus>Real</IstAbfahrtPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000401</HaltID>
-        <Abfahrtszeit>2026-01-15T23:56:05+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T23:56:05+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-15T23:56:05+01:00</IstAbfahrtPrognose>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:48:49+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:48:49+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:50:49+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:50:49+01:00</IstAnkunftPrognose>
         <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+        <Durchfahrt>true</Durchfahrt>
       </IstHalt>
       <IstHalt>
         <HaltID>9000402</HaltID>
-        <Ankunftszeit>2026-01-15T23:58:05+01:00</Ankunftszeit>
+        <HaltestellenName>Ölmühle/Süd ÄÖÜ äöü ß</HaltestellenName>
+        <Ankunftszeit>2026-01-15T23:49:49+01:00</Ankunftszeit>
+        <IstAnkunftPrognose>2026-01-15T23:51:49+01:00</IstAnkunftPrognose>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <LinienText>L2</LinienText>
       <ProduktID>BUS</ProduktID>
@@ -212,23 +118,23 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:05.450000000Z
- ID=20260115:00000017
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:42:05+01:00">
+ TIME=2026-01-15T22:42:54.850000000Z
+ ID=20260115:0000002b
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:42:54+01:00">
     <DatensatzAlle>false</DatensatzAlle>
 </DatenAbrufenAnfrage>
 
 
  CONTEXT_PATH=/TEST/aus/datenbereit.xml
  MESSAGE_SUBTYPE=DatenBereit
- RESPONSE_TIME_MILLIS=23
+ RESPONSE_TIME_MILLIS=10
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:05.400000000Z
- ID=20260115:00000016
+ TIME=2026-01-15T22:42:54.800000000Z
+ ID=20260115:0000002a
 <?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
-    <Bestaetigung Zst="2026-01-15T23:42:05+01:00" Ergebnis="ok" Fehlernummer="0"/>
+    <Bestaetigung Zst="2026-01-15T23:42:54+01:00" Ergebnis="ok" Fehlernummer="0"/>
 </DatenBereitAntwort>
 
 
@@ -238,132 +144,9 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:05.400000000Z
- ID=20260115:00000015
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:42:05+01:00"/>
-
-
- SUBSCRIPTION_ID=1
- SUBSCRIPTION_CREATED_ON=2026-01-15T22:40:00.000000000Z
- JOURNEYREF=3#L1-2026-01-15
- LINEREF=L1
- BLOCKREF=3003
- LINE_ID=L1
- SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:41:46.400000001Z
- ID=20260115:00000014
-
- CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
- MESSAGE_SUBTYPE=DatenAbrufen
- RESPONSE_TIME_MILLIS=51
- MESSAGE_REQUEST_OR_REPLY=REPLY
- CONTENT_TYPE=text/xml; charset=ISO-8859-1
- SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:41:46.400000000Z
- ID=20260115:00000013
-<?xml version="1.0" encoding="ISO-8859-1"?>
-<DatenAbrufenAntwort>
-  <Bestaetigung Zst="2026-01-15T23:41:46+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
-  <WeitereDaten>false</WeitereDaten>
-  <AUSNachricht AboID="1">
-    <IstFahrt>
-      <LinienID>L1</LinienID>
-      <RichtungsID>RÜCK</RichtungsID>
-      <FahrtRef>
-        <FahrtID>
-          <FahrtBezeichner>3#L1</FahrtBezeichner>
-          <Betriebstag>2026-01-15</Betriebstag>
-        </FahrtID>
-        <FahrtStartEnde>
-          <StartHaltID>9000300</StartHaltID>
-          <Startzeit>2026-01-15T23:54:46+01:00</Startzeit>
-          <EndHaltID>9000305</EndHaltID>
-          <Endzeit>2026-01-16T00:10:46+01:00</Endzeit>
-        </FahrtStartEnde>
-      </FahrtRef>
-      <Komplettfahrt>false</Komplettfahrt>
-      <UmlaufID>3003</UmlaufID>
-      <IstHalt>
-        <HaltID>9000300</HaltID>
-        <Abfahrtszeit>2026-01-15T23:54:46+01:00</Abfahrtszeit>
-        <IstAbfahrtPrognose>2026-01-15T23:56:46+01:00</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
-      </IstHalt>
-      <IstHalt>
-        <HaltID>9000301</HaltID>
-        <Abfahrtszeit>2026-01-15T23:58:46+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T23:58:46+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-16T00:00:46+01:00</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
-      </IstHalt>
-      <IstHalt>
-        <HaltID>9000302</HaltID>
-        <Abfahrtszeit>2026-01-16T00:02:46+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-16T00:02:46+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-16T00:04:46+01:00</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
-      </IstHalt>
-      <IstHalt>
-        <HaltID>9000303</HaltID>
-        <Abfahrtszeit>2026-01-16T00:06:46+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-16T00:06:46+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-16T00:08:46+01:00</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
-      </IstHalt>
-      <IstHalt>
-        <HaltID>9000304</HaltID>
-        <Abfahrtszeit>2026-01-16T00:08:46+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-16T00:08:46+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-16T00:10:46+01:00</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
-      </IstHalt>
-      <IstHalt>
-        <HaltID>9000305</HaltID>
-        <Ankunftszeit>2026-01-16T00:10:46+01:00</Ankunftszeit>
-      </IstHalt>
-      <LinienText>L1</LinienText>
-      <ProduktID>BUS</ProduktID>
-      <RichtungsText></RichtungsText>
-    </IstFahrt>
-  </AUSNachricht>
-</DatenAbrufenAntwort>
-
-
- CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml
- RECEIVER_ADDRESS=127.0.0.1:9099
- MESSAGE_SUBTYPE=DatenAbrufen
- MESSAGE_REQUEST_OR_REPLY=REQUEST
- CONTENT_TYPE=text/xml; charset=ISO-8859-1
- SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:41:46.350000000Z
- ID=20260115:00000012
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:41:46+01:00">
-    <DatensatzAlle>false</DatensatzAlle>
-</DatenAbrufenAnfrage>
-
-
- CONTEXT_PATH=/TEST/aus/datenbereit.xml
- MESSAGE_SUBTYPE=DatenBereit
- RESPONSE_TIME_MILLIS=20
- MESSAGE_REQUEST_OR_REPLY=REPLY
- CONTENT_TYPE=text/xml; charset=ISO-8859-1
- SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:41:46.300000000Z
- ID=20260115:00000011
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
-    <Bestaetigung Zst="2026-01-15T23:41:46+01:00" Ergebnis="ok" Fehlernummer="0"/>
-</DatenBereitAntwort>
-
-
- CONTEXT_PATH=/TEST/aus/datenbereit.xml
- RECEIVER_ADDRESS=127.0.0.1:9099
- MESSAGE_SUBTYPE=DatenBereit
- MESSAGE_REQUEST_OR_REPLY=REQUEST
- CONTENT_TYPE=text/xml; charset=ISO-8859-1
- SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:41:46.300000000Z
- ID=20260115:00000010
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:41:46+01:00"/>
+ TIME=2026-01-15T22:42:54.800000000Z
+ ID=20260115:00000029
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:42:54+01:00"/>
 
 
  SUBSCRIPTION_ID=1
@@ -373,20 +156,20 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  BLOCKREF=3002
  LINE_ID=L3
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:41:26.300000001Z
- ID=20260115:0000000f
+ TIME=2026-01-15T22:42:19.800000001Z
+ ID=20260115:00000028
 
  CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
  MESSAGE_SUBTYPE=DatenAbrufen
- RESPONSE_TIME_MILLIS=74
+ RESPONSE_TIME_MILLIS=17
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:41:26.300000000Z
- ID=20260115:0000000e
+ TIME=2026-01-15T22:42:19.800000000Z
+ ID=20260115:00000027
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <DatenAbrufenAntwort>
-  <Bestaetigung Zst="2026-01-15T23:41:26+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <Bestaetigung Zst="2026-01-15T23:42:19+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
   <WeitereDaten>false</WeitereDaten>
   <AUSNachricht AboID="1">
     <IstFahrt>
@@ -399,36 +182,65 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
         </FahrtID>
         <FahrtStartEnde>
           <StartHaltID>9000200</StartHaltID>
-          <Startzeit>2026-01-15T23:48:26+01:00</Startzeit>
-          <EndHaltID>9000203</EndHaltID>
-          <Endzeit>2026-01-15T23:55:26+01:00</Endzeit>
+          <Startzeit>2026-01-15T23:51:59+01:00</Startzeit>
+          <EndHaltID>9000205</EndHaltID>
+          <Endzeit>2026-01-16T00:07:59+01:00</Endzeit>
         </FahrtStartEnde>
       </FahrtRef>
-      <Komplettfahrt>true</Komplettfahrt>
+      <Komplettfahrt>false</Komplettfahrt>
       <UmlaufID>3002</UmlaufID>
       <IstHalt>
         <HaltID>9000200</HaltID>
-        <Abfahrtszeit>2026-01-15T23:48:26+01:00</Abfahrtszeit>
-        <IstAbfahrtPrognose>2026-01-15T23:53:26+01:00</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <HaltestellenName>Markt 'Alt' "Mitte"</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:51:59+01:00</Abfahrtszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:53:59+01:00</IstAbfahrtPrognose>
+        <IstAbfahrtPrognoseStatus>Real</IstAbfahrtPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000201</HaltID>
-        <Abfahrtszeit>2026-01-15T23:50:26+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T23:50:26+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-15T23:55:26+01:00</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <Abfahrtszeit>2026-01-15T23:53:59+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:53:59+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:55:59+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:55:59+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Real</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Real</IstAnkunftPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000202</HaltID>
-        <Abfahrtszeit>2026-01-15T23:51:26+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T23:51:26+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-15T23:56:26+01:00</IstAbfahrtPrognose>
-        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <HaltestellenName>Weg_100% ; &amp; Co</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:55:59+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:55:59+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:57:59+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:57:59+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Real</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Real</IstAnkunftPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000203</HaltID>
-        <Ankunftszeit>2026-01-15T23:55:26+01:00</Ankunftszeit>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:59:59+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:59:59+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-16T00:01:59+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-16T00:01:59+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000204</HaltID>
+        <HaltestellenName>Ölmühle/Süd ÄÖÜ äöü ß</HaltestellenName>
+        <Abfahrtszeit>2026-01-16T00:03:59+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-16T00:03:59+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-16T00:05:59+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-16T00:05:59+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000205</HaltID>
+        <HaltestellenName>Markt 'Alt' "Mitte"</HaltestellenName>
+        <Ankunftszeit>2026-01-16T00:07:59+01:00</Ankunftszeit>
+        <IstAnkunftPrognose>2026-01-16T00:09:59+01:00</IstAnkunftPrognose>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <LinienText>L3</LinienText>
       <ProduktID>BUS</ProduktID>
@@ -444,23 +256,23 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:41:26.250000000Z
- ID=20260115:0000000d
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:41:26+01:00">
+ TIME=2026-01-15T22:42:19.750000000Z
+ ID=20260115:00000026
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:42:19+01:00">
     <DatensatzAlle>false</DatensatzAlle>
 </DatenAbrufenAnfrage>
 
 
  CONTEXT_PATH=/TEST/aus/datenbereit.xml
  MESSAGE_SUBTYPE=DatenBereit
- RESPONSE_TIME_MILLIS=78
+ RESPONSE_TIME_MILLIS=70
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:41:26.200000000Z
- ID=20260115:0000000c
+ TIME=2026-01-15T22:42:19.700000000Z
+ ID=20260115:00000025
 <?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
-    <Bestaetigung Zst="2026-01-15T23:41:26+01:00" Ergebnis="ok" Fehlernummer="0"/>
+    <Bestaetigung Zst="2026-01-15T23:42:19+01:00" Ergebnis="ok" Fehlernummer="0"/>
 </DatenBereitAntwort>
 
 
@@ -470,9 +282,664 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:41:26.200000000Z
+ TIME=2026-01-15T22:42:19.700000000Z
+ ID=20260115:00000024
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:42:19+01:00"/>
+
+
+ SUBSCRIPTION_ID=1
+ SUBSCRIPTION_CREATED_ON=2026-01-15T22:40:00.000000000Z
+ JOURNEYREF=0#L1-2026-01-15
+ LINEREF=L1
+ BLOCKREF=3000
+ LINE_ID=L1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:42:09.700000001Z
+ ID=20260115:00000023
+
+ CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
+ MESSAGE_SUBTYPE=DatenAbrufen
+ RESPONSE_TIME_MILLIS=6
+ MESSAGE_REQUEST_OR_REPLY=REPLY
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:42:09.700000000Z
+ ID=20260115:00000022
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DatenAbrufenAntwort>
+  <Bestaetigung Zst="2026-01-15T23:42:09+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <WeitereDaten>false</WeitereDaten>
+  <AUSNachricht AboID="1">
+    <IstFahrt>
+      <LinienID>L1</LinienID>
+      <RichtungsID>HIN</RichtungsID>
+      <FahrtRef>
+        <FahrtID>
+          <FahrtBezeichner>0#L1</FahrtBezeichner>
+          <Betriebstag>2026-01-15</Betriebstag>
+        </FahrtID>
+        <FahrtStartEnde>
+          <StartHaltID>9000000</StartHaltID>
+          <Startzeit>2026-01-15T23:46:36+01:00</Startzeit>
+          <EndHaltID>9000005</EndHaltID>
+          <Endzeit>2026-01-15T23:54:36+01:00</Endzeit>
+        </FahrtStartEnde>
+      </FahrtRef>
+      <Komplettfahrt>false</Komplettfahrt>
+      <UmlaufID>3000</UmlaufID>
+      <IstHalt>
+        <HaltID>9000000</HaltID>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:46:36+01:00</Abfahrtszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:51:36+01:00</IstAbfahrtPrognose>
+        <IstAbfahrtPrognoseStatus>Real</IstAbfahrtPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000001</HaltID>
+        <HaltestellenName>Ölmühle/Süd ÄÖÜ äöü ß</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:48:36+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:48:36+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:53:36+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:53:36+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Real</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Real</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000002</HaltID>
+        <HaltestellenName>Markt 'Alt' "Mitte"</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:49:36+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:49:36+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:54:36+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:54:36+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Real</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Real</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000003</HaltID>
+        <Abfahrtszeit>2026-01-15T23:50:36+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:50:36+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:55:36+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:55:36+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000004</HaltID>
+        <HaltestellenName>Weg_100% ; &amp; Co</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:53:36+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:53:36+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:58:36+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:58:36+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000005</HaltID>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Ankunftszeit>2026-01-15T23:54:36+01:00</Ankunftszeit>
+        <IstAnkunftPrognose>2026-01-15T23:59:36+01:00</IstAnkunftPrognose>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <LinienText>L1</LinienText>
+      <ProduktID>BUS</ProduktID>
+      <RichtungsText>Neustadt, Bahnhof Bstg 1-Altdorf, Markt</RichtungsText>
+    </IstFahrt>
+  </AUSNachricht>
+</DatenAbrufenAntwort>
+
+
+ CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml
+ RECEIVER_ADDRESS=127.0.0.1:9099
+ MESSAGE_SUBTYPE=DatenAbrufen
+ MESSAGE_REQUEST_OR_REPLY=REQUEST
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:42:09.650000000Z
+ ID=20260115:00000021
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:42:09+01:00">
+    <DatensatzAlle>false</DatensatzAlle>
+</DatenAbrufenAnfrage>
+
+
+ CONTEXT_PATH=/TEST/aus/datenbereit.xml
+ MESSAGE_SUBTYPE=DatenBereit
+ RESPONSE_TIME_MILLIS=75
+ MESSAGE_REQUEST_OR_REPLY=REPLY
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:42:09.600000000Z
+ ID=20260115:00000020
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
+    <Bestaetigung Zst="2026-01-15T23:42:09+01:00" Ergebnis="ok" Fehlernummer="0"/>
+</DatenBereitAntwort>
+
+
+ CONTEXT_PATH=/TEST/aus/datenbereit.xml
+ RECEIVER_ADDRESS=127.0.0.1:9099
+ MESSAGE_SUBTYPE=DatenBereit
+ MESSAGE_REQUEST_OR_REPLY=REQUEST
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:42:09.600000000Z
+ ID=20260115:0000001f
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:42:09+01:00"/>
+
+
+ SUBSCRIPTION_ID=1
+ SUBSCRIPTION_CREATED_ON=2026-01-15T22:40:00.000000000Z
+ JOURNEYREF=5#L3-2026-01-15
+ LINEREF=L3
+ BLOCKREF=3005
+ LINE_ID=L3
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:56.600000001Z
+ ID=20260115:0000001e
+
+ CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
+ MESSAGE_SUBTYPE=DatenAbrufen
+ RESPONSE_TIME_MILLIS=76
+ MESSAGE_REQUEST_OR_REPLY=REPLY
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:56.600000000Z
+ ID=20260115:0000001d
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DatenAbrufenAntwort>
+  <Bestaetigung Zst="2026-01-15T23:41:56+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <WeitereDaten>false</WeitereDaten>
+  <AUSNachricht AboID="1">
+    <IstFahrt>
+      <LinienID>L3</LinienID>
+      <RichtungsID>RÜCK</RichtungsID>
+      <FahrtRef>
+        <FahrtID>
+          <FahrtBezeichner>5#L3</FahrtBezeichner>
+          <Betriebstag>2026-01-15</Betriebstag>
+        </FahrtID>
+      </FahrtRef>
+      <Komplettfahrt>false</Komplettfahrt>
+      <UmlaufID>3005</UmlaufID>
+      <IstHalt>
+        <HaltID>9000500</HaltID>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:00:56Z</Abfahrtszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:01:56Z</IstAbfahrtPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000501</HaltID>
+        <HaltestellenName>Ölmühle/Süd ÄÖÜ äöü ß</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:01:56Z</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:01:56Z</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:02:56Z</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:02:56Z</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000502</HaltID>
+        <HaltestellenName>Markt 'Alt' "Mitte"</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:04:56Z</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:04:56Z</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:05:56Z</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:05:56Z</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000503</HaltID>
+        <Abfahrtszeit>2026-01-15T23:06:56Z</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:06:56Z</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:07:56Z</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:07:56Z</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000504</HaltID>
+        <HaltestellenName>Weg_100% ; &amp; Co</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:10:56Z</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:10:56Z</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:11:56Z</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:11:56Z</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000505</HaltID>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Ankunftszeit>2026-01-15T23:12:56Z</Ankunftszeit>
+        <IstAnkunftPrognose>2026-01-15T23:13:56Z</IstAnkunftPrognose>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <LinienText>L3</LinienText>
+      <ProduktID>BUS</ProduktID>
+      <RichtungsText>Ölmühle - Süd ÄÖÜ äöü ß</RichtungsText>
+    </IstFahrt>
+  </AUSNachricht>
+</DatenAbrufenAntwort>
+
+
+ CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml
+ RECEIVER_ADDRESS=127.0.0.1:9099
+ MESSAGE_SUBTYPE=DatenAbrufen
+ MESSAGE_REQUEST_OR_REPLY=REQUEST
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:56.550000000Z
+ ID=20260115:0000001c
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:41:56+01:00">
+    <DatensatzAlle>false</DatensatzAlle>
+</DatenAbrufenAnfrage>
+
+
+ CONTEXT_PATH=/TEST/aus/datenbereit.xml
+ MESSAGE_SUBTYPE=DatenBereit
+ RESPONSE_TIME_MILLIS=76
+ MESSAGE_REQUEST_OR_REPLY=REPLY
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:56.500000000Z
+ ID=20260115:0000001b
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
+    <Bestaetigung Zst="2026-01-15T23:41:56+01:00" Ergebnis="ok" Fehlernummer="0"/>
+</DatenBereitAntwort>
+
+
+ CONTEXT_PATH=/TEST/aus/datenbereit.xml
+ RECEIVER_ADDRESS=127.0.0.1:9099
+ MESSAGE_SUBTYPE=DatenBereit
+ MESSAGE_REQUEST_OR_REPLY=REQUEST
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:56.500000000Z
+ ID=20260115:0000001a
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:41:56+01:00"/>
+
+
+ SUBSCRIPTION_ID=1
+ SUBSCRIPTION_CREATED_ON=2026-01-15T22:40:00.000000000Z
+ JOURNEYREF=4#L2-2026-01-15
+ LINEREF=L2
+ BLOCKREF=3004
+ LINE_ID=L2
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:49.500000001Z
+ ID=20260115:00000019
+
+ CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
+ MESSAGE_SUBTYPE=DatenAbrufen
+ RESPONSE_TIME_MILLIS=33
+ MESSAGE_REQUEST_OR_REPLY=REPLY
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:49.500000000Z
+ ID=20260115:00000018
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DatenAbrufenAntwort>
+  <Bestaetigung Zst="2026-01-15T23:41:49+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <WeitereDaten>false</WeitereDaten>
+  <AUSNachricht AboID="1">
+    <IstFahrt>
+      <LinienID>L2</LinienID>
+      <RichtungsID>HIN</RichtungsID>
+      <FahrtRef>
+        <FahrtID>
+          <FahrtBezeichner>4#L2</FahrtBezeichner>
+          <Betriebstag>2026-01-15</Betriebstag>
+        </FahrtID>
+        <FahrtStartEnde>
+          <StartHaltID>9000400</StartHaltID>
+          <Startzeit>2026-01-15T23:47:49+01:00</Startzeit>
+          <EndHaltID>9000402</EndHaltID>
+          <Endzeit>2026-01-15T23:49:49+01:00</Endzeit>
+        </FahrtStartEnde>
+      </FahrtRef>
+      <Komplettfahrt>true</Komplettfahrt>
+      <UmlaufID>3004</UmlaufID>
+      <IstHalt>
+        <HaltID>9000400</HaltID>
+        <HaltestellenName>Weg_100% ; &amp; Co</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:47:49+01:00</Abfahrtszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:48:49+01:00</IstAbfahrtPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000401</HaltID>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:48:49+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:48:49+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:49:49+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:49:49+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+        <Durchfahrt>true</Durchfahrt>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000402</HaltID>
+        <HaltestellenName>Ölmühle/Süd ÄÖÜ äöü ß</HaltestellenName>
+        <Ankunftszeit>2026-01-15T23:49:49+01:00</Ankunftszeit>
+        <IstAnkunftPrognose>2026-01-15T23:50:49+01:00</IstAnkunftPrognose>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <LinienText>L2</LinienText>
+      <ProduktID>BUS</ProduktID>
+      <RichtungsText>Neustadt, Bahnhof Bstg 1-Altdorf, Markt</RichtungsText>
+    </IstFahrt>
+  </AUSNachricht>
+</DatenAbrufenAntwort>
+
+
+ CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml
+ RECEIVER_ADDRESS=127.0.0.1:9099
+ MESSAGE_SUBTYPE=DatenAbrufen
+ MESSAGE_REQUEST_OR_REPLY=REQUEST
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:49.450000000Z
+ ID=20260115:00000017
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:41:49+01:00">
+    <DatensatzAlle>false</DatensatzAlle>
+</DatenAbrufenAnfrage>
+
+
+ CONTEXT_PATH=/TEST/aus/datenbereit.xml
+ MESSAGE_SUBTYPE=DatenBereit
+ RESPONSE_TIME_MILLIS=20
+ MESSAGE_REQUEST_OR_REPLY=REPLY
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:49.400000000Z
+ ID=20260115:00000016
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
+    <Bestaetigung Zst="2026-01-15T23:41:49+01:00" Ergebnis="notok" Fehlernummer="3"><Fehlertext>Puffer &amp; Speicher "voll" - 100%</Fehlertext></Bestaetigung>
+</DatenBereitAntwort>
+
+
+ CONTEXT_PATH=/TEST/aus/datenbereit.xml
+ RECEIVER_ADDRESS=127.0.0.1:9099
+ MESSAGE_SUBTYPE=DatenBereit
+ MESSAGE_REQUEST_OR_REPLY=REQUEST
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:49.400000000Z
+ ID=20260115:00000015
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:41:49+01:00"/>
+
+
+ SUBSCRIPTION_ID=1
+ SUBSCRIPTION_CREATED_ON=2026-01-15T22:40:00.000000000Z
+ JOURNEYREF=3#L1-2026-01-15
+ LINEREF=L1
+ BLOCKREF=3003
+ LINE_ID=L1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:21.400000001Z
+ ID=20260115:00000014
+
+ CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
+ MESSAGE_SUBTYPE=DatenAbrufen
+ RESPONSE_TIME_MILLIS=55
+ MESSAGE_REQUEST_OR_REPLY=REPLY
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:21.400000000Z
+ ID=20260115:00000013
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DatenAbrufenAntwort>
+  <Bestaetigung Zst="2026-01-15T23:41:21+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <WeitereDaten>false</WeitereDaten>
+  <AUSNachricht AboID="1">
+    <IstFahrt>
+      <LinienID>L1</LinienID>
+      <RichtungsID>RÜCK</RichtungsID>
+      <FahrtRef>
+        <FahrtID>
+          <FahrtBezeichner>3#L1</FahrtBezeichner>
+          <Betriebstag>2026-01-15</Betriebstag>
+        </FahrtID>
+        <FahrtStartEnde>
+          <StartHaltID>9000300</StartHaltID>
+          <Startzeit>2026-01-15T23:57:21+01:00</Startzeit>
+          <EndHaltID>9000305</EndHaltID>
+          <Endzeit>2026-01-16T00:09:21+01:00</Endzeit>
+        </FahrtStartEnde>
+      </FahrtRef>
+      <Komplettfahrt>false</Komplettfahrt>
+      <UmlaufID>3003</UmlaufID>
+      <IstHalt>
+        <HaltID>9000300</HaltID>
+        <Abfahrtszeit>2026-01-15T23:57:21+01:00</Abfahrtszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:58:21+01:00</IstAbfahrtPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000301</HaltID>
+        <HaltestellenName>Weg_100% ; &amp; Co</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:59:21+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:59:21+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-16T00:00:21+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-16T00:00:21+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Unbekannt</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000302</HaltID>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Abfahrtszeit>2026-01-16T00:01:21+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-16T00:01:21+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-16T00:02:21+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-16T00:02:21+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000303</HaltID>
+        <HaltestellenName>Ölmühle/Süd ÄÖÜ äöü ß</HaltestellenName>
+        <Abfahrtszeit>2026-01-16T00:04:21+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-16T00:04:21+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-16T00:05:21+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-16T00:05:21+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000304</HaltID>
+        <HaltestellenName>Markt 'Alt' "Mitte"</HaltestellenName>
+        <Abfahrtszeit>2026-01-16T00:05:21+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-16T00:05:21+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-16T00:06:21+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-16T00:06:21+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000305</HaltID>
+        <Ankunftszeit>2026-01-16T00:09:21+01:00</Ankunftszeit>
+        <IstAnkunftPrognose>2026-01-16T00:10:21+01:00</IstAnkunftPrognose>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <LinienText>L1</LinienText>
+      <ProduktID>BUS</ProduktID>
+      <RichtungsText></RichtungsText>
+    </IstFahrt>
+  </AUSNachricht>
+</DatenAbrufenAntwort>
+
+
+ CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml
+ RECEIVER_ADDRESS=127.0.0.1:9099
+ MESSAGE_SUBTYPE=DatenAbrufen
+ MESSAGE_REQUEST_OR_REPLY=REQUEST
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:21.350000000Z
+ ID=20260115:00000012
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:41:21+01:00">
+    <DatensatzAlle>false</DatensatzAlle>
+</DatenAbrufenAnfrage>
+
+
+ CONTEXT_PATH=/TEST/aus/datenbereit.xml
+ MESSAGE_SUBTYPE=DatenBereit
+ RESPONSE_TIME_MILLIS=6
+ MESSAGE_REQUEST_OR_REPLY=REPLY
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:21.300000000Z
+ ID=20260115:00000011
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
+    <Bestaetigung Zst="2026-01-15T23:41:21+01:00" Ergebnis="ok" Fehlernummer="0"/>
+</DatenBereitAntwort>
+
+
+ CONTEXT_PATH=/TEST/aus/datenbereit.xml
+ RECEIVER_ADDRESS=127.0.0.1:9099
+ MESSAGE_SUBTYPE=DatenBereit
+ MESSAGE_REQUEST_OR_REPLY=REQUEST
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:41:21.300000000Z
+ ID=20260115:00000010
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:41:21+01:00"/>
+
+
+ SUBSCRIPTION_ID=1
+ SUBSCRIPTION_CREATED_ON=2026-01-15T22:40:00.000000000Z
+ JOURNEYREF=2#L3-2026-01-15
+ LINEREF=L3
+ BLOCKREF=3002
+ LINE_ID=L3
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:40:59.300000001Z
+ ID=20260115:0000000f
+
+ CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
+ MESSAGE_SUBTYPE=DatenAbrufen
+ RESPONSE_TIME_MILLIS=22
+ MESSAGE_REQUEST_OR_REPLY=REPLY
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:40:59.300000000Z
+ ID=20260115:0000000e
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DatenAbrufenAntwort>
+  <Bestaetigung Zst="2026-01-15T23:40:59+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <WeitereDaten>false</WeitereDaten>
+  <AUSNachricht AboID="1">
+    <IstFahrt>
+      <LinienID>L3</LinienID>
+      <RichtungsID>HIN</RichtungsID>
+      <FahrtRef>
+        <FahrtID>
+          <FahrtBezeichner>2#L3</FahrtBezeichner>
+          <Betriebstag>2026-01-15</Betriebstag>
+        </FahrtID>
+        <FahrtStartEnde>
+          <StartHaltID>9000200</StartHaltID>
+          <Startzeit>2026-01-15T23:51:59+01:00</Startzeit>
+          <EndHaltID>9000205</EndHaltID>
+          <Endzeit>2026-01-16T00:07:59+01:00</Endzeit>
+        </FahrtStartEnde>
+      </FahrtRef>
+      <Komplettfahrt>true</Komplettfahrt>
+      <UmlaufID>3002</UmlaufID>
+      <IstHalt>
+        <HaltID>9000200</HaltID>
+        <HaltestellenName>Markt 'Alt' "Mitte"</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:51:59+01:00</Abfahrtszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:52:59+01:00</IstAbfahrtPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000201</HaltID>
+        <Abfahrtszeit>2026-01-15T23:53:59+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:53:59+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:54:59+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:54:59+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000202</HaltID>
+        <HaltestellenName>Weg_100% ; &amp; Co</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:55:59+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:55:59+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:56:59+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:56:59+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000203</HaltID>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:59:59+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:59:59+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-16T00:00:59+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-16T00:00:59+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000204</HaltID>
+        <HaltestellenName>Ölmühle/Süd ÄÖÜ äöü ß</HaltestellenName>
+        <Abfahrtszeit>2026-01-16T00:03:59+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-16T00:03:59+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-16T00:04:59+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-16T00:04:59+01:00</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000205</HaltID>
+        <HaltestellenName>Markt 'Alt' "Mitte"</HaltestellenName>
+        <Ankunftszeit>2026-01-16T00:07:59+01:00</Ankunftszeit>
+        <IstAnkunftPrognose>2026-01-16T00:08:59+01:00</IstAnkunftPrognose>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <LinienText>L3</LinienText>
+      <ProduktID>BUS</ProduktID>
+      <RichtungsText>Weg 'A' "B" 100% Rest_ ; &amp; Co</RichtungsText>
+    </IstFahrt>
+  </AUSNachricht>
+</DatenAbrufenAntwort>
+
+
+ CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml
+ RECEIVER_ADDRESS=127.0.0.1:9099
+ MESSAGE_SUBTYPE=DatenAbrufen
+ MESSAGE_REQUEST_OR_REPLY=REQUEST
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:40:59.250000000Z
+ ID=20260115:0000000d
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T22:40:59">
+    <DatensatzAlle>false</DatensatzAlle>
+</DatenAbrufenAnfrage>
+
+
+ CONTEXT_PATH=/TEST/aus/datenbereit.xml
+ MESSAGE_SUBTYPE=DatenBereit
+ RESPONSE_TIME_MILLIS=30
+ MESSAGE_REQUEST_OR_REPLY=REPLY
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:40:59.200000000Z
+ ID=20260115:0000000c
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
+    <Bestaetigung Zst="2026-01-15T23:40:59+01:00" Ergebnis="ok" Fehlernummer="0"/>
+</DatenBereitAntwort>
+
+
+ CONTEXT_PATH=/TEST/aus/datenbereit.xml
+ RECEIVER_ADDRESS=127.0.0.1:9099
+ MESSAGE_SUBTYPE=DatenBereit
+ MESSAGE_REQUEST_OR_REPLY=REQUEST
+ CONTENT_TYPE=text/xml; charset=ISO-8859-1
+ SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
+ TIME=2026-01-15T22:40:59.200000000Z
  ID=20260115:0000000b
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:41:26+01:00"/>
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:40:59+01:00"/>
 
 
  SUBSCRIPTION_ID=1
@@ -482,20 +949,20 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  BLOCKREF=3001
  LINE_ID=L2
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:40:58.200000001Z
+ TIME=2026-01-15T22:40:49.200000001Z
  ID=20260115:0000000a
 
  CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
  MESSAGE_SUBTYPE=DatenAbrufen
- RESPONSE_TIME_MILLIS=60
+ RESPONSE_TIME_MILLIS=30
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:40:58.200000000Z
+ TIME=2026-01-15T22:40:49.200000000Z
  ID=20260115:00000009
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <DatenAbrufenAntwort>
-  <Bestaetigung Zst="2026-01-15T23:40:58+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <Bestaetigung Zst="2026-01-15T23:40:49+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
   <WeitereDaten>false</WeitereDaten>
   <AUSNachricht AboID="1">
     <IstFahrt>
@@ -508,36 +975,65 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
         </FahrtID>
         <FahrtStartEnde>
           <StartHaltID>9000100</StartHaltID>
-          <Startzeit>2026-01-15T22:52:58Z</Startzeit>
-          <EndHaltID>9000103</EndHaltID>
-          <Endzeit>2026-01-15T23:02:58Z</Endzeit>
+          <Startzeit>2026-01-15T22:48:49Z</Startzeit>
+          <EndHaltID>9000105</EndHaltID>
+          <Endzeit>2026-01-15T23:02:49Z</Endzeit>
         </FahrtStartEnde>
       </FahrtRef>
       <Komplettfahrt>false</Komplettfahrt>
       <UmlaufID>3001</UmlaufID>
       <IstHalt>
         <HaltID>9000100</HaltID>
-        <Abfahrtszeit>2026-01-15T22:52:58Z</Abfahrtszeit>
-        <IstAbfahrtPrognose>2026-01-15T22:53:58Z</IstAbfahrtPrognose>
+        <HaltestellenName>Ölmühle/Süd ÄÖÜ äöü ß</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T22:48:49Z</Abfahrtszeit>
+        <IstAbfahrtPrognose>2026-01-15T22:52:49Z</IstAbfahrtPrognose>
         <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000101</HaltID>
-        <Abfahrtszeit>2026-01-15T22:55:58Z</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T22:55:58Z</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-15T22:56:58Z</IstAbfahrtPrognose>
+        <HaltestellenName>Markt 'Alt' "Mitte"</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T22:51:49Z</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T22:51:49Z</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T22:55:49Z</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T22:55:49Z</IstAnkunftPrognose>
         <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000102</HaltID>
-        <Abfahrtszeit>2026-01-15T22:59:58Z</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T22:59:58Z</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-15T23:00:58Z</IstAbfahrtPrognose>
+        <Abfahrtszeit>2026-01-15T22:53:49Z</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T22:53:49Z</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T22:57:49Z</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T22:57:49Z</IstAnkunftPrognose>
         <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000103</HaltID>
-        <Ankunftszeit>2026-01-15T23:02:58Z</Ankunftszeit>
+        <HaltestellenName>Weg_100% ; &amp; Co</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T22:55:49Z</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T22:55:49Z</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T22:59:49Z</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T22:59:49Z</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000104</HaltID>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T22:59:49Z</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T22:59:49Z</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:03:49Z</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:03:49Z</IstAnkunftPrognose>
+        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
+      </IstHalt>
+      <IstHalt>
+        <HaltID>9000105</HaltID>
+        <HaltestellenName>Ölmühle/Süd ÄÖÜ äöü ß</HaltestellenName>
+        <Ankunftszeit>2026-01-15T23:02:49Z</Ankunftszeit>
+        <IstAnkunftPrognose>2026-01-15T23:06:49Z</IstAnkunftPrognose>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <LinienText>L2</LinienText>
       <ProduktID>BUS</ProduktID>
@@ -553,23 +1049,23 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:40:58.150000000Z
+ TIME=2026-01-15T22:40:49.150000000Z
  ID=20260115:00000008
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:40:58+01:00">
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:40:49+01:00">
     <DatensatzAlle>false</DatensatzAlle>
 </DatenAbrufenAnfrage>
 
 
  CONTEXT_PATH=/TEST/aus/datenbereit.xml
  MESSAGE_SUBTYPE=DatenBereit
- RESPONSE_TIME_MILLIS=79
+ RESPONSE_TIME_MILLIS=18
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:40:58.100000000Z
+ TIME=2026-01-15T22:40:49.100000000Z
  ID=20260115:00000007
 <?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
-    <Bestaetigung Zst="2026-01-15T23:40:58+01:00" Ergebnis="ok" Fehlernummer="0"/>
+    <Bestaetigung Zst="2026-01-15T23:40:49+01:00" Ergebnis="ok" Fehlernummer="0"/>
 </DatenBereitAntwort>
 
 
@@ -579,9 +1075,9 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:40:58.100000000Z
+ TIME=2026-01-15T22:40:49.100000000Z
  ID=20260115:00000006
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:40:58+01:00"/>
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:40:49+01:00"/>
 
 
  SUBSCRIPTION_ID=1
@@ -596,7 +1092,7 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
 
  CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
  MESSAGE_SUBTYPE=DatenAbrufen
- RESPONSE_TIME_MILLIS=71
+ RESPONSE_TIME_MILLIS=35
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
@@ -617,50 +1113,65 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
         </FahrtID>
         <FahrtStartEnde>
           <StartHaltID>9000000</StartHaltID>
-          <Startzeit>2026-01-15T23:52:36+01:00</Startzeit>
+          <Startzeit>2026-01-15T23:46:36+01:00</Startzeit>
           <EndHaltID>9000005</EndHaltID>
-          <Endzeit>2026-01-16T00:00:36+01:00</Endzeit>
+          <Endzeit>2026-01-15T23:54:36+01:00</Endzeit>
         </FahrtStartEnde>
       </FahrtRef>
       <Komplettfahrt>true</Komplettfahrt>
       <UmlaufID>3000</UmlaufID>
       <IstHalt>
         <HaltID>9000000</HaltID>
-        <Abfahrtszeit>2026-01-15T23:52:36+01:00</Abfahrtszeit>
-        <IstAbfahrtPrognose>2026-01-15T23:56:36+01:00</IstAbfahrtPrognose>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:46:36+01:00</Abfahrtszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:50:36+01:00</IstAbfahrtPrognose>
         <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000001</HaltID>
-        <Abfahrtszeit>2026-01-15T23:54:36+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T23:54:36+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-15T23:58:36+01:00</IstAbfahrtPrognose>
+        <HaltestellenName>Ölmühle/Süd ÄÖÜ äöü ß</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:48:36+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:48:36+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:52:36+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:52:36+01:00</IstAnkunftPrognose>
         <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000002</HaltID>
-        <Abfahrtszeit>2026-01-15T23:55:36+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T23:55:36+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-15T23:59:36+01:00</IstAbfahrtPrognose>
+        <HaltestellenName>Markt 'Alt' "Mitte"</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:49:36+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:49:36+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:53:36+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:53:36+01:00</IstAnkunftPrognose>
         <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000003</HaltID>
-        <Abfahrtszeit>2026-01-15T23:56:36+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T23:56:36+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-16T00:00:36+01:00</IstAbfahrtPrognose>
+        <Abfahrtszeit>2026-01-15T23:50:36+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:50:36+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:54:36+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:54:36+01:00</IstAnkunftPrognose>
         <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000004</HaltID>
-        <Abfahrtszeit>2026-01-15T23:59:36+01:00</Abfahrtszeit>
-        <Ankunftszeit>2026-01-15T23:59:36+01:00</Ankunftszeit>
-        <IstAbfahrtPrognose>2026-01-16T00:03:36+01:00</IstAbfahrtPrognose>
+        <HaltestellenName>Weg_100% ; &amp; Co</HaltestellenName>
+        <Abfahrtszeit>2026-01-15T23:53:36+01:00</Abfahrtszeit>
+        <Ankunftszeit>2026-01-15T23:53:36+01:00</Ankunftszeit>
+        <IstAbfahrtPrognose>2026-01-15T23:57:36+01:00</IstAbfahrtPrognose>
+        <IstAnkunftPrognose>2026-01-15T23:57:36+01:00</IstAnkunftPrognose>
         <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <IstHalt>
         <HaltID>9000005</HaltID>
-        <Ankunftszeit>2026-01-16T00:00:36+01:00</Ankunftszeit>
+        <HaltestellenName>Hauptbahnhof</HaltestellenName>
+        <Ankunftszeit>2026-01-15T23:54:36+01:00</Ankunftszeit>
+        <IstAnkunftPrognose>2026-01-15T23:58:36+01:00</IstAnkunftPrognose>
+        <IstAnkunftPrognoseStatus>Prognose</IstAnkunftPrognoseStatus>
       </IstHalt>
       <LinienText>L1</LinienText>
       <ProduktID>BUS</ProduktID>
@@ -685,7 +1196,7 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
 
  CONTEXT_PATH=/TEST/aus/datenbereit.xml
  MESSAGE_SUBTYPE=DatenBereit
- RESPONSE_TIME_MILLIS=34
+ RESPONSE_TIME_MILLIS=71
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 

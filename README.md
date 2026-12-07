@@ -48,6 +48,11 @@ oder Telegramme in das Textfeld einfügen, dann **Prüfen**. Erkannt werden:
 | CSV-Export (`.csv`) | 7 Spalten ohne Kopfzeile, XML in der letzten Spalte |
 | Reines XML | ein oder mehrere Telegramme hintereinander |
 
+Ein Klick auf eine Fahrt in der Fahrtenliste öffnet ihre **Perlenschnur**: alle Halte in
+Fahrtreihenfolge mit Name (sofern gesendet), Soll- und Prognosezeiten, Abweichung, Merkmalen
+(Durchfahrt, Ein-/Aussteigeverbot) und den Befunden am Halt. Je Halt lassen sich alle Meldungen
+aufklappen; die Telegramme sind verlinkt.
+
 Die VDV-Version wird erkannt (Vorgabe > Prüfvermerk > Probe gegen alle Schemas; bei Gleichstand
 die älteste, strengste). Im Ergebnis lässt sie sich umstellen. Ergebnisse liegen nur im
 Arbeitsspeicher (die letzten 5).

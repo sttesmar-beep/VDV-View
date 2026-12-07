@@ -1,8 +1,9 @@
 """Generator für künstliche Mitschnitte im Format der Event-Liste.
 
 Absichtlich gemein: Umlaute, Sonderzeichen (' " % _ ; &), leere Felder, Mitternachtsgrenze,
-Zeitzonen +01:00 und Z, Prüfvermerke, ungültige StatusAntwort. Deterministisch über einen
-festen Zufallsstartwert. Enthält KEINE echten Daten.
+Zeitzonen +01:00 und Z, Prüfvermerke, ungültige StatusAntwort, Folgemeldungen mit Ist-Zeiten
+und je ein Verstoß gegen B2 (Fahrt 5), B3 (Fahrt 3), B4 (Fahrt 2) und B5 (Fahrt 4).
+Deterministisch über einen festen Zufallsstartwert. Enthält KEINE echten Daten.
 
 Aufbau einer Event-Liste (neueste Einträge zuerst, ISO-8859-1):
     Kopfzeilen " SCHLUESSEL=Wert", danach optional das XML, danach Leerzeilen.
@@ -25,6 +26,13 @@ RICHTUNGSTEXTE = (
     "Weg 'A' \"B\" 100% Rest_ ; & Co",
     "",
 )
+HALTESTELLENNAMEN = (
+    "Hauptbahnhof",
+    "Ölmühle/Süd ÄÖÜ äöü ß",
+    "Markt 'Alt' \"Mitte\"",
+    "",  # ohne Namen – Anzeige der HaltID
+    "Weg_100% ; & Co",
+)
 
 
 @dataclass
@@ -34,6 +42,20 @@ class Ereignis:
     zeit: datetime
     kopf: dict[str, str]
     xml: str = ""
+
+
+@dataclass
+class FahrtPlan:
+    """Sollverlauf einer künstlichen Fahrt."""
+
+    nummer: int
+    linie: str
+    bezeichner: str
+    betriebstag: str
+    halte: list[tuple[str, str, datetime]]  # (HaltID, Name, Sollzeit)
+    verspaetung: timedelta
+    richtungstext: str
+    mit_z: bool
 
 
 @dataclass
@@ -73,127 +95,185 @@ class Generator:
             return wert.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         return wert.astimezone(MEZ).isoformat(timespec="seconds")
 
-    def _ist_fahrt(self, nummer: int, jetzt: datetime) -> tuple[str, dict[str, str]]:
+    def _plane_fahrt(self, nummer: int, jetzt: datetime) -> FahrtPlan:
         linie = f"L{nummer % 3 + 1}"
-        bezeichner = f"{nummer}#{linie}"
         # Fahrt 0 läuft über Mitternacht (Ortszeit), Betriebstag bleibt der Vortag.
         abfahrt = jetzt + timedelta(minutes=self.zufall.randint(2, 15) + nummer)
         betriebstag = (abfahrt.astimezone(MEZ) - timedelta(hours=3)).date().isoformat()
         halte = []
         zeit = abfahrt
         for halt in range(self.zufall.randint(3, 6)):
-            halte.append((f"{9000000 + nummer * 100 + halt}", zeit))
+            name = HALTESTELLENNAMEN[(nummer + halt) % len(HALTESTELLENNAMEN)]
+            halte.append((f"{9000000 + nummer * 100 + halt}", name, zeit))
             zeit += timedelta(minutes=self.zufall.randint(1, 4))
-        verspaetung = timedelta(minutes=self.zufall.randint(0, 5))
-        richtungstext = RICHTUNGSTEXTE[nummer % len(RICHTUNGSTEXTE)]
-        mit_z = nummer % 4 == 1
+        return FahrtPlan(
+            nummer=nummer,
+            linie=linie,
+            bezeichner=f"{nummer}#{linie}",
+            betriebstag=betriebstag,
+            halte=halte,
+            verspaetung=timedelta(minutes=self.zufall.randint(0, 5)),
+            richtungstext=RICHTUNGSTEXTE[nummer % len(RICHTUNGSTEXTE)],
+            mit_z=nummer % 4 == 1,
+        )
+
+    def _ist_halt(self, plan: FahrtPlan, position: int, folge: bool) -> list[str]:
+        """Ein IstHalt; in der Folgemeldung ist die erste Hälfte der Halte bereits erreicht."""
+        halt_id, name, soll = plan.halte[position]
+        letzter = position == len(plan.halte) - 1
+        erreicht = folge and position < len(plan.halte) // 2
+        verspaetung = plan.verspaetung + (timedelta(minutes=1) if folge else timedelta())
+        status = "Real" if erreicht else "Prognose"
+        zeilen = ["      <IstHalt>", f"        <HaltID>{halt_id}</HaltID>"]
+        if name:
+            zeilen.append(f"        <HaltestellenName>{escape(name)}</HaltestellenName>")
+        if not letzter:
+            zeilen.append(f"        <Abfahrtszeit>{self._zeit(soll, plan.mit_z)}</Abfahrtszeit>")
+        if position > 0:
+            zeilen.append(f"        <Ankunftszeit>{self._zeit(soll, plan.mit_z)}</Ankunftszeit>")
+        prognose = self._zeit(soll + verspaetung, plan.mit_z)
+        if not letzter:
+            zeilen.append(f"        <IstAbfahrtPrognose>{prognose}</IstAbfahrtPrognose>")
+        if position > 0:
+            zeilen.append(f"        <IstAnkunftPrognose>{prognose}</IstAnkunftPrognose>")
+        if not letzter:
+            zeilen.append(f"        <IstAbfahrtPrognoseStatus>{status}</IstAbfahrtPrognoseStatus>")
+        if position > 0:
+            # Gemein (B3): Fahrt 3 meldet am 2. Halt „Unbekannt“ und trotzdem eine Prognose.
+            an_status = "Unbekannt" if plan.nummer == 3 and position == 1 and not folge else status
+            zeilen.append(
+                f"        <IstAnkunftPrognoseStatus>{an_status}</IstAnkunftPrognoseStatus>"
+            )
+        if plan.nummer == 4 and position == 1:
+            zeilen.append("        <Durchfahrt>true</Durchfahrt>")
+        zeilen.append("      </IstHalt>")
+        return zeilen
+
+    def _ist_fahrt(self, plan: FahrtPlan, folge: bool = False) -> str:
+        """IstFahrt als Erstmeldung (Komplettfahrt bei geraden Nummern) oder Folgemeldung."""
+        start_ende = [
+            "        <FahrtStartEnde>",
+            f"          <StartHaltID>{plan.halte[0][0]}</StartHaltID>",
+            f"          <Startzeit>{self._zeit(plan.halte[0][2], plan.mit_z)}</Startzeit>",
+            f"          <EndHaltID>{plan.halte[-1][0]}</EndHaltID>",
+            f"          <Endzeit>{self._zeit(plan.halte[-1][2], plan.mit_z)}</Endzeit>",
+            "        </FahrtStartEnde>",
+        ]
+        komplett = plan.nummer % 2 == 0 and not folge
         zeilen = [
             "    <IstFahrt>",
-            f"      <LinienID>{linie}</LinienID>",
-            f"      <RichtungsID>{'RÜCK' if nummer % 2 else 'HIN'}</RichtungsID>",
+            f"      <LinienID>{plan.linie}</LinienID>",
+            f"      <RichtungsID>{'RÜCK' if plan.nummer % 2 else 'HIN'}</RichtungsID>",
             "      <FahrtRef>",
             "        <FahrtID>",
-            f"          <FahrtBezeichner>{bezeichner}</FahrtBezeichner>",
-            f"          <Betriebstag>{betriebstag}</Betriebstag>",
+            f"          <FahrtBezeichner>{plan.bezeichner}</FahrtBezeichner>",
+            f"          <Betriebstag>{plan.betriebstag}</Betriebstag>",
             "        </FahrtID>",
-            "        <FahrtStartEnde>",
-            f"          <StartHaltID>{halte[0][0]}</StartHaltID>",
-            f"          <Startzeit>{self._zeit(halte[0][1], mit_z)}</Startzeit>",
-            f"          <EndHaltID>{halte[-1][0]}</EndHaltID>",
-            f"          <Endzeit>{self._zeit(halte[-1][1], mit_z)}</Endzeit>",
-            "        </FahrtStartEnde>",
+            # Gemein (B2): Fahrt 5 ohne FahrtStartEnde
+            *(start_ende if plan.nummer != 5 else []),
             "      </FahrtRef>",
-            f"      <Komplettfahrt>{'true' if nummer % 2 == 0 else 'false'}</Komplettfahrt>",
-            f"      <UmlaufID>{3000 + nummer}</UmlaufID>",
+            f"      <Komplettfahrt>{'true' if komplett else 'false'}</Komplettfahrt>",
+            f"      <UmlaufID>{3000 + plan.nummer}</UmlaufID>",
         ]
-        for position, (halt_id, soll) in enumerate(halte):
-            zeilen += ["      <IstHalt>", f"        <HaltID>{halt_id}</HaltID>"]
-            if position < len(halte) - 1:
-                zeilen.append(f"        <Abfahrtszeit>{self._zeit(soll, mit_z)}</Abfahrtszeit>")
-            if position > 0:
-                zeilen.append(f"        <Ankunftszeit>{self._zeit(soll, mit_z)}</Ankunftszeit>")
-            if position < len(halte) - 1:
-                zeilen += [
-                    f"        <IstAbfahrtPrognose>{self._zeit(soll + verspaetung, mit_z)}"
-                    "</IstAbfahrtPrognose>",
-                    "        <IstAbfahrtPrognoseStatus>Prognose</IstAbfahrtPrognoseStatus>",
-                ]
-            zeilen.append("      </IstHalt>")
+        for position in range(len(plan.halte)):
+            zeilen += self._ist_halt(plan, position, folge)
         zeilen += [
-            f"      <LinienText>{linie}</LinienText>",
+            f"      <LinienText>{plan.linie}</LinienText>",
             "      <ProduktID>BUS</ProduktID>",
-            f"      <RichtungsText>{escape(richtungstext)}</RichtungsText>",
+            f"      <RichtungsText>{escape(plan.richtungstext)}</RichtungsText>",
             "    </IstFahrt>",
         ]
+        return "\n".join(zeilen)
+
+    def _abruf(
+        self, jetzt: datetime, plan: FahrtPlan, folge: bool
+    ) -> tuple[list[Ereignis], datetime]:
+        """DatenBereit → DatenAbrufen mit einer IstFahrt, dazu der Index-Block."""
+        zst = self._zeit(jetzt)
+        # Gemein (B5): Die DatenBereitAntwort zur Erstmeldung von Fahrt 4 ist „notok“.
+        if plan.nummer == 4 and not folge:
+            bestaetigung = (
+                f'    <Bestaetigung Zst="{zst}" Ergebnis="notok" Fehlernummer="3">'
+                '<Fehlertext>Puffer &amp; Speicher "voll" - 100%</Fehlertext></Bestaetigung>\n'
+            )
+        else:
+            bestaetigung = f'    <Bestaetigung Zst="{zst}" Ergebnis="ok" Fehlernummer="0"/>\n'
+        # Gemein (B4): Die Abrufanfrage zu Fahrt 2 trägt eine Zeit ohne Zeitzone.
+        abruf_zst = jetzt.strftime("%Y-%m-%dT%H:%M:%S") if plan.nummer == 2 and not folge else zst
+        liste = [
+            Ereignis(
+                jetzt,
+                self._kopf(jetzt, "/TEST/aus/datenbereit.xml", "DatenBereit", "REQUEST"),
+                '<?xml version="1.0" encoding="ISO-8859-1"?>'
+                f'<DatenBereitAnfrage Sender="TEST" Zst="{zst}"/>',
+            ),
+            Ereignis(
+                jetzt,
+                self._kopf(jetzt, "/TEST/aus/datenbereit.xml", "DatenBereit", "REPLY"),
+                '<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>\n'
+                + bestaetigung
+                + "</DatenBereitAntwort>",
+            ),
+        ]
+        jetzt += timedelta(milliseconds=50)
+        liste.append(
+            Ereignis(
+                jetzt,
+                self._kopf(jetzt, "/PRUEF/aus/datenabrufen.xml", "DatenAbrufen", "REQUEST"),
+                '<?xml version="1.0" encoding="ISO-8859-1"?>'
+                f'<DatenAbrufenAnfrage Sender="PRUEF" Zst="{abruf_zst}">\n'
+                "    <DatensatzAlle>false</DatensatzAlle>\n"
+                "</DatenAbrufenAnfrage>",
+            )
+        )
+        antwort = (
+            '<?xml version="1.0" encoding="ISO-8859-1"?>\r\n<DatenAbrufenAntwort>\r\n'
+            f'  <Bestaetigung Zst="{zst}" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>\r\n'
+            "  <WeitereDaten>false</WeitereDaten>\r\n"
+            '  <AUSNachricht AboID="1">\n' + self._ist_fahrt(plan, folge) + "\n  </AUSNachricht>\n"
+            "</DatenAbrufenAntwort>"
+        )
+        jetzt += timedelta(milliseconds=50)
+        liste.append(
+            Ereignis(
+                jetzt,
+                self._kopf(jetzt, "/PRUEF/aus/datenabrufen.xml/", "DatenAbrufen", "REPLY"),
+                antwort,
+            )
+        )
         index = {
             "SUBSCRIPTION_ID": "1",
             "SUBSCRIPTION_CREATED_ON": self.start.strftime("%Y-%m-%dT%H:%M:%S.000000000Z"),
-            "JOURNEYREF": f"{bezeichner}-{betriebstag}",
-            "LINEREF": linie,
-            "BLOCKREF": str(3000 + nummer),
-            "LINE_ID": linie,
+            "JOURNEYREF": f"{plan.bezeichner}-{plan.betriebstag}",
+            "LINEREF": plan.linie,
+            "BLOCKREF": str(3000 + plan.nummer),
+            "LINE_ID": plan.linie,
+            "SATELLITE_SYSTEM": SYSTEM,
+            "TIME": jetzt.strftime("%Y-%m-%dT%H:%M:%S.%f001Z"),
+            "ID": self._id(),
         }
-        return "\n".join(zeilen), index
+        liste.append(Ereignis(jetzt, index))
+        return liste, jetzt
 
     def ereignisse(self) -> list[Ereignis]:
-        """Erzeugt alle Ereignisse in zeitlicher Reihenfolge (älteste zuerst)."""
+        """Erzeugt alle Ereignisse in zeitlicher Reihenfolge (älteste zuerst).
+
+        Je Fahrt eine Erstmeldung; danach für jede gerade Fahrt eine Folgemeldung, in der die
+        erste Hälfte der Halte Ist-Zeiten (Real) trägt.
+        """
         liste: list[Ereignis] = []
         jetzt = self.start
+        plaene = []
         for nummer in range(self.anzahl_fahrten):
             jetzt += timedelta(seconds=self.zufall.randint(5, 40))
-            zst = self._zeit(jetzt)
-            liste.append(
-                Ereignis(
-                    jetzt,
-                    self._kopf(jetzt, "/TEST/aus/datenbereit.xml", "DatenBereit", "REQUEST"),
-                    '<?xml version="1.0" encoding="ISO-8859-1"?>'
-                    f'<DatenBereitAnfrage Sender="TEST" Zst="{zst}"/>',
-                )
-            )
-            liste.append(
-                Ereignis(
-                    jetzt,
-                    self._kopf(jetzt, "/TEST/aus/datenbereit.xml", "DatenBereit", "REPLY"),
-                    '<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>\n'
-                    f'    <Bestaetigung Zst="{zst}" Ergebnis="ok" Fehlernummer="0"/>\n'
-                    "</DatenBereitAntwort>",
-                )
-            )
-            jetzt += timedelta(milliseconds=50)
-            liste.append(
-                Ereignis(
-                    jetzt,
-                    self._kopf(jetzt, "/PRUEF/aus/datenabrufen.xml", "DatenAbrufen", "REQUEST"),
-                    '<?xml version="1.0" encoding="ISO-8859-1"?>'
-                    f'<DatenAbrufenAnfrage Sender="PRUEF" Zst="{zst}">\n'
-                    "    <DatensatzAlle>false</DatensatzAlle>\n"
-                    "</DatenAbrufenAnfrage>",
-                )
-            )
-            fahrt, index = self._ist_fahrt(nummer, jetzt)
-            antwort = (
-                '<?xml version="1.0" encoding="ISO-8859-1"?>\r\n<DatenAbrufenAntwort>\r\n'
-                f'  <Bestaetigung Zst="{zst}" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>\r\n'
-                "  <WeitereDaten>false</WeitereDaten>\r\n"
-                '  <AUSNachricht AboID="1">\n' + fahrt + "\n  </AUSNachricht>\n"
-                "</DatenAbrufenAntwort>"
-            )
-            jetzt += timedelta(milliseconds=50)
-            liste.append(
-                Ereignis(
-                    jetzt,
-                    self._kopf(jetzt, "/PRUEF/aus/datenabrufen.xml/", "DatenAbrufen", "REPLY"),
-                    antwort,
-                )
-            )
-            index.update(
-                {
-                    "SATELLITE_SYSTEM": SYSTEM,
-                    "TIME": jetzt.strftime("%Y-%m-%dT%H:%M:%S.%f001Z"),
-                    "ID": self._id(),
-                }
-            )
-            liste.append(Ereignis(jetzt, index))
+            plan = self._plane_fahrt(nummer, jetzt)
+            plaene.append(plan)
+            neue, jetzt = self._abruf(jetzt, plan, folge=False)
+            liste += neue
+        for plan in plaene[::2]:
+            jetzt += timedelta(seconds=self.zufall.randint(5, 40))
+            neue, jetzt = self._abruf(jetzt, plan, folge=True)
+            liste += neue
         # Statusabfrage mit ungültiger Antwort (DatenVersionID fehlt) + Prüfvermerk
         jetzt += timedelta(seconds=10)
         status = (

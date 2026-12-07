@@ -16,6 +16,5 @@
   {% for b in befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}{% if b.zeile %}, <a href="#z{{ b.zeile }}">Zeile {{ b.zeile }}</a>{% endif %}: {{ b.text }}</li>{% endfor %}
 </ul>
 {% else %}<p class="meldung gut">Keine Befunde zu diesem Telegramm.</p>{% endif %}
-<pre class="xml"><code>{% for zeile in zeilen %}<span id="z{{ loop.index }}" class="{{ 'markiert' if loop.index in fehlerzeilen }}"><span class="nr">{{ loop.index }}</span>{{ zeile }}</span>
-{% endfor %}</code></pre>
+<pre class="xml"><code>{% for zeile in zeilen %}<span id="z{{ loop.index }}" class="{{ 'markiert' if loop.index in fehlerzeilen }}"><span class="nr">{{ loop.index }}</span>{{ zeile }}</span>{% endfor %}</code></pre>
 {% endblock %}

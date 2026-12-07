@@ -51,6 +51,14 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         assert seite.locator(".liste").count() == 3
         seite.screenshot(path=SCREENSHOT_ORDNER / "pruefergebnis.png", full_page=True)
 
+        # Perlenschnur einer Fahrt öffnen (Fahrt mit Folgemeldung und Ist-Zeiten)
+        seite.locator("#fahrten + table a").first.click()
+        seite.wait_for_url("**/fahrt/**")
+        assert seite.locator(".perlenschnur .halt").count() == 6
+        seite.locator(".perlenschnur details summary").first.click()
+        seite.screenshot(path=SCREENSHOT_ORDNER / "perlenschnur.png", full_page=True)
+        seite.go_back()
+
         # Telegramm mit Befund öffnen
         seite.locator(".befunde a").first.click()
         seite.wait_for_url("**/telegramm/**")

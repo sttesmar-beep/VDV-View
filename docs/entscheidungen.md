@@ -4,6 +4,9 @@ Warum etwas so gebaut ist. Neueste oben. Je Eintrag: Datum · Entscheidung · Be
 
 | Datum | Entscheidung | Begründung | Verworfen |
 |---|---|---|---|
+| 2026-12-07 | Perlenschnur: Halte nach Sollzeit ordnen; Halte ohne Sollzeit bleiben hinter ihrem Vorgänger; gleiche HaltID mit > 30 min Abstand = eigener Halt (Ringlinie) | Teilmeldungen echter Mitschnitte nennen einzelne Halte mit Lücken – Einsortieren nur nach Meldungsreihenfolge ergab in 15 von 366 Fahrten eine falsche Reihenfolge | nur Meldungsreihenfolge; nur Komplettfahrten |
+| 2026-12-07 | Befunde über die Zeilennummer Fahrt und Halt zuordnen | Funktioniert für Schemafehler (A2) und Fachregeln gleich; keine zweite Zuordnungslogik | Zuordnung je Regel |
+| 2026-12-07 | Perlenschnur senkrecht als HTML/CSS statt SVG | Lange Fahrten (30+ Halte) mit Namen und aufklappbaren Meldungen bleiben lesbar und per Test prüfbar | waagerechte SVG-Schnur |
 | 2026-12-07 | Drei Eingabeformate (Event-Liste, CSV-Export, reines XML), Upload oder Textfeld | So liegen die Mitschnitte vor; Einfügen einzelner Telegramme für schnelle Prüfungen | nur Event-Liste |
 | 2026-12-07 | Versionserkennung: bei Gleichstand die älteste (strengste) Version | Strengere Prüfung übersieht weniger; Version im Ergebnis umstellbar | neueste passende Version |
 | 2026-12-07 | Prüfergebnisse nur im Arbeitsspeicher (letzte 5) | Echte Betriebsdaten sollen nicht auf der Platte landen | Ablage in Dateien/SQLite |
