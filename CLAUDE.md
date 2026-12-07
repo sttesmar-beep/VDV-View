@@ -77,13 +77,22 @@ Ist das Projekt neu (Abschnitt „Dieses Projekt“ noch leer), zuerst `PROJEKTS
 - Technik: Python 3.12, uv (Lock-Datei), lxml, FastAPI + HTML-Vorlagen + SVG, openpyxl;
   ruff (Format + Linter), mypy (Typprüfung), pytest, Playwright (Screenshots).
 - Sprache der Namen im Code: **Deutsch**, nah an den VDV-Begriffen (z. B. `IstFahrt`, `IstHalt`).
-- Prüfbefehle (lokal = CI): werden in Schritt 2 festgelegt.
-- Wie wird ausgeliefert / Server: kein Server; Start lokal per Befehl (wird in Schritt 2 festgelegt).
+- Prüfbefehle (lokal = CI): `tools/pruefen.sh` (uv sync --locked, ruff format --check, ruff check, mypy,
+  pytest inkl. Browser-Test). Browser in dieser Cloud-Umgebung: `VDV_VIEW_CHROMIUM` auf
+  `/opt/pw-browsers/chromium-*/chrome-linux*/chrome` setzen.
+- Wie wird ausgeliefert / Server: kein Server; Start lokal mit `uv run vdv-view`, VDV-Quellen mit
+  `uv run vdv-view-quellen`. Details: `docs/betrieb.md`.
+- VDV-Versionen: alle Schema-Stände 2.3 bis 3.1.0; bisherige echte Mitschnitte sind **V2015a**
+  (VDV 453 v2.4 / 454 v2.0). Prüfregeln mit Status in `docs/pruefregeln.md`.
+- Eingabeformat: Event-Liste des Überwachungswerkzeugs (Kopfzeilen ` SCHLUESSEL=Wert`, danach XML,
+  neueste zuerst, ISO-8859-1); später zusätzlich reine XML-Dateien.
 - Push-Befehl / Branch: `git push -u origin main` (nur nach Freigabe).
 - Besonderheiten:
   - **Echte Betriebsdaten**: nie ins Repository, nie in Tests. Sie liegen in einem Ordner außerhalb des Repositorys,
     per Umgebungsvariable einstellbar. Tests nutzen nur künstlich erzeugte Daten.
-  - **VDV-Schriften und XSDs** nicht ins Repository (Urheberrecht); Pfad per Umgebungsvariable.
+  - **VDV-Schriften und XSDs** nicht ins Repository; sie werden mit `vdv-view-quellen` vom VDV geladen.
+    Texte aus den Schriften nicht wörtlich übernehmen, nur Kapitelverweise.
+  - Haltestellennamen: vorerst nur HaltIDs; Namen später aus Haltestellenliste (CSV/VDV 452) oder REF-AUS.
   - Repository bleibt **privat**.
   - Gestrichen, da kein Server: PROJEKTSTART Schritt 4 (Update-Skript, Server-Sicherung, Benachrichtigung), HTTPS,
     Anmeldung. Das Werkzeug liest Mitschnitte nur; eigene Daten zum Sichern entstehen vorerst nicht.

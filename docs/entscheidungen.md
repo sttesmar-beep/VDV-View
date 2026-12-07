@@ -4,6 +4,10 @@ Warum etwas so gebaut ist. Neueste oben. Je Eintrag: Datum · Entscheidung · Be
 
 | Datum | Entscheidung | Begründung | Verworfen |
 |---|---|---|---|
+| 2026-12-07 | Kommunikationsebene als eigene Prüfstufe (d) | Abo-Ablauf (DatenBereit → DatenAbrufen, Status) ist im Mitschnitt enthalten und fehleranfällig | nur Fahrtinhalte prüfen |
+| 2026-12-07 | Eingabe: Event-Liste des Überwachungswerkzeugs, später reine XML-Dateien | So liegen die Mitschnitte vor; Kopfzeilen liefern Zeit, Richtung und Antwortzeit | nur reine XML-Dateien |
+| 2026-12-07 | Alle VDV-Versionen 2.3–3.1.0; Version je Mitschnitt erkennen, zuerst V2015a umsetzen | Echte Daten sind V2015a; falsches Schema erzeugt tausende Scheinfehler (Probe: 3.1.0 gegen V2015a-Daten) | nur v3.1.0 |
+| 2026-12-07 | VDV-Schriften/XSD per Befehl `vdv-view-quellen` vom VDV laden, nicht ins Repository | Repository bleibt frei von fremden Dokumenten; jederzeit neu ladbar | Dateien einchecken |
 | 2026-12-07 | Datenhaltung: keine Datenbank; Mitschnitte werden je Lauf frisch eingelesen | Werkzeug liest nur, keine eigenen Daten; weniger Betrieb | SQLite – erst, wenn Mitschnitte zu groß werden |
 | 2026-12-07 | Namen im Code: Deutsch | VDV-Begriffe sind deutsch; eine Sprache durchgängig | Englisch (hätte VDV-Begriffe übersetzt oder gemischt) |
 | 2026-12-07 | Anmeldung: keine | Einzelner lokaler Nutzer, Oberfläche nur auf `127.0.0.1` | Eigene Konten – unnötig ohne Netzzugriff |

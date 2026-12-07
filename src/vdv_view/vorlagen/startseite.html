@@ -1,0 +1,10 @@
+{% extends "basis.html" %}
+{% block inhalt %}
+<h1>VDV-Meldungen prüfen</h1>
+<p class="hinweis">Das Grundgerüst steht. Einlesen, Prüfen und die Perlenschnur folgen als nächste Funktionen.</p>
+<table class="einstellungen">
+  <caption>Einstellungen</caption>
+  <tr><th scope="row">Ordner für Mitschnitte</th><td><code>{{ daten_ordner }}</code></td></tr>
+  <tr><th scope="row">Ordner für VDV-Schriften und XSD</th><td><code>{{ quellen_ordner }}</code></td></tr>
+</table>
+{% endblock %}

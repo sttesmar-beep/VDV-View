@@ -1,0 +1,27 @@
+:root {
+  --text: #1d2433;
+  --gedaempft: #5b6475;
+  --flaeche: #ffffff;
+  --hintergrund: #f4f6f9;
+  --linie: #d8dde6;
+  --akzent: #1f5fbf;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--hintergrund);
+}
+body { margin: 0; }
+.kopf {
+  display: flex; align-items: baseline; gap: 1rem;
+  padding: 0.75rem 1.5rem; background: var(--flaeche); border-bottom: 1px solid var(--linie);
+}
+.marke { font-weight: 700; font-size: 1.15rem; color: var(--akzent); text-decoration: none; }
+.version { color: var(--gedaempft); font-size: 0.85rem; }
+main { max-width: 72rem; margin: 0 auto; padding: 1.5rem; }
+h1 { font-size: 1.5rem; margin: 0 0 0.5rem; }
+.hinweis { color: var(--gedaempft); }
+.einstellungen { border-collapse: collapse; background: var(--flaeche); margin-top: 1rem; }
+.einstellungen caption { text-align: left; font-weight: 600; padding-bottom: 0.4rem; }
+.einstellungen th, .einstellungen td {
+  text-align: left; padding: 0.4rem 0.8rem; border: 1px solid var(--linie);
+}
+.einstellungen th { font-weight: 500; color: var(--gedaempft); }

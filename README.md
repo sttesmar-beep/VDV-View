@@ -1,32 +1,71 @@
-# Projektname
+# VDV-View
 
-<!-- Wird beim Projektstart ausgefüllt (PROJEKTSTART.md, Schritt 2). -->
+**Zweck:** Lokales Werkzeug, das VDV-453/454-Echtzeitmeldungen (AUS, REF-AUS, DFI, ANS, VIS, AND)
+aus Mitschnitten auf Richtigkeit prüft und jede Fahrt als **Perlenschnur** zeigt: Haltestellen in
+Reihenfolge, je Halt die zugehörigen Meldungen und Prüfergebnisse. Dazu ein Excel-Export.
+Unterstützt werden alle VDV-Schema-Stände von 2.3 bis 3.1.0.
 
-**Zweck:** …
+> Stand: Grundgerüst. Einlesen, Prüfen, Perlenschnur und Export folgen als nächste Funktionen.
+
+## Einmalig einrichten
+Voraussetzung: [uv](https://docs.astral.sh/uv/) (installiert auch das passende Python).
+
+```bash
+git clone https://github.com/sttesmar-beep/VDV-View.git
+cd VDV-View
+uv sync
+uv run vdv-view-quellen
+```
+
+`vdv-view-quellen` lädt alle VDV-Schriften (PDF) und XSD-Schemas direkt vom VDV nach
+`~/vdv-view/quellen` (ca. 30 MB). Nur die Schemas: `uv run vdv-view-quellen --nur-xsd`.
 
 ## Lokal starten
 ```bash
-# …
+uv run vdv-view
 ```
+Öffnet den Browser mit `http://127.0.0.1:8453/`. Die Oberfläche ist nur auf dem eigenen Rechner
+erreichbar. Beenden mit `Strg+C`.
+
+Einstellungen (optional, als Umgebungsvariablen, siehe `.env.beispiel`):
+
+| Variable | Bedeutung | Standard |
+|---|---|---|
+| `VDV_VIEW_DATEN` | Ordner mit Mitschnitten (echte Daten) | `~/vdv-view/mitschnitte` |
+| `VDV_VIEW_QUELLEN` | Ordner für VDV-Schriften und XSD | `~/vdv-view/quellen` |
+| `VDV_VIEW_PORT` | Port der Oberfläche | `8453` |
+| `VDV_VIEW_PROTOKOLL_STUFE` | `DEBUG`, `INFO`, `WARNING` | `INFO` |
+
+**Echte Mitschnitte und die VDV-Schriften gehören nie ins Repository** (ein Test prüft das).
 
 ## Prüfen (wie in der CI)
 ```bash
-# Format, Linter, Typprüfung, Tests
+tools/pruefen.sh
+```
+Führt aus: `ruff format --check`, `ruff check`, `mypy` (streng), `pytest` – inklusive
+Oberflächentest im echten Browser. Beim ersten Mal den Browser installieren:
+`uv run playwright install chromium`. Screenshots landen in `build/screenshots/`.
+
+Snapshots nur bewusst aktualisieren und den Unterschied danach in git lesen:
+```bash
+VDV_VIEW_SNAPSHOTS_AKTUALISIEREN=1 uv run pytest
 ```
 
 ## Aufbau
 | Bereich | Ordner/Dateien |
 |---|---|
-| Code | … |
-| Tests | `tests/` |
-| Werkzeuge/Betrieb | `tools/` |
-| Doku | `docs/` |
+| Code | `src/vdv_view/` (`app.py` Oberfläche, `quellen.py` VDV-Quellen, `konfiguration.py`) |
+| Vorlagen/Stil | `src/vdv_view/vorlagen/`, `src/vdv_view/statisch/` |
+| Tests | `tests/` (`testdaten.py` erzeugt künstliche Mitschnitte, `snapshot.py`) |
+| Werkzeuge | `tools/pruefen.sh` |
+| Doku | `docs/` (`pruefregeln.md`, `entscheidungen.md`, `betrieb.md`) |
 
 ## Betrieb
-Update, Sicherung und Ernstfall: siehe [`docs/betrieb.md`](docs/betrieb.md).
+Kein Server – siehe [`docs/betrieb.md`](docs/betrieb.md) für Aktualisieren und Sichern.
 
 ## Code-Stil
-Siehe `CLAUDE.md` › Code-Stil und die Konfiguration des Formatierers/Linters im Repository.
+Siehe `CLAUDE.md` › Code-Stil; Konfiguration von ruff und mypy in `pyproject.toml`.
+Namen im Code auf Deutsch, nah an den VDV-Begriffen.
 
 ## Entscheidungen
 Siehe [`docs/entscheidungen.md`](docs/entscheidungen.md).

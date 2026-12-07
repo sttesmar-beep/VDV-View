@@ -1,0 +1,64 @@
+# Prüfregeln
+
+Katalog aller Prüfungen von VDV-View. Die Texte sind eigene Zusammenfassungen; maßgeblich sind die
+VDV-Schriften (laden mit `uv run vdv-view-quellen`). Kapitelangaben beziehen sich auf
+**VDV 454 v3.1.0** bzw. **VDV 453 v3.1.0**, sofern nicht anders vermerkt.
+
+**Schwere:** Fehler = verstößt gegen Schema oder Muss-Regel · Warnung = verstößt gegen Soll-Regel
+oder ist sehr wahrscheinlich falsch · Hinweis = auffällig, fachlich zu prüfen.
+
+**Status:** geplant · umgesetzt (mit Test) · zurückgestellt (mit Grund).
+
+## Versionen
+Die Schema-Version wird je Mitschnitt bestimmt: zuerst aus dem Prüfvermerk des
+Überwachungswerkzeugs (`VDVVersion: V2015a`), sonst durch Probieren der Schemas, sonst von Hand.
+
+| Schema | Schriften | Mit lxml prüfbar |
+|---|---|---|
+| 2.3.2b, 2.3f | 453 v2.3.x / 454 v1.2.x | ja |
+| 2.3b, 2.3d | 453 v2.3 / 454 v1.2 | nein – SIRI-Teile unvollständig, wird geklärt |
+| **2015a** | 453 v2.4 / 454 v2.0 | ja (Stand der bisherigen Mitschnitte) |
+| 2017b–e | 453 v2.5–2.6.1 / 454 v2.1–2.2.1 | ja |
+| 3.0.03a, 3.0.04 | 453/454 v3.0 | nein – SIRI-Teile unvollständig, wird geklärt |
+| 3.1.0 | 453/454 v3.1.0 | ja |
+
+Fachregeln (Stufen b–d) tragen in der Spalte „Ab“ die erste Version, für die sie gelten.
+Die Zuordnung zu älteren Versionen wird beim Umsetzen jeder Regel in der jeweiligen Schrift geprüft.
+
+## Stufe a – Schema
+| Nr | Regel | Schwere | Ab | Status |
+|---|---|---|---|---|
+| A1 | Jedes XML-Dokument ist wohlgeformt und im angegebenen Zeichensatz lesbar | Fehler | alle | geplant |
+| A2 | Jedes Dokument ist gültig gegen das XSD der erkannten Version | Fehler | alle | geplant |
+| A3 | Prüfvermerke des Überwachungswerkzeugs werden übernommen und mit A2 abgeglichen | Hinweis | alle | geplant |
+
+## Stufe b – Regeln der Schrift (Pflichtfelder, erlaubte Werte)
+| Nr | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|
+| B1 | `FahrtRef` enthält `FahrtID` oder `FahrtStartEnde` | 5.2.2.2 | Fehler | 2.x | geplant |
+| B2 | `FahrtRef` enthält beide (dringend empfohlen) | 5.2.2.2 | Hinweis | 2.x | geplant |
+| B3 | Prognosestatus `Unbekannt` ohne Prognosezeit | 5.2.2.3.2/4 | Fehler | 2.x | geplant |
+| B4 | Zeitangaben nach ISO 8601; ohne Zeitzone gilt UTC – wird gemeldet | 454 3.6, 453 6.1.2 | Hinweis | alle | geplant |
+| B5 | `Bestaetigung`/`Status` mit `Ergebnis="notok"` wird mit Fehlernummer gemeldet | 453 5.1, 6.1.10 | Warnung | alle | geplant |
+
+## Stufe c – Plausibilität je Fahrt (über alle Meldungen der Fahrt)
+| Nr | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|
+| C1 | Bei `Komplettfahrt=true` steigen die Sollzeiten in Halt-Reihenfolge an | 5.2.2.1 | Fehler | 2.x | geplant |
+| C2 | Prognosen ohne negativen Zeitsprung entlang der Fahrt | 6.1.13 | Fehler | 2.x | geplant |
+| C3 | Am selben Halt liegt die Abfahrt nicht vor der Ankunft (Soll und Prognose) | 6.1.13 | Fehler | 2.x | geplant |
+| C4 | `FahrtStartEnde` ändert sich nach der ersten Meldung nicht | 5.2.2.2.1 | Fehler | 2.x | geplant |
+| C5 | `FaelltAus` wird nur mit einer Komplettfahrt von true auf false zurückgesetzt | 5.2.2.1 | Warnung | 2.x | geplant |
+| C6 | `Zusatzfahrt` ändert sich nach der Erstmeldung nicht | 5.2.2.1 | Warnung | 2.x | geplant |
+| C7 | Eine Zeit mit Status `Real` ändert sich später nicht (außer in Komplettfahrten: Hinweis) | 6.1.9.1 | Warnung | 2.x | geplant |
+| C8 | Eine gemeldete Fahrt wird bis zum Ende gemeldet (Abbruch mitten in der Fahrt) | 6.1.6 | Hinweis | 2.x | geplant |
+| C9 | Je Soll-Fahrt höchstens eine referenzierende Ist-Fahrt | 5.2.2.2.1 | Fehler | 2.x | geplant |
+| C10 | Abgleich mit REF-AUS: zu jeder IstFahrt gibt es eine SollFahrt, außer `Zusatzfahrt` | 6.1.10/11 | Warnung | 2.x | geplant (braucht REF-AUS im Mitschnitt) |
+
+## Stufe d – Kommunikation (Abonnement-Ablauf)
+| Nr | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|
+| D1 | Auf jede Anfrage folgt eine Antwort; Antwortzeiten werden ausgewertet | 453 5.1 | Warnung | alle | geplant |
+| D2 | Nach `DatenBereitAnfrage` folgt ein `DatenAbrufen` | 453 5.1.3/5.1.4 | Warnung | alle | geplant |
+| D3 | `WeitereDaten=true` führt zu einem weiteren Abruf | 453 5.1.4.2 | Warnung | alle | geplant |
+| D4 | Status-Abfragen ohne große Lücken; `StartDienstZst`-Wechsel = Neustart des Partners | 453 5.1.6–5.1.8 | Hinweis | alle | geplant |

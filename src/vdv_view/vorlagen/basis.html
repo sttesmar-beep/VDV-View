@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titel %}VDV-View{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('statisch', path='symbol.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('statisch', path='stil.css') }}">
+</head>
+<body>
+  <header class="kopf">
+    <a class="marke" href="/">VDV-View</a>
+    <span class="version">Version {{ version }}</span>
+  </header>
+  <main>
+    {% block inhalt %}{% endblock %}
+  </main>
+</body>
+</html>
