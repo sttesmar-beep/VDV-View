@@ -61,6 +61,14 @@ Zurückblättern erhalten.
 Ist-Zeit enthält, und die Fahrten ganz ohne Echtzeit; die Kachel oben zeigt den Wert über alle
 Fahrten. Gezählt wird unabhängig von Befunden (ein Halt mit Befund behält seine Echtzeit).
 
+**Bei RMV nachsehen** (auf der Seite einer Fahrt) fragt die RMV-Fahrgastinformation ab und zeigt je
+Halt, was Fahrgäste dort sehen: Echtzeit (Prognose oder vom RMV korrigiert), Abweichung zur letzten
+ITCS-Prognose, Steig, Ausfall. Voraussetzungen: Mitschnitt mit DHIDs als HaltID (z. B.
+`de:06434:2349:1:1`), Fahrt vom heutigen Tag (ältere Fahrten zeigen nur das Soll) und ein
+RMV-Schlüssel. Der Schlüssel steht in `%LOCALAPPDATA%\VDV-View\rmv-zugang.txt` (nur der Schlüssel,
+eine Zeile) oder in der Umgebungsvariable `VDV_VIEW_RMV_ZUGANG` – nie im Repository. Abgefragt wird
+nur auf Knopfdruck (drei Abfragen je Fahrt).
+
 **Als Excel herunterladen** (oben im Prüfergebnis) liefert eine Arbeitsmappe mit den Blättern
 Übersicht, Befunde (mit Linie und Fahrt), Linien (Echtzeit-Quote), Fahrten (wie die Fahrtenliste) und Halte (je Fahrt die
 Perlenschnur: Soll, letzte Prognose, Status, Abweichung, Perlenfarbe, Befunde am Halt). Zeiten in

@@ -142,3 +142,12 @@ a.knopf:hover { filter: brightness(1.1); }
 td.quote { white-space: nowrap; }
 .balken { display: inline-block; width: 6rem; height: 0.6rem; background: var(--linie); border-radius: 3px; vertical-align: middle; overflow: hidden; }
 .balken > span { display: block; height: 100%; background: var(--real); }
+
+/* RMV-Abgleich */
+section.rmv { margin: 1rem 0; }
+section.rmv .knopf { margin-right: 0.75rem; }
+.rmvinfo { margin: 0.2rem 0; font-size: 0.92rem; }
+.rmvmarke { display: inline-block; background: #a71680; color: #fff; border-radius: 4px; padding: 0 0.35rem; font-size: 0.8rem; font-weight: 600; margin-right: 0.3rem; }
+.abweichung-rmv { margin-left: 0.3rem; font-weight: 600; }
+.abweichung-rmv.gleich { color: var(--gut); }
+.abweichung-rmv.anders { color: var(--fehler); }

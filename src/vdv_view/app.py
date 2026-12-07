@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from vdv_view.excel import dateiname, erzeuge_excel
 from vdv_view.konfiguration import Konfiguration, lade_konfiguration
 from vdv_view.meldungen import vermerk_lesbar
 from vdv_view.perlenschnur import baue_perlenschnur
+from vdv_view.rmv import Abgleich, Abruf, RmvFehler, gleiche_ab, https_abruf, lies_zugang
 from vdv_view.schemas import VERSIONEN, SchemaVerzeichnis
 
 PAKET_ORDNER = Path(__file__).parent
@@ -36,8 +38,16 @@ vorlagen.env.filters["ortszeit"] = _ortszeit
 vorlagen.env.globals["vermerk_lesbar"] = vermerk_lesbar
 
 
-def erstelle_app(konfiguration: Konfiguration | None = None) -> FastAPI:
-    """Erzeugt die App. Die Konfiguration ist für Tests übergebbar."""
+def _rmv_abruf_aus_zugang() -> Abruf | None:
+    schluessel = lies_zugang()
+    return https_abruf(schluessel) if schluessel else None
+
+
+def erstelle_app(
+    konfiguration: Konfiguration | None = None,
+    rmv_abruf: Callable[[], Abruf | None] = _rmv_abruf_aus_zugang,
+) -> FastAPI:
+    """Erzeugt die App. Konfiguration und RMV-Abruf sind für Tests übergebbar."""
     konf = konfiguration or lade_konfiguration()
     app = FastAPI(title="VDV-View", version=__version__, docs_url=None, redoc_url=None)
     app.mount("/statisch", StaticFiles(directory=PAKET_ORDNER / "statisch"), name="statisch")
@@ -141,12 +151,22 @@ def erstelle_app(konfiguration: Konfiguration | None = None) -> FastAPI:
             },
         )
 
-    @app.get("/analyse/{kennung}/fahrt/{index}", response_class=HTMLResponse)
-    def fahrt_zeigen(kennung: str, index: int, request: Request) -> HTMLResponse:
+    def fahrt_seite(
+        kennung: str, index: int, request: Request, mit_rmv: bool = False
+    ) -> HTMLResponse:
         analyse = ablage.hole(kennung)
         fahrt = analyse.fahrt(index) if analyse else None
         if analyse is None or fahrt is None:
             raise HTTPException(404, "Fahrt nicht vorhanden")
+        perlenschnur = baue_perlenschnur(fahrt, analyse.telegramme)
+        abgleich = None
+        if mit_rmv:
+            try:
+                abruf = rmv_abruf()
+            except RmvFehler as fehler:
+                abgleich = Abgleich(fehler=str(fehler))
+            else:
+                abgleich = gleiche_ab(perlenschnur, abruf)
         return vorlagen.TemplateResponse(
             request,
             "fahrt.html",
@@ -154,9 +174,18 @@ def erstelle_app(konfiguration: Konfiguration | None = None) -> FastAPI:
                 "version": __version__,
                 "analyse": analyse,
                 "index": index,
-                "p": baue_perlenschnur(fahrt, analyse.telegramme),
+                "p": perlenschnur,
+                "rmv": abgleich,
             },
         )
+
+    @app.get("/analyse/{kennung}/fahrt/{index}", response_class=HTMLResponse)
+    def fahrt_zeigen(kennung: str, index: int, request: Request) -> HTMLResponse:
+        return fahrt_seite(kennung, index, request)
+
+    @app.get("/analyse/{kennung}/fahrt/{index}/rmv", response_class=HTMLResponse)
+    async def fahrt_mit_rmv(kennung: str, index: int, request: Request) -> HTMLResponse:
+        return await run_in_threadpool(fahrt_seite, kennung, index, request, True)
 
     @app.get("/analyse/{kennung}/excel")
     def excel_herunterladen(kennung: str) -> Response:

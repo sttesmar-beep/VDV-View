@@ -99,5 +99,8 @@ Ist das Projekt neu (Abschnitt „Dieses Projekt“ noch leer), zuerst `PROJEKTS
   - Haltestellennamen: aus `HaltestellenName` im IstHalt, sofern gesendet; sonst HaltID. Später ggf. aus
     Haltestellenliste (CSV/VDV 452) oder REF-AUS.
   - Repository bleibt **privat**.
+  - **RMV-Schlüssel** (HAFAS-API) nur in `%LOCALAPPDATA%\VDV-View\rmv-zugang.txt` oder `VDV_VIEW_RMV_ZUGANG`;
+    nie in Code, Tests, Protokollen oder Chat. Tests nutzen nur künstliche RMV-Antworten. Von der Cloud-Umgebung
+    aus ist rmv.de nicht erreichbar – echte Abfragen nur auf dem Notebook.
   - Gestrichen, da kein Server: PROJEKTSTART Schritt 4 (Update-Skript, Server-Sicherung, Benachrichtigung), HTTPS,
     Anmeldung. Das Werkzeug liest Mitschnitte nur; eigene Daten zum Sichern entstehen vorerst nicht.

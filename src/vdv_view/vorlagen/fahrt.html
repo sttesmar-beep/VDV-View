@@ -21,6 +21,23 @@
   {% if f.faellt_aus or f.zusatzfahrt %}<tr><th scope="row">Kennzeichen</th><td>{% if f.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}{% if f.zusatzfahrt %} <span class="marke-schwere hinweis">Zusatzfahrt</span>{% endif %}</td></tr>{% endif %}
 </table>
 
+<section class="rmv" aria-label="RMV-Fahrgastinformation">
+{% if rmv is none %}
+  <a class="knopf" href="/analyse/{{ analyse.kennung }}/fahrt/{{ index }}/rmv">Bei RMV nachsehen</a>
+  <span class="gedaempft">zeigt je Halt, was Fahrgäste in der RMV-Auskunft sehen (Echtzeit nur für Fahrten von heute)</span>
+{% elif rmv.fehler %}
+  <div class="hinweise rmv-fehler" role="alert">RMV-Abgleich nicht möglich: {{ rmv.fehler }}</div>
+  <a href="/analyse/{{ analyse.kennung }}/fahrt/{{ index }}/rmv">Erneut versuchen</a>
+{% else %}
+  {% set r = rmv.fahrt %}
+  <p><strong>RMV:</strong> Linie {{ r.linie }}{% if r.richtung %} → {{ r.richtung }}{% endif %}{% if r.betreiber %} <span class="gedaempft">({{ r.betreiber }})</span>{% endif %}
+  · {{ rmv.zugeordnet }} von {{ p.halte|length }} Halten zugeordnet, davon <strong>{{ rmv.mit_echtzeit }} mit RMV-Echtzeit</strong>
+  {% if r.stand %}<span class="gedaempft">· Stand {{ r.stand[11:19] }}</span>{% endif %}
+  · <a href="/analyse/{{ analyse.kennung }}/fahrt/{{ index }}/rmv">aktualisieren</a></p>
+  {% if rmv.nur_rmv %}<p class="gedaempft">Nur beim RMV, nicht im Mitschnitt: {{ rmv.nur_rmv|map(attribute='name')|join(', ') }}</p>{% endif %}
+{% endif %}
+</section>
+
 {% if p.fahrt_befunde %}
 <h2>Befunde zur Fahrt</h2>
 <ul class="befundliste">
@@ -52,6 +69,24 @@
     <div class="haltname">{{ h.name or h.halt_id }} {% if h.name %}<span class="gedaempft">{{ h.halt_id }}</span>{% endif %}
       {% for merkmal in m.merkmale %}<span class="marke-schwere hinweis">{{ merkmal }}</span> {% endfor %}
     </div>
+    {% if rmv and rmv.fahrt %}{% set rh = rmv.je_halt.get(loop.index0) %}
+    <div class="rmvinfo">
+      {% if rh is none %}<span class="gedaempft">RMV: Halt nicht im RMV-Fahrtverlauf</span>
+      {% else %}
+        {% set d = rmv.abweichung_minuten(loop.index0, h) %}
+        <span class="rmvmarke">RMV</span>
+        {% if rh.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}
+        {% if rh.hat_echtzeit %}
+          {% if rh.wirksam_an %}an {{ rh.wirksam_an|ortszeit('%H:%M') }} {% endif %}{% if rh.wirksam_ab %}ab {{ rh.wirksam_ab|ortszeit('%H:%M') }} {% endif %}
+          {% if not rh.echtzeit %}<span class="gedaempft">(pünktlich)</span> {% endif %}
+          <span class="gedaempft">{{ {'PROGNOSED': 'Prognose', 'CORRECTED': 'vom RMV korrigiert', 'REPORTED': 'gemeldet', 'CALCULATED': 'berechnet', 'MANUAL': 'manuell'}.get(rh.art, rh.art) }}</span>
+          {% if d is not none %}<span class="abweichung-rmv {{ 'gleich' if d == 0 else 'anders' }}" title="RMV-Echtzeit minus letzte ITCS-Prognose">{{ 'gleich wie ITCS' if d == 0 else ('%+d'|format(d) ~ ' min gegenüber ITCS') }}</span>{% endif %}
+        {% else %}<span class="marke-schwere warnung">keine Echtzeit beim RMV</span> <span class="gedaempft">Soll {% if rh.soll_ab %}ab {{ rh.soll_ab|ortszeit('%H:%M') }}{% elif rh.soll_an %}an {{ rh.soll_an|ortszeit('%H:%M') }}{% endif %}</span>
+        {% endif %}
+        {% if rh.echt_steig or rh.steig %}<span class="gedaempft">· Steig {{ rh.echt_steig or rh.steig }}</span>{% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
     {% if h.befunde %}
     <ul class="haltbefunde">
       {% for b in h.befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: <span{% if b.original %} class="mit-original" title="Original: {{ b.original }}"{% endif %}>{{ b.text }}</span> – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
