@@ -53,7 +53,7 @@
   <tr>
     <td><span class="marke-schwere {{ g.schwere|lower }}">{{ g.schwere }}</span></td>
     <td>{{ g.regel }}</td>
-    <td class="meldungstext">{{ g.text }}</td>
+    <td class="meldungstext">{% if g.befunde[0].original %}<span class="mit-original" title="Original: {{ g.befunde[0].original }}">{{ g.text }}</span>{% else %}{{ g.text }}{% endif %}</td>
     <td class="zahl">{{ g.anzahl }}</td>
     <td>{% for b in g.befunde[:8] %}<a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if g.anzahl > 8 %} …{% endif %}</td>
   </tr>

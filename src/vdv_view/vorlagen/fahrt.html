@@ -24,7 +24,7 @@
 {% if p.fahrt_befunde %}
 <h2>Befunde zur Fahrt</h2>
 <ul class="befundliste">
-  {% for b in p.fahrt_befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: {{ b.text }} – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
+  {% for b in p.fahrt_befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: <span{% if b.original %} class="mit-original" title="Original: {{ b.original }}"{% endif %}>{{ b.text }}</span> – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
 </ul>
 {% endif %}
 
@@ -54,7 +54,7 @@
     </div>
     {% if h.befunde %}
     <ul class="haltbefunde">
-      {% for b in h.befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: {{ b.text }} – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
+      {% for b in h.befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: <span{% if b.original %} class="mit-original" title="Original: {{ b.original }}"{% endif %}>{{ b.text }}</span> – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
     </ul>
     {% endif %}
     <details>

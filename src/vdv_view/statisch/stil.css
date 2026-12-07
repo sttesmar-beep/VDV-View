@@ -58,7 +58,8 @@ button:hover { filter: brightness(1.1); }
 .liste thead th { background: var(--hintergrund); font-weight: 600; font-size: 0.85rem; position: sticky; top: 0; }
 .liste .zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .liste tbody tr:hover { background: #f8fafc; }
-.meldungstext { font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem; word-break: break-word; }
+.meldungstext { font-size: 0.9rem; word-break: break-word; }
+.mit-original { text-decoration: underline dotted var(--gedaempft); text-underline-offset: 3px; cursor: help; }
 form.inline { display: inline-flex; gap: 0.4rem; align-items: center; margin-left: 1rem; font-size: 0.9rem; }
 form.inline label { font-weight: 400; color: var(--gedaempft); }
 form.inline button { padding: 0.25rem 0.7rem; }

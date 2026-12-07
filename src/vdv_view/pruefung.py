@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from lxml import etree
 
 from vdv_view.einlesen import Telegramm
+from vdv_view.meldungen import uebersetze
 from vdv_view.schemas import SchemaVerzeichnis
 
 FEHLER = "Fehler"
@@ -31,6 +32,7 @@ class Befund:
     text: str
     telegramm: int  # Nummer des Telegramms
     zeile: int = 0  # Zeile im Telegramm (bei Schemafehlern)
+    original: str = ""  # Originalmeldung des XML-Prüfers (englisch), falls übersetzt
 
 
 @dataclass(frozen=True)
@@ -68,7 +70,16 @@ def pruefe_schema(
         if telegramm.wurzel is None or schema.validate(telegramm.wurzel):
             continue
         for fehler in schema.error_log:  # type: ignore[attr-defined]  # lxml-stubs unvollständig
-            befunde.append(Befund("A2", FEHLER, fehler.message, telegramm.nummer, fehler.line))
+            befunde.append(
+                Befund(
+                    "A2",
+                    FEHLER,
+                    uebersetze(fehler.message),
+                    telegramm.nummer,
+                    fehler.line,
+                    fehler.message,
+                )
+            )
     return befunde
 
 

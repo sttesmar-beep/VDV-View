@@ -32,6 +32,9 @@ Die Zuordnung zu älteren Versionen wird beim Umsetzen jeder Regel in der jeweil
 | A2 | Jedes Dokument ist gültig gegen das XSD der erkannten Version | Fehler | alle | umgesetzt (mit Test) |
 | A3 | Prüfvermerke des Überwachungswerkzeugs werden übernommen und mit A2 abgeglichen | Hinweis | alle | umgesetzt (mit Test) |
 
+Meldungen von A2 werden ins Deutsche übersetzt (`meldungen.py`); die Originalmeldung des
+XML-Prüfers steht als Tooltip daneben.
+
 ## Stufe b – Regeln der Schrift (Pflichtfelder, erlaubte Werte)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |
 |---|---|---|---|---|---|
