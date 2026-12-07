@@ -51,7 +51,8 @@ oder Telegramme in das Textfeld einfügen, dann **Prüfen**. Erkannt werden:
 Ein Klick auf eine Fahrt in der Fahrtenliste öffnet ihre **Perlenschnur**: alle Halte in
 Fahrtreihenfolge mit Name (sofern gesendet), Soll- und Prognosezeiten, Abweichung, Merkmalen
 (Durchfahrt, Ein-/Aussteigeverbot) und den Befunden am Halt. Je Halt lassen sich alle Meldungen
-aufklappen; die Telegramme sind verlinkt.
+aufklappen; die Telegramme sind verlinkt. In der Fahrtenliste steht je Fahrt die Anzahl der
+Halte je Perlenfarbe; ein Klick auf eine Spaltenüberschrift sortiert die Liste.
 
 Die VDV-Version wird erkannt (Vorgabe > Prüfvermerk > Probe gegen alle Schemas; bei Gleichstand
 die älteste, strengste). Im Ergebnis lässt sie sich umstellen. Ergebnisse liegen nur im

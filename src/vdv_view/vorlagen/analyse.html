@@ -62,19 +62,25 @@
 </table>
 {% endif %}
 
-<h2 id="fahrten">Fahrten <span class="gedaempft">({{ analyse.fahrten|length }}) – Klick auf die Fahrt zeigt die Perlenschnur</span></h2>
+<h2 id="fahrten">Fahrten <span class="gedaempft">({{ analyse.fahrten|length }}) – Klick auf die Fahrt zeigt die Perlenschnur, Klick auf eine Spaltenüberschrift sortiert</span></h2>
 {% if not analyse.fahrten %}
 <p class="gedaempft">Keine IstFahrt-Meldungen enthalten.</p>
 {% else %}
-<table class="liste">
-  <thead><tr><th>Linie</th><th>Richtung</th><th>Fahrt</th><th>Betriebstag</th><th class="zahl">Meldungen</th><th class="zahl">Halte</th><th>Erste Meldung</th><th>Letzte Meldung</th><th class="zahl">Fehler</th><th class="zahl">Warn.</th><th class="zahl">Hinw.</th><th>Kennzeichen</th></tr></thead>
+{% set perlen = {'real': 'Ist-Zeit (Real)', 'prognose': 'Prognose', 'soll': 'nur Soll', 'hinweis': 'Hinweis', 'warnung': 'Warnung', 'fehler': 'Fehler'} %}
+<table class="liste sortierbar" id="fahrtentabelle">
+  <thead>
+  <tr class="gruppen"><th colspan="6"></th><th colspan="6" class="gruppe">Halte je Perlenfarbe</th><th colspan="2"></th><th colspan="3" class="gruppe">Befunde</th><th></th></tr>
+  <tr><th>Linie</th><th>Richtung</th><th>Fahrt</th><th>Betriebstag</th><th class="zahl">Meldungen</th><th class="zahl">Halte</th>
+  {% for z, name in perlen.items() %}<th class="zahl perlenspalte" title="Halte: {{ name }}" aria-label="Halte: {{ name }}"><span class="perle {{ z }}"></span></th>{% endfor %}
+  <th>Erste Meldung</th><th>Letzte Meldung</th><th class="zahl">Fehler</th><th class="zahl">Warn.</th><th class="zahl">Hinw.</th><th>Kennzeichen</th></tr></thead>
   <tbody>
   {% for f in analyse.fahrten %}
   <tr>
     {% set fz = f.zaehler_schwere %}
     <td>{{ f.linie }}</td><td>{{ f.richtung }}</td><td><a href="/analyse/{{ analyse.kennung }}/fahrt/{{ loop.index }}">{{ f.fahrt }}</a></td><td>{{ f.betriebstag }}</td>
-    <td class="zahl">{{ f.meldungen|length }}</td><td class="zahl">{{ f.halte|length }}</td>
-    <td>{{ f.erste|ortszeit('%H:%M:%S') }}</td><td>{{ f.letzte|ortszeit('%H:%M:%S') }}</td>
+    <td class="zahl">{{ f.meldungen|length }}</td><td class="zahl">{{ f.zustaende.values()|sum }}</td>
+    {% for z, name in perlen.items() %}<td class="zahl perlenspalte" data-wert="{{ f.zustaende[z] }}">{% if f.zustaende[z] %}<span class="zahlperle {{ z }}" title="{{ f.zustaende[z] }} Halte: {{ name }}">{{ f.zustaende[z] }}</span>{% endif %}</td>{% endfor %}
+    <td data-wert="{{ f.erste.isoformat() if f.erste else '' }}">{{ f.erste|ortszeit('%H:%M:%S') }}</td><td data-wert="{{ f.letzte.isoformat() if f.letzte else '' }}">{{ f.letzte|ortszeit('%H:%M:%S') }}</td>
     <td class="zahl{{ ' fehlerzahl' if fz['Fehler'] }}">{{ fz['Fehler'] or '' }}</td><td class="zahl">{{ fz['Warnung'] or '' }}</td><td class="zahl">{{ fz['Hinweis'] or '' }}</td>
     <td>{% if f.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}{% if f.zusatzfahrt %} <span class="marke-schwere hinweis">Zusatzfahrt</span>{% endif %}</td>
   </tr>

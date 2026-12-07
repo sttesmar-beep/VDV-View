@@ -38,6 +38,8 @@ class Fahrt:
         default_factory=list, repr=False, compare=False
     )
     befunde: list[Befund] = field(default_factory=list, repr=False, compare=False)
+    # Anzahl Halte je Perlenfarbe (siehe perlenschnur.ZUSTAENDE), gesetzt von zaehle_zustaende
+    zustaende: dict[str, int] = field(default_factory=dict, repr=False, compare=False)
 
     @property
     def zaehler_schwere(self) -> dict[str, int]:

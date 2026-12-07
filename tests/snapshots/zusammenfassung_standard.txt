@@ -16,11 +16,11 @@ Gruppe: Warnung B5 2× Bestaetigung mit Ergebnis=notok, Fehlernummer 3: Puffer &
 Gruppe: Hinweis B2 2× FahrtRef ohne FahrtStartEnde – beide Angaben werden dringend empfohlen
 Gruppe: Hinweis B4 2× Zeit ohne Zeitzone in DatenAbrufenAnfrage@Zst – gilt als UTC
 Gruppe: Hinweis A3 1× Prüfvermerk (von A2 nicht bestätigt): VDVVersion: V2015a Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht vollständig. '{DatenVersionID}' wird erwartet.
-Fahrt: L1 | HIN | 0#L1 | 2026-01-15 | 4 Meldungen | 6 Halte | Befunde 0/0/0
-Fahrt: L1 | RÜCK | 3#L1 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 2/0/0
-Fahrt: L2 | RÜCK | 1#L2 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 0/0/0
-Fahrt: L2 | HIN | 4#L2 | 2026-01-15 | 4 Meldungen | 4 Halte | Befunde 0/0/0
-Fahrt: L3 | HIN | 2#L3 | 2026-01-15 | 4 Meldungen | 6 Halte | Befunde 0/0/0
-Fahrt: L3 | RÜCK | 5#L3 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 0/0/2
+Fahrt: L1 | HIN | 0#L1 | 2026-01-15 | 4 Meldungen | 6 Halte | Befunde 0/0/0 | Perlen real=3 prognose=3
+Fahrt: L1 | RÜCK | 3#L1 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 2/0/0 | Perlen prognose=5 fehler=1
+Fahrt: L2 | RÜCK | 1#L2 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 0/0/0 | Perlen prognose=6
+Fahrt: L2 | HIN | 4#L2 | 2026-01-15 | 4 Meldungen | 4 Halte | Befunde 0/0/0 | Perlen real=2 prognose=2
+Fahrt: L3 | HIN | 2#L3 | 2026-01-15 | 4 Meldungen | 6 Halte | Befunde 0/0/0 | Perlen real=2 prognose=4
+Fahrt: L3 | RÜCK | 5#L3 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 0/0/2 | Perlen prognose=6
 Hinweis: export.csv: 9 Zeile(n) ohne XML übersprungen.
 Hinweis: Keine XSD-Schemas geladen – Schemaprüfung übersprungen. Einmalig ausführen: uv run python -m vdv_view.quellen

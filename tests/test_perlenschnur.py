@@ -7,7 +7,7 @@ from pathlib import Path
 from tests.snapshot import pruefe_snapshot
 from tests.testdaten import erzeuge_event_liste
 from vdv_view.analyse import Analyse, analysiere
-from vdv_view.perlenschnur import baue_perlenschnur, beschreibe
+from vdv_view.perlenschnur import ZUSTAENDE, baue_perlenschnur, beschreibe
 from vdv_view.schemas import SchemaVerzeichnis
 
 
@@ -148,3 +148,17 @@ def test_halte_ohne_sollzeit_bleiben_hinter_vorgaenger(tmp_path: Path) -> None:
     analyse = analyse_aus(tmp_path, ohne, meldung(("C", "10:01"), zst="10:01:00"))
     schnur = baue_perlenschnur(analyse.fahrten[0], analyse.telegramme)
     assert [h.halt_id for h in schnur.halte] == ["A", "X", "C", "B"]  # X direkt hinter A
+
+
+def test_zaehler_der_fahrtenliste_passen_zur_perlenschnur(tmp_path: Path) -> None:
+    analyse = analysiere([("liste.txt", erzeuge_event_liste())], SchemaVerzeichnis(tmp_path))
+    gesamt = dict.fromkeys(ZUSTAENDE, 0)
+    for fahrt in analyse.fahrten:
+        halte = baue_perlenschnur(fahrt, analyse.telegramme).halte
+        assert list(fahrt.zustaende) == list(ZUSTAENDE)
+        assert sum(fahrt.zustaende.values()) == len(halte)
+        for zustand in ZUSTAENDE:
+            assert fahrt.zustaende[zustand] == sum(h.zustand == zustand for h in halte)
+            gesamt[zustand] += fahrt.zustaende[zustand]
+    # Folgemeldungen der Fahrten 0, 2, 4: erste Hälfte erreicht; Fahrt 3: ein B3-Fehler
+    assert gesamt == {"real": 7, "prognose": 25, "soll": 0, "hinweis": 0, "warnung": 0, "fehler": 1}

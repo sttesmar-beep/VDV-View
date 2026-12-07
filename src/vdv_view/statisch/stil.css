@@ -105,3 +105,21 @@ ol.perlenschnur { list-style: none; padding: 0; margin: 0; background: var(--fla
 .perlenschnur .abweichung.frueh { color: var(--warnung); }
 .liste.meldungen { margin-top: 0.3rem; font-size: 0.8rem; }
 .liste.meldungen th, .liste.meldungen td { padding: 0.2rem 0.5rem; }
+.liste .sortierkopf { cursor: pointer; user-select: none; }
+.liste .sortierkopf:hover { color: var(--akzent); }
+.liste [aria-sort="ascending"]::after { content: " ▲"; font-size: 0.7em; }
+.liste [aria-sort="descending"]::after { content: " ▼"; font-size: 0.7em; }
+.liste tr.gruppen th { background: var(--flaeche); font-size: 0.75rem; font-weight: 500; color: var(--gedaempft); padding-bottom: 0; border-bottom: 0; position: static; }
+.liste tr.gruppen th.gruppe { text-align: center; border-bottom: 1px solid var(--linie); }
+.liste .perlenspalte { width: 2rem; padding-left: 0.3rem; padding-right: 0.3rem; text-align: center; }
+.liste th.perlenspalte .perle { width: 0.7rem; height: 0.7rem; }
+#fahrtentabelle td { white-space: nowrap; }
+.zahlperle { display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem; height: 1.6rem; padding: 0 0.3rem; box-sizing: border-box; border-radius: 999px; font-size: 0.78rem; font-weight: 650; font-variant-numeric: tabular-nums; color: #fff; }
+.zahlperle.real { background: var(--real); }
+.zahlperle.prognose { background: var(--flaeche); color: var(--prognose); box-shadow: inset 0 0 0 2.5px var(--prognose); }
+.zahlperle.soll { background: var(--soll); color: var(--text); }
+.zahlperle.hinweis { background: var(--hinweis); }
+.zahlperle.warnung { background: #d49b00; color: #1d2433; }
+.zahlperle.fehler { background: var(--fehler); }
+.liste td.perlenspalte { padding-top: 0.3rem; padding-bottom: 0.3rem; vertical-align: middle; }
+.liste .perlenspalte { width: 2.4rem; }

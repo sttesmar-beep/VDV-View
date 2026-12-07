@@ -15,6 +15,7 @@ from datetime import datetime
 
 from vdv_view.einlesen import Eingabe, EinleseFehler, Telegramm, lies_eingabe, nummeriere
 from vdv_view.fahrten import Fahrt, ordne_befunde, sammle_fahrten
+from vdv_view.perlenschnur import ZUSTAENDE, zaehle_zustaende
 from vdv_view.pruefung import (
     SCHWEREN,
     Befund,
@@ -114,6 +115,7 @@ def analysiere(
     befunde = a1 + a2 + pruefe_vermerke(telegramme, a2) + pruefe_fachregeln(telegramme)
     fahrten = sammle_fahrten(telegramme)
     ordne_befunde(fahrten, befunde)
+    zaehle_zustaende(fahrten, telegramme)
     dauer = time.perf_counter() - beginn
     analyse = Analyse(
         kennung=secrets.token_urlsafe(8),
@@ -153,7 +155,8 @@ def zusammenfassung(analyse: Analyse) -> str:
     zeilen += [
         f"Fahrt: {f.linie} | {f.richtung} | {f.fahrt} | {f.betriebstag} | "
         f"{len(f.meldungen)} Meldungen | {len(f.halte)} Halte | "
-        f"Befunde {'/'.join(str(n) for n in f.zaehler_schwere.values())}"
+        f"Befunde {'/'.join(str(n) for n in f.zaehler_schwere.values())} | "
+        f"Perlen {' '.join(f'{z}={f.zustaende[z]}' for z in ZUSTAENDE if f.zustaende[z])}"
         for f in analyse.fahrten
     ]
     zeilen += [f"Hinweis: {h}" for h in analyse.hinweise]

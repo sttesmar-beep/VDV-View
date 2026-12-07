@@ -51,6 +51,18 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         assert seite.locator(".liste").count() == 3
         seite.screenshot(path=SCREENSHOT_ORDNER / "pruefergebnis.png", full_page=True)
 
+        # Fahrten nach roten Perlen sortieren (absteigend): Fahrt 3#L1 mit B3-Fehler zuerst
+        rot = seite.locator("#fahrtentabelle th[title='Halte: Fehler']")
+        rot.click()
+        rot.click()
+        assert rot.get_attribute("aria-sort") == "descending"
+        assert (
+            seite.locator("#fahrtentabelle tbody tr td:nth-child(3)").first.inner_text() == "3#L1"
+        )
+        seite.evaluate("window.scrollTo(0, 0)")  # sonst bildet der Screenshot feste Köpfe ab
+        seite.screenshot(path=SCREENSHOT_ORDNER / "pruefergebnis.png", full_page=True)
+        rot.click()  # zurück auf aufsteigend
+
         # Perlenschnur einer Fahrt öffnen (Fahrt mit Folgemeldung und Ist-Zeiten)
         seite.locator("#fahrten + table a").first.click()
         seite.wait_for_url("**/fahrt/**")

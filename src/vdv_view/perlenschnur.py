@@ -19,6 +19,9 @@ from vdv_view.einlesen import Telegramm, lies_zeit
 from vdv_view.fahrten import Fahrt, zeilenbereich
 from vdv_view.pruefung import FEHLER, HINWEIS, SCHWEREN, WARNUNG, Befund
 
+# Perlenfarben in Anzeigereihenfolge (Legende, Spalten der Fahrtenliste)
+ZUSTAENDE = ("real", "prognose", "soll", "hinweis", "warnung", "fehler")
+
 # Größte Abweichung der Sollzeit, bei der ein mehrfach vorkommender Halt noch derselbe ist
 GLEICHER_HALT = timedelta(minutes=30)
 
@@ -223,6 +226,13 @@ def baue_perlenschnur(fahrt: Fahrt, telegramme: list[Telegramm]) -> Perlenschnur
         else:
             treffer.befunde.append(befund)
     return Perlenschnur(fahrt, halte, richtungstext, fahrt_befunde)
+
+
+def zaehle_zustaende(fahrten: list[Fahrt], telegramme: list[Telegramm]) -> None:
+    """Je Fahrt die Halte je Perlenfarbe zählen (dieselbe Berechnung wie die Perlenschnur)."""
+    for fahrt in fahrten:
+        halte = baue_perlenschnur(fahrt, telegramme).halte
+        fahrt.zustaende = {z: sum(h.zustand == z for h in halte) for z in ZUSTAENDE}
 
 
 def beschreibe(perlenschnur: Perlenschnur) -> str:
