@@ -19,6 +19,10 @@ FORMAT_CSV = "CSV-Export"
 FORMAT_XML = "XML"
 
 _KOPFZEILE = re.compile(r"^ ([A-Z][A-Z_]*)=(.*)$")
+# Größtes Feld einer CSV-Zeile (ein Telegramm); Uploads sind ohnehin auf 50 MB begrenzt
+CSV_FELD_MAX = 64 * 1024 * 1024
+# XML beginnt mit Deklaration, Kommentar oder einem Elementnamen
+_XML_ANFANG = re.compile(r"<[?!A-Za-z_]")
 _CSV_ANFANG = re.compile(r"^\d{4}-\d\d-\d\dT[0-9:.]+Z?,")
 _DEKLARATION = re.compile(r"^\s*<\?xml[^>]*\?>", re.S)
 _DEKLARATION_KODIERUNG = re.compile(rb"<\?xml[^>]*encoding=[\"']([A-Za-z0-9._-]+)[\"']")
@@ -236,13 +240,20 @@ def _aus_csv(name: str, text: str) -> tuple[list[Telegramm], list[str]]:
     """CSV ohne Kopfzeile: Zeit, Ereignisart, System, Dienst, Richtung, Länge, Inhalt."""
     telegramme: list[Telegramm] = []
     ohne_xml = 0
-    for nr, spalten in enumerate(csv.reader(io.StringIO(text)), start=1):
+    # DFI-Telegramme sind oft länger als die Standardgrenze (128 KB) des csv-Moduls
+    csv.field_size_limit(max(csv.field_size_limit(), CSV_FELD_MAX))
+    try:
+        zeilen = list(csv.reader(io.StringIO(text)))
+    except csv.Error as fehler:
+        raise EinleseFehler(f"{name}: CSV nicht lesbar ({fehler})") from None
+    for nr, spalten in enumerate(zeilen, start=1):
         if len(spalten) < 7:
             ohne_xml += 1
             continue
         inhalt = spalten[6].strip()
-        if not inhalt.startswith("<"):
-            ohne_xml += 1  # z. B. DATA_REPLY_MSG ohne Inhalt
+        if not _XML_ANFANG.match(inhalt):
+            # z. B. DATA_REPLY_MSG ohne Inhalt oder Statusmeldungen des Werkzeugs („<#*#*>…“)
+            ohne_xml += 1
             continue
         telegramme.append(
             Telegramm(

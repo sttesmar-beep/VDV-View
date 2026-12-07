@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+
 import pytest
 
 from tests.testdaten import erzeuge_csv, erzeuge_event_liste
@@ -48,6 +50,44 @@ def test_csv() -> None:
     # einzeiliges XML wird formatiert, Umlaute bleiben erhalten
     antwort = next(t for t in eingabe.telegramme if t.art == "DatenAbrufenAntwort")
     assert antwort.formatiert and antwort.xml.count("\n") > 10
+
+
+def test_csv_mit_sehr_langem_telegramm() -> None:
+    # Echte DFI-Telegramme sind länger als die Feldgrenze des csv-Moduls (128 KB)
+    zeilen = "".join(f"<Zeile>Bahnhof &amp; Süd {i:06d}</Zeile>" for i in range(8000))
+    xml = f"<AZBNachricht>{zeilen}</AZBNachricht>"
+    assert len(xml) > 300_000
+    csv_text = (
+        f'2026-12-07T15:05:23.1Z,DATA_REPLY,System,DFI,IN,{len(xml)},"{xml}"\n'
+        "2026-12-07T15:05:24.1Z,STATUS,System,DFI,IN,0,\n"
+    )
+    eingabe = lies_eingabe("dfi.csv", csv_text.encode("utf-8"))
+    assert eingabe.format == FORMAT_CSV
+    assert len(eingabe.telegramme) == 1 and eingabe.telegramme[0].wurzel is not None
+    assert eingabe.hinweise == ["1 Zeile(n) ohne XML übersprungen."]
+
+
+def test_csv_eigenes_format_des_werkzeugs_ist_kein_xml() -> None:
+    # Statusmeldungen des Überwachungswerkzeugs beginnen mit „<#“, sind aber kein XML
+    csv_text = (
+        "2026-12-07T15:04:29.3Z,SUBSCRIPTION_STATUS_MSG,S,DFI,OUTGOING,20,"
+        "<#*#*><###T>S<(((>'9'<)))>\n"
+        '2026-12-07T15:04:30.1Z,DATA_REPLY,S,DFI,IN,9,"<?xml version=""1.0""?><a/>"\n'
+        "2026-12-07T15:04:31.1Z,DATA_REPLY,S,DFI,IN,9,<!-- k --><b/>\n"
+    )
+    eingabe = lies_eingabe("status.csv", csv_text.encode("utf-8"))
+    assert [t.art for t in eingabe.telegramme] == ["a", "b"]
+    assert eingabe.hinweise == ["1 Zeile(n) ohne XML übersprungen."]
+
+
+def test_kaputte_csv_wird_verstaendlich_abgelehnt(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Das csv-Modul ist nachsichtig; einen Lesefehler (wie die Feldgrenze) nachstellen
+    def reader(*args: object, **kwargs: object) -> object:
+        raise csv.Error("field larger than field limit (131072)")
+
+    monkeypatch.setattr(csv, "reader", reader)
+    with pytest.raises(EinleseFehler, match="kaputt.csv: CSV nicht lesbar"):
+        lies_eingabe("kaputt.csv", erzeuge_csv())
 
 
 def test_csv_und_eventliste_liefern_dieselben_telegramme() -> None:
