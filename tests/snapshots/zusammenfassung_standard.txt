@@ -1,0 +1,22 @@
+Eingaben: liste.txt (Event-Liste, ISO-8859-1), export.csv (CSV-Export, UTF-8)
+Telegramme: 52, gültig: 52
+Version: 2015a (aus dem Prüfvermerk des Überwachungswerkzeugs)
+Passend: –
+Art: AUS DatenAbrufenAnfrage 12
+Art: AUS DatenAbrufenAntwort 12
+Art: AUS DatenBereitAnfrage 12
+Art: AUS DatenBereitAntwort 12
+Art: AUS StatusAnfrage 2
+Art: AUS StatusAntwort 2
+Befunde Fehler: 0
+Befunde Warnung: 0
+Befunde Hinweis: 1
+Gruppe: Hinweis A3 1× Prüfvermerk (von A2 nicht bestätigt): VDVVersion: V2015a Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht vollständig. '{DatenVersionID}' wird erwartet.
+Fahrt: L1 | HIN | 0#L1 | 2026-01-15 | 2 Meldungen | 6 Halte
+Fahrt: L1 | RÜCK | 3#L1 | 2026-01-15 | 2 Meldungen | 6 Halte
+Fahrt: L2 | RÜCK | 1#L2 | 2026-01-15 | 2 Meldungen | 4 Halte
+Fahrt: L2 | HIN | 4#L2 | 2026-01-15 | 2 Meldungen | 4 Halte
+Fahrt: L3 | HIN | 2#L3 | 2026-01-15 | 2 Meldungen | 4 Halte
+Fahrt: L3 | RÜCK | 5#L3 | 2026-01-15 | 2 Meldungen | 5 Halte
+Hinweis: export.csv: 6 Zeile(n) ohne XML übersprungen.
+Hinweis: Keine XSD-Schemas geladen – Schemaprüfung übersprungen. Einmalig ausführen: uv run python -m vdv_view.quellen

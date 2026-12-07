@@ -4,6 +4,9 @@ Warum etwas so gebaut ist. Neueste oben. Je Eintrag: Datum · Entscheidung · Be
 
 | Datum | Entscheidung | Begründung | Verworfen |
 |---|---|---|---|
+| 2026-12-07 | Drei Eingabeformate (Event-Liste, CSV-Export, reines XML), Upload oder Textfeld | So liegen die Mitschnitte vor; Einfügen einzelner Telegramme für schnelle Prüfungen | nur Event-Liste |
+| 2026-12-07 | Versionserkennung: bei Gleichstand die älteste (strengste) Version | Strengere Prüfung übersieht weniger; Version im Ergebnis umstellbar | neueste passende Version |
+| 2026-12-07 | Prüfergebnisse nur im Arbeitsspeicher (letzte 5) | Echte Betriebsdaten sollen nicht auf der Platte landen | Ablage in Dateien/SQLite |
 | 2026-12-07 | Zurück zur Browser-Oberfläche; exe und eigenes Fenster entfernt (ersetzt die beiden Einträge darunter) | Firmenrichtlinie auf dem Notebook blockiert die unsignierte exe (Start ohne Protokoll); Browser-Start über `python -m` funktioniert ohne Freigabe der IT | exe signieren oder IT-Freigabe einholen |
 | 2026-12-07 | Auslieferung als exe in Ordner-Variante, ohne UPX, gebaut in der CI (windows-latest) | Ein-Datei-exe entpackt nach Temp und wird von Virenscannern/Richtlinien öfter blockiert; Bauen nur unter Windows möglich | Ein-Datei-exe; Bauen auf dem Notebook |
 | 2026-12-07 | Eigenes Programmfenster mit pywebview (Edge WebView2) statt Browser | Wunsch des Auftraggebers; bestehende HTML/SVG-Oberfläche und Tests bleiben nutzbar | Qt/PySide6 (große exe, Oberfläche neu), Tkinter (Perlenschnur mühsam) |

@@ -243,3 +243,51 @@ def als_event_liste(ereignisse: list[Ereignis]) -> bytes:
 def erzeuge_event_liste(startwert: int = STARTWERT, anzahl_fahrten: int = 6) -> bytes:
     """Kurzform: komplette künstliche Event-Liste als Bytes."""
     return als_event_liste(Generator(startwert, anzahl_fahrten=anzahl_fahrten).ereignisse())
+
+
+def als_csv(ereignisse: list[Ereignis]) -> bytes:
+    """CSV-Export wie das Überwachungswerkzeug: neueste zuerst, UTF-8, ohne Kopfzeile.
+
+    Spalten: Zeit, Ereignisart, System, Dienst, Richtung, Länge, Inhalt. Nach jeder
+    DatenAbrufenAntwort folgt eine Zeile DATA_REPLY_MSG ohne Inhalt. Prüfvermerke gibt es nicht.
+    """
+    import csv
+    import io
+
+    puffer = io.StringIO()
+    schreiber = csv.writer(puffer, lineterminator="\n")
+    for ereignis in reversed(ereignisse):
+        pfad = ereignis.kopf.get("CONTEXT_PATH")
+        if pfad is None:
+            continue
+        dienst = pfad.strip("/").split("/")[1].upper()
+        inhalt = ereignis.xml.replace("\r\n", "").replace("\n", "")
+        zeit = ereignis.kopf["TIME"]
+        if "DatenAbrufenAntwort>" in inhalt:
+            schreiber.writerow([zeit, "DATA_REPLY_MSG", SYSTEM.strip(), dienst, "INCOMING", 0, ""])
+        schreiber.writerow(
+            [zeit, "EXTERNAL_MSG", SYSTEM.strip(), dienst, "INCOMING", len(inhalt), inhalt]
+        )
+    return puffer.getvalue().encode("utf-8")
+
+
+def erzeuge_csv(startwert: int = STARTWERT, anzahl_fahrten: int = 6) -> bytes:
+    """Kurzform: kompletter künstlicher CSV-Export."""
+    return als_csv(Generator(startwert, anzahl_fahrten=anzahl_fahrten).ereignisse())
+
+
+# Kleine Test-Schemas: "2015a" verlangt im Element <A> ein <Pflicht>, "2017b" nicht.
+XSD_STRENG = """<?xml version="1.0"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="A"><xs:complexType><xs:sequence>
+    <xs:element name="Pflicht" type="xs:string"/>
+  </xs:sequence></xs:complexType></xs:element>
+</xs:schema>
+"""
+XSD_LOCKER = """<?xml version="1.0"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="A"><xs:complexType><xs:sequence>
+    <xs:element name="Pflicht" type="xs:string" minOccurs="0"/>
+  </xs:sequence></xs:complexType></xs:element>
+</xs:schema>
+"""

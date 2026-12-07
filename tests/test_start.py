@@ -19,7 +19,8 @@ def test_startseite_zeigt_titel_und_umgelenkte_ordner(umgelenkte_ordner: Path) -
     antwort = client.get("/")
     assert antwort.status_code == 200
     assert "VDV-Meldungen prüfen" in antwort.text
-    assert str(umgelenkte_ordner / "mitschnitte") in antwort.text
+    assert str(umgelenkte_ordner / "quellen") in antwort.text  # Hinweis: keine Schemas geladen
+    assert 'type="file"' in antwort.text and "<textarea" in antwort.text
     assert antwort.text.count("<h1>") == 1
 
 

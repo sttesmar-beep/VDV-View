@@ -28,9 +28,9 @@ Die Zuordnung zu älteren Versionen wird beim Umsetzen jeder Regel in der jeweil
 ## Stufe a – Schema
 | Nr | Regel | Schwere | Ab | Status |
 |---|---|---|---|---|
-| A1 | Jedes XML-Dokument ist wohlgeformt und im angegebenen Zeichensatz lesbar | Fehler | alle | geplant |
-| A2 | Jedes Dokument ist gültig gegen das XSD der erkannten Version | Fehler | alle | geplant |
-| A3 | Prüfvermerke des Überwachungswerkzeugs werden übernommen und mit A2 abgeglichen | Hinweis | alle | geplant |
+| A1 | Jedes XML-Dokument ist wohlgeformt und im angegebenen Zeichensatz lesbar | Fehler | alle | umgesetzt (mit Test) |
+| A2 | Jedes Dokument ist gültig gegen das XSD der erkannten Version | Fehler | alle | umgesetzt (mit Test) |
+| A3 | Prüfvermerke des Überwachungswerkzeugs werden übernommen und mit A2 abgeglichen | Hinweis | alle | umgesetzt (mit Test) |
 
 ## Stufe b – Regeln der Schrift (Pflichtfelder, erlaubte Werte)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |

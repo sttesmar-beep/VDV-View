@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.testdaten import erzeuge_event_liste
 from vdv_view.konfiguration import lade_konfiguration
 from vdv_view.server import HintergrundServer
 
@@ -36,5 +37,24 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         assert seite.locator("h1").count() == 1
         SCREENSHOT_ORDNER.mkdir(parents=True, exist_ok=True)
         seite.screenshot(path=SCREENSHOT_ORDNER / "startseite.png", full_page=True)
+
+        # Mitschnitt hochladen und prüfen
+        seite.set_input_files(
+            "#dateien",
+            files=[
+                {"name": "liste.txt", "mimeType": "text/plain", "buffer": erzeuge_event_liste()},
+            ],
+        )
+        seite.click("button[type=submit]")
+        seite.wait_for_url("**/analyse/**")
+        assert seite.locator("h1").inner_text() == "Prüfergebnis"
+        assert seite.locator(".liste").count() == 3
+        seite.screenshot(path=SCREENSHOT_ORDNER / "pruefergebnis.png", full_page=True)
+
+        # Telegramm mit Befund öffnen
+        seite.locator(".befunde a").first.click()
+        seite.wait_for_url("**/telegramm/**")
+        assert "Telegramm #" in seite.locator("h1").inner_text()
+        seite.screenshot(path=SCREENSHOT_ORDNER / "telegramm.png", full_page=True)
         browser.close()
     assert fehler == []

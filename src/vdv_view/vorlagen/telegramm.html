@@ -1,0 +1,21 @@
+{% extends "basis.html" %}
+{% block titel %}Telegramm #{{ t.nummer }} – VDV-View{% endblock %}
+{% block navigation %}<a href="/analyse/{{ analyse.kennung }}">Zurück zum Prüfergebnis</a>{% endblock %}
+{% block inhalt %}
+{% set fehlerzeilen = befunde|map(attribute='zeile')|list %}
+<h1>Telegramm #{{ t.nummer }} <span class="gedaempft">{{ t.art }}</span></h1>
+<table class="eigenschaften">
+  <tr><th scope="row">Zeit</th><td>{{ t.zeit|ortszeit }}</td></tr>
+  <tr><th scope="row">Dienst</th><td>{{ t.dienst or '–' }}</td></tr>
+  <tr><th scope="row">Quelle</th><td>{{ t.quelle }}, Position {{ t.position }}</td></tr>
+  {% if t.formatiert %}<tr><th scope="row">Hinweis</th><td>Einzeiliges XML – zur Anzeige formatiert, Zeilennummern beziehen sich darauf.</td></tr>{% endif %}
+  {% if t.vermerk %}<tr><th scope="row">Prüfvermerk</th><td>{{ t.vermerk }}</td></tr>{% endif %}
+</table>
+{% if befunde %}
+<ul class="befundliste">
+  {% for b in befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}{% if b.zeile %}, <a href="#z{{ b.zeile }}">Zeile {{ b.zeile }}</a>{% endif %}: {{ b.text }}</li>{% endfor %}
+</ul>
+{% else %}<p class="meldung gut">Keine Befunde zu diesem Telegramm.</p>{% endif %}
+<pre class="xml"><code>{% for zeile in zeilen %}<span id="z{{ loop.index }}" class="{{ 'markiert' if loop.index in fehlerzeilen }}"><span class="nr">{{ loop.index }}</span>{{ zeile }}</span>
+{% endfor %}</code></pre>
+{% endblock %}

@@ -38,6 +38,20 @@ uv run python -m vdv_view.start
 uv run python -m vdv_view.quellen
 ```
 
+## Bedienen
+Auf der Startseite einen oder mehrere Mitschnitte hochladen (höchstens 20 Dateien, je 50 MB)
+oder Telegramme in das Textfeld einfügen, dann **Prüfen**. Erkannt werden:
+
+| Format | Erkennung |
+|---|---|
+| Event-Liste (`.txt`) | Kopfzeilen ` SCHLUESSEL=Wert`, danach XML; Prüfvermerke werden übernommen |
+| CSV-Export (`.csv`) | 7 Spalten ohne Kopfzeile, XML in der letzten Spalte |
+| Reines XML | ein oder mehrere Telegramme hintereinander |
+
+Die VDV-Version wird erkannt (Vorgabe > Prüfvermerk > Probe gegen alle Schemas; bei Gleichstand
+die älteste, strengste). Im Ergebnis lässt sie sich umstellen. Ergebnisse liegen nur im
+Arbeitsspeicher (die letzten 5).
+
 Einstellungen (optional, als Umgebungsvariablen, siehe `.env.beispiel`):
 
 | Variable | Bedeutung | Standard |

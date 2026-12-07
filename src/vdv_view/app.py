@@ -2,18 +2,34 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
 
 from vdv_view import __version__
+from vdv_view.analyse import Ablage, analysiere
+from vdv_view.einlesen import EinleseFehler
 from vdv_view.konfiguration import Konfiguration, lade_konfiguration
+from vdv_view.schemas import VERSIONEN, SchemaVerzeichnis
 
 PAKET_ORDNER = Path(__file__).parent
+MAX_DATEI_BYTES = 50 * 1024 * 1024
+MAX_DATEIEN = 20
 vorlagen = Jinja2Templates(directory=PAKET_ORDNER / "vorlagen")
+
+
+def _ortszeit(wert: datetime | None, muster: str = "%d.%m.%Y %H:%M:%S") -> str:
+    """Zeit in der Ortszeit des Rechners anzeigen."""
+    return wert.astimezone().strftime(muster) if wert is not None else "–"
+
+
+vorlagen.env.filters["ortszeit"] = _ortszeit
 
 
 def erstelle_app(konfiguration: Konfiguration | None = None) -> FastAPI:
@@ -21,16 +37,103 @@ def erstelle_app(konfiguration: Konfiguration | None = None) -> FastAPI:
     konf = konfiguration or lade_konfiguration()
     app = FastAPI(title="VDV-View", version=__version__, docs_url=None, redoc_url=None)
     app.mount("/statisch", StaticFiles(directory=PAKET_ORDNER / "statisch"), name="statisch")
+    ablage = Ablage()
 
-    @app.get("/", response_class=HTMLResponse)
-    def startseite(request: Request) -> HTMLResponse:
+    def verzeichnis() -> SchemaVerzeichnis:
+        return SchemaVerzeichnis(konf.quellen_ordner)
+
+    def startseite_zeigen(
+        request: Request, fehler: str = "", text: str = "", status: int = 200
+    ) -> HTMLResponse:
         return vorlagen.TemplateResponse(
             request,
             "startseite.html",
             {
                 "version": __version__,
-                "daten_ordner": konf.daten_ordner,
+                "versionen": VERSIONEN,
+                "schemas_vorhanden": verzeichnis().vorhanden,
                 "quellen_ordner": konf.quellen_ordner,
+                "fehler": fehler,
+                "text": text,
+                "max_mb": MAX_DATEI_BYTES // (1024 * 1024),
+            },
+            status_code=status,
+        )
+
+    @app.get("/", response_class=HTMLResponse)
+    def startseite(request: Request) -> HTMLResponse:
+        return startseite_zeigen(request)
+
+    @app.post("/pruefen", response_model=None)
+    async def pruefen(request: Request) -> Response:
+        formular = await request.form(
+            max_files=MAX_DATEIEN, max_fields=10, max_part_size=MAX_DATEI_BYTES
+        )
+        rohdaten: list[tuple[str, bytes]] = []
+        for eintrag in formular.getlist("dateien"):
+            if isinstance(eintrag, UploadFile) and eintrag.filename:
+                daten = await eintrag.read(MAX_DATEI_BYTES + 1)
+                if len(daten) > MAX_DATEI_BYTES:
+                    return startseite_zeigen(
+                        request, f"{eintrag.filename} ist größer als 50 MB.", status=413
+                    )
+                rohdaten.append((eintrag.filename, daten))
+        text = formular.get("text")
+        if isinstance(text, str) and text.strip():
+            rohdaten.append(("Eingefügter Text", text.encode("utf-8")))
+        version = formular.get("version")
+        version = version if isinstance(version, str) and version in VERSIONEN else ""
+        if not rohdaten:
+            return startseite_zeigen(
+                request, "Bitte eine Datei wählen oder Telegramme einfügen.", status=400
+            )
+        try:
+            analyse = await run_in_threadpool(analysiere, rohdaten, verzeichnis(), version)
+        except EinleseFehler as fehler:
+            eingefuegt = text if isinstance(text, str) else ""
+            return startseite_zeigen(request, str(fehler), eingefuegt[:200_000], status=422)
+        ablage.lege_ab(analyse)
+        return RedirectResponse(f"/analyse/{analyse.kennung}", status_code=303)
+
+    @app.post("/analyse/{kennung}/version", response_model=None)
+    async def neu_pruefen(kennung: str, request: Request) -> Response:
+        alt = ablage.hole(kennung)
+        if alt is None:
+            raise HTTPException(404, "Analyse nicht (mehr) vorhanden")
+        formular = await request.form()
+        version = formular.get("version")
+        version = version if isinstance(version, str) and version in VERSIONEN else ""
+        analyse = await run_in_threadpool(analysiere, alt.rohdaten, verzeichnis(), version)
+        ablage.lege_ab(analyse)
+        return RedirectResponse(f"/analyse/{analyse.kennung}", status_code=303)
+
+    @app.get("/analyse/{kennung}", response_class=HTMLResponse)
+    def analyse_zeigen(kennung: str, request: Request) -> HTMLResponse:
+        analyse = ablage.hole(kennung)
+        if analyse is None:
+            raise HTTPException(404, "Analyse nicht (mehr) vorhanden")
+        return vorlagen.TemplateResponse(
+            request,
+            "analyse.html",
+            {"version": __version__, "analyse": analyse, "versionen": VERSIONEN},
+        )
+
+    @app.get("/analyse/{kennung}/telegramm/{nummer}", response_class=HTMLResponse)
+    def telegramm_zeigen(kennung: str, nummer: int, request: Request) -> HTMLResponse:
+        analyse = ablage.hole(kennung)
+        telegramm = analyse.telegramm(nummer) if analyse else None
+        if analyse is None or telegramm is None:
+            raise HTTPException(404, "Telegramm nicht vorhanden")
+        befunde = [b for b in analyse.befunde if b.telegramm == nummer]
+        return vorlagen.TemplateResponse(
+            request,
+            "telegramm.html",
+            {
+                "version": __version__,
+                "analyse": analyse,
+                "t": telegramm,
+                "befunde": befunde,
+                "zeilen": telegramm.xml.splitlines() or [""],
             },
         )
 

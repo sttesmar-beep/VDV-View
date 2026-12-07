@@ -86,8 +86,10 @@ Ist das Projekt neu (Abschnitt „Dieses Projekt“ noch leer), zuerst `PROJEKTS
   VDV-Quellen mit `uv run vdv-view-quellen`. Details: `docs/betrieb.md`.
 - VDV-Versionen: alle Schema-Stände 2.3 bis 3.1.0; bisherige echte Mitschnitte sind **V2015a**
   (VDV 453 v2.4 / 454 v2.0). Prüfregeln mit Status in `docs/pruefregeln.md`.
-- Eingabeformat: Event-Liste des Überwachungswerkzeugs (Kopfzeilen ` SCHLUESSEL=Wert`, danach XML,
-  neueste zuerst, ISO-8859-1); später zusätzlich reine XML-Dateien.
+- Eingabeformate (Upload oder Textfeld): Event-Liste des Überwachungswerkzeugs (Kopfzeilen ` SCHLUESSEL=Wert`,
+  danach XML, neueste zuerst, ISO-8859-1, mit Prüfvermerken); CSV-Export (7 Spalten ohne Kopfzeile:
+  Zeit, Ereignisart, System, Dienst, Richtung, Länge, XML; UTF-8); reines XML (ein oder mehrere Dokumente).
+- Tests mit echten XSDs: `VDV_VIEW_TEST_QUELLEN` auf den Quellen-Ordner setzen, sonst wird der Test übersprungen.
 - Push-Befehl / Branch: `git push -u origin main` (nur nach Freigabe).
 - Besonderheiten:
   - **Echte Betriebsdaten**: nie ins Repository, nie in Tests. Sie liegen in einem Ordner außerhalb des Repositorys,

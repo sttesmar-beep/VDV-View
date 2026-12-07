@@ -1,0 +1,83 @@
+{% extends "basis.html" %}
+{% block titel %}Prüfergebnis – VDV-View{% endblock %}
+{% block navigation %}<a href="/">Neue Prüfung</a>{% endblock %}
+{% block inhalt %}
+{% set z = analyse.zaehler_schwere %}
+<h1>Prüfergebnis</h1>
+
+<section class="kacheln" aria-label="Übersicht">
+  <div class="kachel"><span class="wert">{{ analyse.telegramme|length }}</span><span class="name">Telegramme</span></div>
+  <div class="kachel"><span class="wert">{{ analyse.gueltige_telegramme }}</span><span class="name">gültig</span></div>
+  <div class="kachel {{ 'schlecht' if z['Fehler'] else 'gut' }}"><span class="wert">{{ z['Fehler'] }}</span><span class="name">Fehler</span></div>
+  <div class="kachel"><span class="wert">{{ z['Warnung'] }}</span><span class="name">Warnungen</span></div>
+  <div class="kachel"><span class="wert">{{ z['Hinweis'] }}</span><span class="name">Hinweise</span></div>
+  <div class="kachel"><span class="wert">{{ analyse.fahrten|length }}</span><span class="name">Fahrten</span></div>
+</section>
+
+<table class="eigenschaften">
+  <tr><th scope="row">Eingabe</th><td>{% for e in analyse.eingaben %}{{ e.name }} <span class="gedaempft">({{ e.format }}, {{ e.zeichensatz }}, {{ e.telegramme|length }} Telegramme)</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
+  <tr><th scope="row">Zeitraum</th><td>{% if analyse.zeitraum %}{{ analyse.zeitraum[0]|ortszeit }} – {{ analyse.zeitraum[1]|ortszeit }}{% else %}–{% endif %}</td></tr>
+  <tr><th scope="row">VDV-Version</th><td>
+    <strong>{{ analyse.version.version or '–' }}</strong> <span class="gedaempft">{{ analyse.version.grund }}</span>
+    {% if analyse.version.passend|length > 1 %}<br><span class="gedaempft">ebenso passend: {{ analyse.version.passend|join(', ') }}</span>{% endif %}
+    <form class="inline" action="/analyse/{{ analyse.kennung }}/version" method="post">
+      <label for="version">Andere Version:</label>
+      <select id="version" name="version">
+        <option value="">automatisch</option>
+        {% for v in versionen %}<option value="{{ v }}" {{ 'selected' if v == analyse.version.version }}>{{ v }}</option>{% endfor %}
+      </select>
+      <button type="submit">Neu prüfen</button>
+    </form>
+  </td></tr>
+  <tr><th scope="row">Dauer</th><td>{{ '%.1f'|format(analyse.dauer_sekunden) }} s</td></tr>
+</table>
+
+{% if analyse.hinweise %}
+<ul class="meldung warnung">{% for h in analyse.hinweise %}<li>{{ h }}</li>{% endfor %}</ul>
+{% endif %}
+
+<h2>Telegramme nach Art</h2>
+<table class="liste">
+  <thead><tr><th>Dienst</th><th>Art</th><th class="zahl">Anzahl</th></tr></thead>
+  <tbody>{% for dienst, art, anzahl in analyse.arten %}<tr><td>{{ dienst }}</td><td>{{ art }}</td><td class="zahl">{{ anzahl }}</td></tr>{% endfor %}</tbody>
+</table>
+
+<h2>Befunde</h2>
+{% if not analyse.befunde %}
+<p class="meldung gut">Keine Befunde.</p>
+{% else %}
+<table class="liste befunde">
+  <thead><tr><th>Schwere</th><th>Regel</th><th>Meldung</th><th class="zahl">Anzahl</th><th>Telegramme</th></tr></thead>
+  <tbody>
+  {% for g in analyse.gruppen %}
+  <tr>
+    <td><span class="marke-schwere {{ g.schwere|lower }}">{{ g.schwere }}</span></td>
+    <td>{{ g.regel }}</td>
+    <td class="meldungstext">{{ g.text }}</td>
+    <td class="zahl">{{ g.anzahl }}</td>
+    <td>{% for b in g.befunde[:8] %}<a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if g.anzahl > 8 %} …{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h2>Fahrten <span class="gedaempft">({{ analyse.fahrten|length }})</span></h2>
+{% if not analyse.fahrten %}
+<p class="gedaempft">Keine IstFahrt-Meldungen enthalten.</p>
+{% else %}
+<table class="liste">
+  <thead><tr><th>Linie</th><th>Richtung</th><th>Fahrt</th><th>Betriebstag</th><th class="zahl">Meldungen</th><th class="zahl">Halte</th><th>Erste Meldung</th><th>Letzte Meldung</th><th>Kennzeichen</th></tr></thead>
+  <tbody>
+  {% for f in analyse.fahrten %}
+  <tr>
+    <td>{{ f.linie }}</td><td>{{ f.richtung }}</td><td>{{ f.fahrt }}</td><td>{{ f.betriebstag }}</td>
+    <td class="zahl">{{ f.meldungen|length }}</td><td class="zahl">{{ f.halte|length }}</td>
+    <td>{{ f.erste|ortszeit('%H:%M:%S') }}</td><td>{{ f.letzte|ortszeit('%H:%M:%S') }}</td>
+    <td>{% if f.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}{% if f.zusatzfahrt %} <span class="marke-schwere hinweis">Zusatzfahrt</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

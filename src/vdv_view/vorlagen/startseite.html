@@ -1,10 +1,32 @@
 {% extends "basis.html" %}
 {% block inhalt %}
 <h1>VDV-Meldungen prüfen</h1>
-<p class="hinweis">Das Grundgerüst steht. Einlesen, Prüfen und die Perlenschnur folgen als nächste Funktionen.</p>
-<table class="einstellungen">
-  <caption>Einstellungen</caption>
-  <tr><th scope="row">Ordner für Mitschnitte</th><td><code>{{ daten_ordner }}</code></td></tr>
-  <tr><th scope="row">Ordner für VDV-Schriften und XSD</th><td><code>{{ quellen_ordner }}</code></td></tr>
-</table>
+<p class="hinweis">Mitschnitt hochladen oder Telegramme einfügen. Erkannt werden Event-Listen, CSV-Exporte
+  und reines XML (ein oder mehrere Telegramme). Die Daten bleiben nur im Arbeitsspeicher.</p>
+
+{% if fehler %}<p class="meldung fehler" role="alert">{{ fehler }}</p>{% endif %}
+{% if not schemas_vorhanden %}
+<p class="meldung warnung">Keine XSD-Schemas gefunden in <code>{{ quellen_ordner }}</code> – die Schemaprüfung
+  wird übersprungen. Einmalig laden mit <code>uv run python -m vdv_view.quellen</code>.</p>
+{% endif %}
+
+<form class="eingabe" action="/pruefen" method="post" enctype="multipart/form-data">
+  <div class="feld">
+    <label for="dateien">Dateien (.txt, .csv, .xml – höchstens {{ max_mb }} MB je Datei)</label>
+    <input id="dateien" name="dateien" type="file" multiple accept=".txt,.csv,.xml,.log">
+  </div>
+  <div class="feld">
+    <label for="text">oder Telegramme einfügen</label>
+    <textarea id="text" name="text" rows="12" spellcheck="false"
+      placeholder="&lt;?xml version=&quot;1.0&quot;?&gt;&lt;DatenAbrufenAntwort&gt;…">{{ text }}</textarea>
+  </div>
+  <div class="feld reihe">
+    <label for="version">VDV-Version</label>
+    <select id="version" name="version">
+      <option value="">automatisch erkennen</option>
+      {% for v in versionen %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+    </select>
+    <button type="submit">Prüfen</button>
+  </div>
+</form>
 {% endblock %}
