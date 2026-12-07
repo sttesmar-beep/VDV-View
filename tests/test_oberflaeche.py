@@ -3,46 +3,24 @@
 from __future__ import annotations
 
 import os
-import socket
-import threading
-import time
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-import uvicorn
 
-from vdv_view.app import erstelle_app
-from vdv_view.konfiguration import ADRESSE, lade_konfiguration
+from vdv_view.konfiguration import lade_konfiguration
+from vdv_view.server import HintergrundServer
 
 pytestmark = pytest.mark.oberflaeche
 SCREENSHOT_ORDNER = Path(__file__).resolve().parent.parent / "build" / "screenshots"
 
 
-def _freier_port() -> int:
-    with socket.socket() as sock:
-        sock.bind((ADRESSE, 0))
-        port: int = sock.getsockname()[1]
-    return port
-
-
 @pytest.fixture
 def laufende_app() -> Iterator[str]:
-    port = _freier_port()
-    server = uvicorn.Server(
-        uvicorn.Config(
-            erstelle_app(lade_konfiguration()), host=ADRESSE, port=port, log_level="warning"
-        )
-    )
-    faden = threading.Thread(target=server.run, daemon=True)
-    faden.start()
-    for _ in range(100):
-        if server.started:
-            break
-        time.sleep(0.05)
-    yield f"http://{ADRESSE}:{port}/"
-    server.should_exit = True
-    faden.join(timeout=5)
+    server = HintergrundServer(lade_konfiguration())
+    server.starte()
+    yield server.adresse
+    server.stoppe()
 
 
 def test_startseite_im_browser(laufende_app: str) -> None:

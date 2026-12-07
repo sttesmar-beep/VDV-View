@@ -7,20 +7,23 @@ Server-Einrichtung, Update-Skript mit Rücksprung, Server-Sicherung und Benachri
 ## Übersicht
 | Was | Wo |
 |---|---|
-| Programmordner | die eigene Kopie des Repositorys, z. B. `~/VDV-View` |
+| Programm | entpackter Ordner mit `VDV-View.exe` (aus der CI) – oder die Kopie des Repositorys |
 | Mitschnitte (echte Daten) | `~/vdv-view/mitschnitte` (`VDV_VIEW_DATEN`) |
 | VDV-Schriften und XSD | `~/vdv-view/quellen` (`VDV_VIEW_QUELLEN`) |
 | Geheimnisse | keine |
-| Protokolle | Ausgabe im Terminal |
+| Protokolle | `%LOCALAPPDATA%\VDV-View\vdv-view.log` |
 
 ## Zustand prüfen
 ```bash
-uv run vdv-view --ohne-browser
+VDV-View.exe --selbsttest
 ```
-In einem zweiten Terminal: `curl http://127.0.0.1:8453/gesund` → `{"zustand":"ok",...}`.
+Exit-Code 0 und „Selbsttest bestanden“ im Protokoll = in Ordnung.
 
 ## Aktualisieren
-Erst wenn die CI auf GitHub grün ist:
+exe: Neuestes grünes Artifact `VDV-View-Windows` herunterladen, alten Ordner ersetzen. Bei
+Problemen den alten Ordner behalten und wieder verwenden.
+
+Entwicklungs-Kopie, erst wenn die CI auf GitHub grün ist:
 ```bash
 cd ~/VDV-View
 git pull

@@ -40,3 +40,33 @@ jobs:
           name: screenshots
           path: build/screenshots/
           if-no-files-found: ignore
+
+  exe:
+    name: Windows-exe bauen
+    needs: pruefung
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: uv einrichten
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - name: Pakete (fest nach uv.lock)
+        run: uv sync --locked
+      - name: exe bauen
+        run: uv run pyinstaller --noconfirm --clean --workpath build/pyinstaller --distpath dist tools/vdv-view.spec
+      - name: Selbsttest der exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\VDV-View\VDV-View.exe -ArgumentList "--selbsttest" -Wait -PassThru
+          Get-Content "$env:LOCALAPPDATA\VDV-View\vdv-view.log"
+          if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Exit-Code $($p.ExitCode))" }
+      - name: exe zum Herunterladen bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: VDV-View-Windows
+          path: dist/VDV-View/
+          retention-days: 30

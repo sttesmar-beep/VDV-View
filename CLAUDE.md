@@ -80,8 +80,10 @@ Ist das Projekt neu (Abschnitt „Dieses Projekt“ noch leer), zuerst `PROJEKTS
 - Prüfbefehle (lokal = CI): `tools/pruefen.sh` (uv sync --locked, ruff format --check, ruff check, mypy,
   pytest inkl. Browser-Test). Browser in dieser Cloud-Umgebung: `VDV_VIEW_CHROMIUM` auf
   `/opt/pw-browsers/chromium-*/chrome-linux*/chrome` setzen.
-- Wie wird ausgeliefert / Server: kein Server; Start lokal mit `uv run vdv-view`, VDV-Quellen mit
-  `uv run vdv-view-quellen`. Details: `docs/betrieb.md`.
+- Wie wird ausgeliefert / Server: kein Server. Windows-exe (eigenes Fenster, pywebview) baut die CI
+  als Artifact `VDV-View-Windows`; Entwicklung mit `uv run vdv-view` (`--browser`, `--selbsttest`).
+  Auf dem Notebook blockiert eine Richtlinie `.venv\Scripts\*.exe` → `uv run python -m vdv_view.start`.
+  VDV-Quellen mit `uv run vdv-view-quellen`. Details: `docs/betrieb.md`.
 - VDV-Versionen: alle Schema-Stände 2.3 bis 3.1.0; bisherige echte Mitschnitte sind **V2015a**
   (VDV 453 v2.4 / 454 v2.0). Prüfregeln mit Status in `docs/pruefregeln.md`.
 - Eingabeformat: Event-Liste des Überwachungswerkzeugs (Kopfzeilen ` SCHLUESSEL=Wert`, danach XML,

@@ -4,6 +4,8 @@ Warum etwas so gebaut ist. Neueste oben. Je Eintrag: Datum · Entscheidung · Be
 
 | Datum | Entscheidung | Begründung | Verworfen |
 |---|---|---|---|
+| 2026-12-07 | Auslieferung als exe in Ordner-Variante, ohne UPX, gebaut in der CI (windows-latest) | Ein-Datei-exe entpackt nach Temp und wird von Virenscannern/Richtlinien öfter blockiert; Bauen nur unter Windows möglich | Ein-Datei-exe; Bauen auf dem Notebook |
+| 2026-12-07 | Eigenes Programmfenster mit pywebview (Edge WebView2) statt Browser | Wunsch des Auftraggebers; bestehende HTML/SVG-Oberfläche und Tests bleiben nutzbar | Qt/PySide6 (große exe, Oberfläche neu), Tkinter (Perlenschnur mühsam) |
 | 2026-12-07 | Kommunikationsebene als eigene Prüfstufe (d) | Abo-Ablauf (DatenBereit → DatenAbrufen, Status) ist im Mitschnitt enthalten und fehleranfällig | nur Fahrtinhalte prüfen |
 | 2026-12-07 | Eingabe: Event-Liste des Überwachungswerkzeugs, später reine XML-Dateien | So liegen die Mitschnitte vor; Kopfzeilen liefern Zeit, Richtung und Antwortzeit | nur reine XML-Dateien |
 | 2026-12-07 | Alle VDV-Versionen 2.3–3.1.0; Version je Mitschnitt erkennen, zuerst V2015a umsetzen | Echte Daten sind V2015a; falsches Schema erzeugt tausende Scheinfehler (Probe: 3.1.0 gegen V2015a-Daten) | nur v3.1.0 |
