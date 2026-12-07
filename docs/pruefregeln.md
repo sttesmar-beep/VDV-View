@@ -84,6 +84,25 @@ an echten Mitschnitten 42 bzw. 17 meist scheinbare Treffer). Der C8-Text zeigt O
 zeiten (+01:00) und Mitschnittzeiten (UTC) sonst gemischt erscheinen. C9 ohne REF-AUS als Ersatz: gleiche Linie, gleicher StartHalt und
 gleiche Startzeit bei verschiedenen Fahrtkennungen; nur Warnung, weil Verstärkerfahrten so aussehen können.
 
+## Stufe c (DFI) – Plausibilität je Abfahrt am Anzeiger (VDV 453)
+Eine Abfahrt ist eine Fahrt an einem Anzeiger: AZBID + FahrtBezeichner + Betriebstag + HstSeqZaehler.
+
+| Nr | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|
+| E1 | Abfahrt nicht vor der Ankunft (Plan und Prognose, je Meldung) | 6.3.8.3.1 | Fehler | 2.x | umgesetzt (mit Test) |
+| E2 | Planzeit (Ankunft, Abfahrt) einer Abfahrt ändert sich nicht zwischen Meldungen | 6.3.8.3.1.4, 6.3.8.3.1.6 | Warnung | 2.x | umgesetzt (mit Test) |
+| E3 | `FahrtStatus=Ist` nur mit Prognosezeit (Ankunft oder Abfahrt) | 6.3.8.3.1.5, 6.3.8.3.1.7 | Warnung | 2.x | umgesetzt (mit Test) |
+| E4 | Prognose springt zwischen zwei Meldungen nicht zurück | 6.3.8.1 | Hinweis ab 5 min, Warnung ab 15 min | 2.x | umgesetzt (mit Test) |
+| E5 | Abfahrt verschwindet vor ihrer Zeit ohne Löschmeldung | 6.3.8.1, 6.3.8.2 | Hinweis | 2.x | zurückgestellt: Daten kommen nur bei Änderung (Hysterese), Probe ergab 284 von 727 Abfahrten als Scheinbefund |
+
+Umsetzung E1–E4 (`dfi.py`): E4 vergleicht die maßgebliche Prognose (Abfahrt, sonst Ankunft)
+aufeinanderfolgender Meldungen derselben Abfahrt; Prognosen nach vorn (mehr Verspätung) sind erlaubt.
+Zeiten mit und ohne Zeitzone werden nicht verglichen. Übersicht „Anzeiger (DFI)“ je AZBID mit Abo,
+Abfahrten, Meldungen, Ist-Anteil, Zeitraum und Befunden; abonnierte Anzeiger ohne Abfahrten stehen mit
+0 Abfahrten in der Liste (stumm).
+Gegenprobe mit echtem Mitschnitt (DFI, V2.3): 727 Abfahrten an 77 Anzeigern, 120 Anzeiger insgesamt
+(43 stumm, 4 ohne Abo); E1–E3 ohne Befund, E4 24 Hinweise (alle 5–14 min), keine Warnung.
+
 ## Stufe d – Kommunikation (Abonnement-Ablauf)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |
 |---|---|---|---|---|---|

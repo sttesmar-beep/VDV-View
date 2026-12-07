@@ -13,7 +13,9 @@ import time
 from collections import Counter, OrderedDict
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import cached_property
 
+from vdv_view.dfi import Anzeiger, DfiAbfahrt, anzeiger_uebersicht, pruefe_dfi, sammle_abfahrten
 from vdv_view.einlesen import Eingabe, EinleseFehler, Telegramm, lies_eingabe, nummeriere
 from vdv_view.fahrten import Fahrt, ordne_befunde, sammle_fahrten
 from vdv_view.fahrtregeln import pruefe_fahrtregeln
@@ -92,6 +94,7 @@ class Analyse:
     fahrten: list[Fahrt]
     dauer_sekunden: float
     hinweise: list[str] = field(default_factory=list)
+    abfahrten: list[DfiAbfahrt] = field(default_factory=list, repr=False)  # DFI
 
     @property
     def gruppen(self) -> list[BefundGruppe]:
@@ -134,6 +137,11 @@ class Analyse:
             sum(q.prognose for q in quoten),
             sum(q.soll for q in quoten),
         )
+
+    @cached_property
+    def anzeiger(self) -> list[Anzeiger]:
+        """DFI-Übersicht je Anzeiger (auch abonnierte ohne Abfahrten)."""
+        return anzeiger_uebersicht(self.abfahrten, self.telegramme, self.befunde)
 
     def fahrt(self, index: int) -> Fahrt | None:
         """Fahrt nach Position in der (sortierten) Fahrtenliste, ab 1."""
@@ -182,6 +190,8 @@ def analysiere(
     fahrten = sammle_fahrten(telegramme)
     zeiten = [t.zeit for t in telegramme if t.zeit is not None]
     befunde += pruefe_fahrtregeln(fahrten, telegramme, max(zeiten) if zeiten else None)
+    abfahrten = sammle_abfahrten(telegramme)
+    befunde += pruefe_dfi(abfahrten)
     ordne_befunde(fahrten, befunde)
     zaehle_zustaende(fahrten, telegramme)
     dauer = time.perf_counter() - beginn
@@ -195,6 +205,7 @@ def analysiere(
         fahrten=fahrten,
         dauer_sekunden=dauer,
         hinweise=hinweise,
+        abfahrten=abfahrten,
     )
     log.info(
         "Analyse %s: %d Telegramme, Version %s, %d Befunde, %d Fahrten in %.1f s",
@@ -233,6 +244,12 @@ def zusammenfassung(analyse: Analyse) -> str:
         f"Linie: {q.linie} | {q.fahrten} Fahrten, {q.ohne_echtzeit} ohne Echtzeit | "
         f"Halte real={q.real} prognose={q.prognose} soll={q.soll} | Echtzeit {q.quote:.0%}"
         for q in analyse.linien
+    ]
+    zeilen += [
+        f"Anzeiger: {a.azb_id} | Abo {'ja' if a.abo else 'nein'} | {a.abfahrten} Abfahrten | "
+        f"{a.meldungen} Meldungen | Ist={a.ist} Soll={a.soll} | "
+        f"Befunde {'/'.join(str(n) for n in a.befunde.values())}"
+        for a in analyse.anzeiger
     ]
     zeilen += [f"Hinweis: {h}" for h in analyse.hinweise]
     return "\n".join(zeilen) + "\n"

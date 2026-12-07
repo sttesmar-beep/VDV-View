@@ -97,6 +97,28 @@
 </table>
 {% endif %}
 
+{% if analyse.anzeiger %}
+<h2 id="anzeiger">Anzeiger (DFI) <span class="gedaempft">({{ analyse.anzeiger|length }}) – Abfahrten je Anzeiger; abonnierte Anzeiger ohne Abfahrten sind stumm</span></h2>
+<table class="liste sortierbar" id="anzeigertabelle">
+  <thead><tr><th>Anzeiger (AZBID)</th><th>Abo</th><th class="zahl">Abfahrten</th><th class="zahl">Meldungen</th>
+  <th class="zahl">Ist-Anteil</th><th>erste Meldung</th><th>letzte Meldung</th>
+  <th class="zahl">Fehler</th><th class="zahl">Warnungen</th><th class="zahl">Hinweise</th></tr></thead>
+  <tbody>
+  {% for a in analyse.anzeiger %}
+  <tr>
+    <td>{{ a.azb_id }}</td>
+    <td{{ ' class="fehlerzahl"'|safe if not a.abo }}>{{ 'ja' if a.abo else 'nein' }}</td>
+    <td class="zahl{{ ' fehlerzahl' if not a.abfahrten }}">{{ a.abfahrten }}</td><td class="zahl">{{ a.meldungen }}</td>
+    <td class="zahl quote" data-wert="{{ '%.4f'|format(a.ist_anteil) }}">{% if a.meldungen %}<span class="balken" aria-hidden="true"><span style="width: {{ '%.1f'|format(a.ist_anteil * 100) }}%"></span></span> {{ '%.0f'|format(a.ist_anteil * 100) }} %{% endif %}</td>
+    <td>{{ a.erste|ortszeit('%H:%M:%S') if a.erste else '' }}</td><td>{{ a.letzte|ortszeit('%H:%M:%S') if a.letzte else '' }}</td>
+    <td class="zahl{{ ' fehlerzahl' if a.befunde['Fehler'] }}">{{ a.befunde['Fehler'] or '' }}</td>
+    <td class="zahl">{{ a.befunde['Warnung'] or '' }}</td><td class="zahl">{{ a.befunde['Hinweis'] or '' }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
 <h2 id="fahrten">Fahrten <span class="gedaempft">({{ analyse.fahrten|length }}) – Klick auf die Fahrt zeigt die Perlenschnur, Klick auf eine Spaltenüberschrift sortiert</span></h2>
 {% if not analyse.fahrten %}
 <p class="gedaempft">Keine IstFahrt-Meldungen enthalten.</p>

@@ -61,6 +61,11 @@ Zurückblättern erhalten.
 Ist-Zeit enthält, und die Fahrten ganz ohne Echtzeit; die Kachel oben zeigt den Wert über alle
 Fahrten. Gezählt wird unabhängig von Befunden (ein Halt mit Befund behält seine Echtzeit).
 
+**Anzeiger (DFI)** erscheint, wenn der Mitschnitt DFI-Daten enthält: je Anzeiger (AZBID) Abo,
+Abfahrten, Meldungen, Anteil mit Status „Ist“, erste/letzte Meldung und Befunde der Regeln E1–E4.
+Abonnierte Anzeiger ohne Abfahrten stehen mit 0 (rot) in der Liste – Klick auf „Abfahrten“ sortiert
+sie nach oben.
+
 **Bei RMV nachsehen** (auf der Seite einer Fahrt) fragt die RMV-Fahrgastinformation ab und zeigt je
 Halt, was Fahrgäste dort sehen: Echtzeit (Prognose oder vom RMV korrigiert), Abweichung zur letzten
 ITCS-Prognose, Steig, Ausfall. Voraussetzungen: Mitschnitt mit DHIDs als HaltID (z. B.
