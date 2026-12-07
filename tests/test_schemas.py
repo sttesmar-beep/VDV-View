@@ -79,3 +79,29 @@ def test_schemafehler_mit_zeile(test_schemas: Path) -> None:
     assert len(befunde) == 1
     assert (befunde[0].regel, befunde[0].zeile, befunde[0].telegramm) == ("A2", 2, 1)
     assert "Falsch" in befunde[0].text
+
+
+def test_versionswarnung_bei_vorgabe_und_vermerk(test_schemas: Path) -> None:
+    # <A/> ist nur unter dem lockeren 2017b gültig
+    verzeichnis = SchemaVerzeichnis(test_schemas)
+    telegramme = _telegramme("<A/><A/><A/>")
+    von_hand = erkenne_version(telegramme, verzeichnis, "2015a")
+    assert von_hand.version == "2015a" and von_hand.besser == "2017b"
+    assert von_hand.quote == pytest.approx({"2015a": 0.0, "2017b": 1.0})
+    assert von_hand.probe == 3
+    telegramme[0].vermerk_version = "V2015a"
+    assert erkenne_version(telegramme, verzeichnis).besser == "2017b"
+
+
+def test_keine_versionswarnung(test_schemas: Path) -> None:
+    verzeichnis = SchemaVerzeichnis(test_schemas)
+    # Probe wählt selbst die beste Version
+    assert erkenne_version(_telegramme("<A/>"), verzeichnis).besser == ""
+    # Unterschied unter der Schwelle: 10 von 11 gültig gegen 11 von 11
+    knapp = _telegramme("<A><Pflicht/></A>" * 10 + "<A/>")
+    assert erkenne_version(knapp, verzeichnis, "2015a").besser == ""
+    # Gewählte Version nicht ladbar/unbekannt: keine Warnung (eigener Hinweis in der Analyse)
+    assert erkenne_version(knapp, verzeichnis, "3.1.0").besser == ""
+    # Ohne Schemas keine Probe
+    leer = SchemaVerzeichnis(test_schemas / "fehlt")
+    assert erkenne_version(knapp, leer, "2015a").probe == 0

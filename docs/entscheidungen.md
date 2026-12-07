@@ -4,6 +4,7 @@ Warum etwas so gebaut ist. Neueste oben. Je Eintrag: Datum · Entscheidung · Be
 
 | Datum | Entscheidung | Begründung | Verworfen |
 |---|---|---|---|
+| 2026-12-07 | Versionswarnung: Probe (bis 200 Telegramme) läuft immer; Warnung, wenn eine andere Version ≥ 10 Prozentpunkte mehr Telegramme gültig macht, mit Knopf „Neu prüfen mit …“ | Falsch gewählte Version (z. B. 3.1.0 für 2.x-Daten) erzeugt tausende Scheinfehler; Schwelle 10 Punkte, damit echte Fehler (z. B. 2 % fehlende DatenVersionID unter 2015a) keine Warnung auslösen | nur Hinweis ohne Knopf; Version automatisch umstellen |
 | 2026-12-07 | Schemameldungen (libxml2, englisch) per Mustertabelle ins Deutsche übersetzen; Original als Tooltip | Meldungen müssen für den Auftraggeber verständlich sein; unbekannte Muster bleiben unverändert sichtbar | englische Meldungen; maschinelle Übersetzung |
 | 2026-12-07 | Perlenschnur: Halte nach Sollzeit ordnen; Halte ohne Sollzeit bleiben hinter ihrem Vorgänger; gleiche HaltID mit > 30 min Abstand = eigener Halt (Ringlinie) | Teilmeldungen echter Mitschnitte nennen einzelne Halte mit Lücken – Einsortieren nur nach Meldungsreihenfolge ergab in 15 von 366 Fahrten eine falsche Reihenfolge | nur Meldungsreihenfolge; nur Komplettfahrten |
 | 2026-12-07 | Befunde über die Zeilennummer Fahrt und Halt zuordnen | Funktioniert für Schemafehler (A2) und Fachregeln gleich; keine zweite Zuordnungslogik | Zuordnung je Regel |

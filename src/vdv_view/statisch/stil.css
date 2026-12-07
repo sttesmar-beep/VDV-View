@@ -124,3 +124,5 @@ ol.perlenschnur { list-style: none; padding: 0; margin: 0; background: var(--fla
 .zahlperle.fehler { background: var(--fehler); }
 .liste td.perlenspalte { padding-top: 0.3rem; padding-bottom: 0.3rem; vertical-align: middle; }
 .liste .perlenspalte { width: 2.4rem; }
+.versionswarnung { border: 1px solid var(--fehler); line-height: 1.5; }
+.versionswarnung form.inline { margin-left: 0.5rem; }

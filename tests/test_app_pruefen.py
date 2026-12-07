@@ -135,3 +135,21 @@ def test_perlenschnur_seite(client: TestClient) -> None:
     for index in (0, 7, 999):
         assert client.get(f"{ergebnis}/fahrt/{index}").status_code == 404
     assert client.get("/analyse/unbekannt/fahrt/1").status_code == 404
+
+
+def test_versionswarnung_mit_knopf(test_schemas: Path) -> None:
+    konfiguration = lade_konfiguration({"VDV_VIEW_QUELLEN": str(test_schemas)})
+    client = TestClient(erstelle_app(konfiguration))
+    antwort = client.post(
+        "/pruefen", data={"text": "<A/><A/>", "version": "2015a"}, follow_redirects=False
+    )
+    seite = client.get(antwort.headers["location"]).text
+    assert "passt wahrscheinlich nicht zu den Daten" in seite
+    assert "Mit 2015a sind nur 0 % der Stichprobe" in seite
+    assert '<input type="hidden" name="version" value="2017b">' in seite
+    neu = client.post(
+        antwort.headers["location"] + "/version", data={"version": "2017b"}, follow_redirects=False
+    )
+    seite = client.get(neu.headers["location"]).text
+    assert "passt wahrscheinlich nicht" not in seite
+    assert "Keine Befunde." in seite

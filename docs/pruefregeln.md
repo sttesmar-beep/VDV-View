@@ -12,6 +12,8 @@ oder ist sehr wahrscheinlich falsch · Hinweis = auffällig, fachlich zu prüfen
 ## Versionen
 Die Schema-Version wird je Mitschnitt bestimmt: zuerst aus dem Prüfvermerk des
 Überwachungswerkzeugs (`VDVVersion: V2015a`), sonst durch Probieren der Schemas, sonst von Hand.
+Die Probe läuft immer: Macht eine andere Version mindestens 10 Prozentpunkte mehr Telegramme
+gültig als die gewählte, zeigt das Ergebnis eine Versionswarnung mit Knopf „Neu prüfen mit …“.
 
 | Schema | Schriften | Mit lxml prüfbar |
 |---|---|---|

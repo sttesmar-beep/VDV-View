@@ -18,6 +18,8 @@ log = logging.getLogger(__name__)
 
 VERSIONEN: tuple[str, ...] = tuple(s.version for s in SCHEMAS)  # alt → neu
 PROBE_GROESSE = 200
+# Versionswarnung, wenn eine andere Version mindestens so viel mehr Probe-Telegramme gültig macht
+WARNSCHWELLE = 0.10
 
 
 def normalisiere_version(text: str) -> str:
@@ -67,30 +69,31 @@ class VersionsErgebnis:
     version: str
     grund: str
     passend: list[str] = field(default_factory=list)  # Versionen mit bester Trefferquote
-    quote: dict[str, float] = field(default_factory=dict)
+    quote: dict[str, float] = field(default_factory=dict)  # Anteil gültiger Probe-Telegramme
+    probe: int = 0  # Anzahl Telegramme der Probe
+
+    @property
+    def besser(self) -> str:
+        """Deutlich besser passende Version (älteste der besten) oder ''.
+
+        Nur wenn die geprüfte Version selbst in der Probe bewertet wurde und eine andere
+        Version mindestens WARNSCHWELLE mehr Telegramme gültig macht.
+        """
+        if self.version not in self.quote or not self.passend:
+            return ""
+        beste = self.passend[0]
+        if self.quote[beste] - self.quote[self.version] >= WARNSCHWELLE:
+            return beste
+        return ""
 
 
-def erkenne_version(
-    telegramme: list[Telegramm], verzeichnis: SchemaVerzeichnis, vorgabe: str = ""
-) -> VersionsErgebnis:
-    """Vorgabe > Prüfvermerk > Probe gegen alle ladbaren Schemas.
-
-    Bei Gleichstand gewinnt die älteste Version: Sie ist die strengste, zu der die Probe passt.
-    """
-    if vorgabe:
-        return VersionsErgebnis(vorgabe, "von Hand gewählt")
-    vermerke = Counter(
-        normalisiere_version(t.vermerk_version) for t in telegramme if t.vermerk_version
-    )
-    vermerke.pop("", None)
-    if vermerke:
-        version = vermerke.most_common(1)[0][0]
-        return VersionsErgebnis(version, "aus dem Prüfvermerk des Überwachungswerkzeugs")
-    if not verzeichnis.vorhanden:
-        return VersionsErgebnis("", "keine XSD-Schemas geladen")
+def probiere_versionen(
+    telegramme: list[Telegramm], verzeichnis: SchemaVerzeichnis
+) -> tuple[dict[str, float], int]:
+    """Anteil gültiger Telegramme je ladbarer Version, gemessen an einer gleichmäßigen Probe."""
     lesbar = [t.wurzel for t in telegramme if t.wurzel is not None]
-    if not lesbar:
-        return VersionsErgebnis("", "keine lesbaren Telegramme")
+    if not lesbar or not verzeichnis.vorhanden:
+        return {}, 0
     schritt = max(1, len(lesbar) // PROBE_GROESSE)
     probe = lesbar[::schritt][:PROBE_GROESSE]
     quote: dict[str, float] = {}
@@ -99,13 +102,39 @@ def erkenne_version(
         assert schema is not None  # noqa: S101 – durch nutzbare_versionen sichergestellt
         gueltig = sum(1 for wurzel in probe if schema.validate(wurzel))
         quote[version] = gueltig / len(probe)
-    if not quote:
-        return VersionsErgebnis("", "kein Schema ladbar")
-    beste = max(quote.values())
-    passend = [v for v in VERSIONEN if quote.get(v) == beste]
-    return VersionsErgebnis(
-        passend[0],
-        f"erkannt durch Probe mit {len(probe)} Telegrammen ({beste:.0%} gültig)",
-        passend,
-        quote,
+    return quote, len(probe)
+
+
+def erkenne_version(
+    telegramme: list[Telegramm], verzeichnis: SchemaVerzeichnis, vorgabe: str = ""
+) -> VersionsErgebnis:
+    """Vorgabe > Prüfvermerk > Probe gegen alle ladbaren Schemas.
+
+    Bei Gleichstand gewinnt die älteste Version: Sie ist die strengste, zu der die Probe passt.
+    Die Probe läuft immer (auch bei Vorgabe und Prüfvermerk), damit eine offensichtlich falsche
+    Version auffällt (siehe VersionsErgebnis.besser).
+    """
+    quote, probe = probiere_versionen(telegramme, verzeichnis)
+    beste = max(quote.values(), default=0.0)
+    passend = [v for v in VERSIONEN if v in quote and quote[v] == beste]
+
+    def ergebnis(version: str, grund: str) -> VersionsErgebnis:
+        return VersionsErgebnis(version, grund, passend, quote, probe)
+
+    if vorgabe:
+        return ergebnis(vorgabe, "von Hand gewählt")
+    vermerke = Counter(
+        normalisiere_version(t.vermerk_version) for t in telegramme if t.vermerk_version
     )
+    vermerke.pop("", None)
+    if vermerke:
+        return ergebnis(
+            vermerke.most_common(1)[0][0], "aus dem Prüfvermerk des Überwachungswerkzeugs"
+        )
+    if not verzeichnis.vorhanden:
+        return ergebnis("", "keine XSD-Schemas geladen")
+    if not probe:
+        return ergebnis("", "keine lesbaren Telegramme")
+    if not quote:
+        return ergebnis("", "kein Schema ladbar")
+    return ergebnis(passend[0], f"erkannt durch Probe mit {probe} Telegrammen ({beste:.0%} gültig)")

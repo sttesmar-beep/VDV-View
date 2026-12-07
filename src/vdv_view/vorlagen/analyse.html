@@ -19,7 +19,7 @@
   <tr><th scope="row">Zeitraum</th><td>{% if analyse.zeitraum %}{{ analyse.zeitraum[0]|ortszeit }} – {{ analyse.zeitraum[1]|ortszeit }}{% else %}–{% endif %}</td></tr>
   <tr><th scope="row">VDV-Version</th><td>
     <strong>{{ analyse.version.version or '–' }}</strong> <span class="gedaempft">{{ analyse.version.grund }}</span>
-    {% if analyse.version.passend|length > 1 %}<br><span class="gedaempft">ebenso passend: {{ analyse.version.passend|join(', ') }}</span>{% endif %}
+    {% if analyse.version.version in analyse.version.passend and analyse.version.passend|length > 1 %}<br><span class="gedaempft">ebenso passend: {{ analyse.version.passend|join(', ') }}</span>{% endif %}
     <form class="inline" action="/analyse/{{ analyse.kennung }}/version" method="post">
       <label for="version">Andere Version:</label>
       <select id="version" name="version">
@@ -31,6 +31,20 @@
   </td></tr>
   <tr><th scope="row">Dauer</th><td>{{ '%.1f'|format(analyse.dauer_sekunden) }} s</td></tr>
 </table>
+
+{% set vb = analyse.version %}
+{% if vb.besser %}
+<div class="meldung fehler versionswarnung" role="alert">
+  <strong>Die gewählte VDV-Version passt wahrscheinlich nicht zu den Daten.</strong>
+  Mit {{ vb.version }} sind nur {{ '%.0f'|format(vb.quote[vb.version] * 100) }} % der Stichprobe
+  ({{ vb.probe }} Telegramme) schemagültig, mit {{ vb.besser }} {{ '%.0f'|format(vb.quote[vb.besser] * 100) }} %.
+  Die Schemafehler unten sind dann größtenteils Scheinfehler.
+  <form class="inline" action="/analyse/{{ analyse.kennung }}/version" method="post">
+    <input type="hidden" name="version" value="{{ vb.besser }}">
+    <button type="submit">Neu prüfen mit {{ vb.besser }}</button>
+  </form>
+</div>
+{% endif %}
 
 {% if analyse.hinweise %}
 <ul class="meldung warnung">{% for h in analyse.hinweise %}<li>{{ h }}</li>{% endfor %}</ul>

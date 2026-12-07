@@ -149,6 +149,8 @@ def zusammenfassung(analyse: Analyse) -> str:
         f"Version: {analyse.version.version or '–'} ({analyse.version.grund})",
         f"Passend: {', '.join(analyse.version.passend) or '–'}",
     ]
+    if analyse.version.besser:
+        zeilen.append(f"Versionswarnung: besser passt {analyse.version.besser}")
     zeilen += [f"Art: {d} {a} {n}" for d, a, n in analyse.arten]
     zeilen += [f"Befunde {s}: {n}" for s, n in analyse.zaehler_schwere.items()]
     zeilen += [f"Gruppe: {g.schwere} {g.regel} {g.anzahl}× {g.text}" for g in analyse.gruppen]
