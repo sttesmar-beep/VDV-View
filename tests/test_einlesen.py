@@ -14,6 +14,7 @@ from vdv_view.einlesen import (
     lies_eingabe,
     lies_zeit,
     nummeriere,
+    repariere_utf8,
 )
 
 # 6 Erstmeldungen + 3 Folgemeldungen (gerade Fahrten) zu je 4 Nachrichten + StatusAnfrage/-Antwort
@@ -32,6 +33,9 @@ def test_eventliste() -> None:
     assert [t.art for t in mit_vermerk] == ["StatusAntwort"]
     assert mit_vermerk[0].vermerk_version == "V2015a"
     assert "DatenVersionID" in mit_vermerk[0].vermerk
+    # Prüfvermerk steht als UTF-8 in der ISO-8859-1-Datei: Umlaute müssen richtig ankommen
+    assert "ist nicht vollständig" in mit_vermerk[0].vermerk
+    assert "Ã" not in mit_vermerk[0].vermerk
     assert eingabe.hinweise == []
 
 
@@ -134,3 +138,16 @@ def test_nummerierung_chronologisch() -> None:
     zeiten = [t.zeit for t in telegramme]
     assert zeiten == sorted(zeiten)  # type: ignore[type-var]
     assert telegramme[0].art == "DatenBereitAnfrage"
+
+
+@pytest.mark.parametrize(
+    ("text", "erwartet"),
+    [
+        ("vollstÃ¤ndig", "vollständig"),
+        ("Ã\x96lmÃ¼hle ÃŸ", "Ölmühle ÃŸ"),  # ungültige Folge bleibt stehen
+        ("Ölmühle – ß", "Ölmühle – ß"),  # echtes ISO-8859-1/Unicode bleibt
+        ("", ""),
+    ],
+)
+def test_repariere_utf8(text: str, erwartet: str) -> None:
+    assert repariere_utf8(text) == erwartet

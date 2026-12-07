@@ -312,12 +312,18 @@ class Generator:
 
 
 def als_event_liste(ereignisse: list[Ereignis]) -> bytes:
-    """Schreibt Ereignisse wie das Überwachungswerkzeug: neueste zuerst, ISO-8859-1."""
+    """Schreibt Ereignisse wie das Überwachungswerkzeug: neueste zuerst, ISO-8859-1.
+
+    Wie im Original stehen die Prüfvermerke (Blöcke mit "VDVVersion:") in UTF-8 – die Datei hat
+    also eine Mischkodierung.
+    """
     bloecke = []
     for ereignis in reversed(ereignisse):
         kopf = "\n".join(f" {schluessel}={wert}" for schluessel, wert in ereignis.kopf.items())
-        bloecke.append(kopf + "\n" + (ereignis.xml + "\n\n\n" if ereignis.xml else "\n"))
-    return "".join(bloecke).encode("iso-8859-1")
+        block = kopf + "\n" + (ereignis.xml + "\n\n\n" if ereignis.xml else "\n")
+        kodierung = "utf-8" if ereignis.xml.startswith("VDVVersion:") else "iso-8859-1"
+        bloecke.append(block.encode(kodierung))
+    return b"".join(bloecke)
 
 
 def erzeuge_event_liste(startwert: int = STARTWERT, anzahl_fahrten: int = 6) -> bytes:

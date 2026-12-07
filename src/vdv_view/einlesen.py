@@ -90,6 +90,25 @@ def dekodiere(daten: bytes) -> tuple[str, str]:
     return daten.decode("iso-8859-1"), "ISO-8859-1"
 
 
+# UTF-8-Mehrbytefolgen, die als ISO-8859-1 gelesen wurden (z. B. "Ã¤" statt "ä")
+_UTF8_ALS_LATIN1 = re.compile("[\xc2-\xf4][\x80-\xbf]+")
+
+
+def repariere_utf8(text: str) -> str:
+    """Als ISO-8859-1 gelesene UTF-8-Stellen zurückwandeln; anderes bleibt unverändert.
+
+    Die Event-Liste ist ISO-8859-1, ihre Prüfvermerke stehen aber in UTF-8 (Mischkodierung).
+    """
+
+    def zurueck(treffer: re.Match[str]) -> str:
+        try:
+            return treffer.group().encode("iso-8859-1").decode("utf-8")
+        except UnicodeDecodeError:
+            return treffer.group()
+
+    return _UTF8_ALS_LATIN1.sub(zurueck, text)
+
+
 def lies_zeit(text: str) -> datetime | None:
     """ISO-Zeitstempel mit bis zu 9 Nachkommastellen (Nanosekunden) lesen."""
     text = text.strip()
@@ -189,7 +208,7 @@ def _aus_eventliste(name: str, text: str) -> tuple[list[Telegramm], list[str]]:
         if partner is None:
             ohne_partner += 1
             continue
-        partner.vermerk = re.sub(r"\s*\n\s*", " ", vermerk).strip()
+        partner.vermerk = repariere_utf8(re.sub(r"\s*\n\s*", " ", vermerk).strip())
         partner.vermerk_version = version
     if ohne_partner:
         hinweise.append(f"{ohne_partner} Prüfvermerk(e) ohne zugehöriges Telegramm.")

@@ -3,7 +3,7 @@
  ID=20260115:00000030
 VDVVersion: V2015a
  
-Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht vollständig. '{DatenVersionID}' wird erwartet.
+Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht vollstÃ¤ndig. '{DatenVersionID}' wird erwartet.
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <StatusAntwort>
   <Status Zst="2026-01-15T23:43:04+01:00" Ergebnis="ok"></Status>
