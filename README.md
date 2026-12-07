@@ -52,7 +52,10 @@ Ein Klick auf eine Fahrt in der Fahrtenliste öffnet ihre **Perlenschnur**: alle
 Fahrtreihenfolge mit Name (sofern gesendet), Soll- und Prognosezeiten, Abweichung, Merkmalen
 (Durchfahrt, Ein-/Aussteigeverbot) und den Befunden am Halt. Je Halt lassen sich alle Meldungen
 aufklappen; die Telegramme sind verlinkt. In der Fahrtenliste steht je Fahrt die Anzahl der
-Halte je Perlenfarbe; ein Klick auf eine Spaltenüberschrift sortiert die Liste.
+Halte je Perlenfarbe; ein Klick auf eine Spaltenüberschrift sortiert die Liste. Über der Liste
+filtern eine Suche (Linie, Richtung, Fahrt; mehrere Wörter müssen alle vorkommen) und eine Auswahl
+(mit Fehlern, mit Fehlern oder Warnungen, ohne Echtzeit, fällt aus); die Einstellung bleibt beim
+Zurückblättern erhalten.
 
 Die VDV-Version wird erkannt (Vorgabe > Prüfvermerk > Probe gegen alle Schemas; bei Gleichstand
 die älteste, strengste). Im Ergebnis lässt sie sich umstellen. Ergebnisse liegen nur im

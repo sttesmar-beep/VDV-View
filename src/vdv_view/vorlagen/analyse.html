@@ -81,6 +81,18 @@
 <p class="gedaempft">Keine IstFahrt-Meldungen enthalten.</p>
 {% else %}
 {% set perlen = {'real': 'Ist-Zeit (Real)', 'prognose': 'Prognose', 'soll': 'nur Soll', 'hinweis': 'Hinweis', 'warnung': 'Warnung', 'fehler': 'Fehler'} %}
+<form class="filterleiste" id="fahrtenfilter" role="search" data-kennung="{{ analyse.kennung }}" onsubmit="return false">
+  <label>Suche <input type="search" name="suche" placeholder="Linie, Richtung oder Fahrt" autocomplete="off"></label>
+  <label>Zeigen <select name="auswahl">
+    <option value="alle">alle Fahrten</option>
+    <option value="fehler">mit Fehlern</option>
+    <option value="auffaellig">mit Fehlern oder Warnungen</option>
+    <option value="ohne-echtzeit">ohne Echtzeit (nur Soll)</option>
+    <option value="faellt-aus">fällt aus</option>
+  </select></label>
+  <button type="reset">Filter zurücksetzen</button>
+  <span class="gedaempft" id="fahrtenzahl" aria-live="polite"></span>
+</form>
 <table class="liste sortierbar" id="fahrtentabelle">
   <thead>
   <tr class="gruppen"><th colspan="6"></th><th colspan="6" class="gruppe">Halte je Perlenfarbe</th><th colspan="2"></th><th colspan="3" class="gruppe">Befunde</th><th></th></tr>
@@ -89,8 +101,8 @@
   <th>Erste Meldung</th><th>Letzte Meldung</th><th class="zahl">Fehler</th><th class="zahl">Warn.</th><th class="zahl">Hinw.</th><th>Kennzeichen</th></tr></thead>
   <tbody>
   {% for f in analyse.fahrten %}
-  <tr>
-    {% set fz = f.zaehler_schwere %}
+  {% set fz = f.zaehler_schwere %}
+  <tr data-suche="{{ [f.linie, f.richtung, f.fahrt]|join(' ')|lower }}" data-fehler="{{ fz['Fehler'] }}" data-warnung="{{ fz['Warnung'] }}" data-echtzeit="{{ f.zustaende['real'] + f.zustaende['prognose'] }}" data-faellt-aus="{{ 1 if f.faellt_aus else 0 }}">
     <td>{{ f.linie }}</td><td>{{ f.richtung }}</td><td><a href="/analyse/{{ analyse.kennung }}/fahrt/{{ loop.index }}">{{ f.fahrt }}</a></td><td>{{ f.betriebstag }}</td>
     <td class="zahl">{{ f.meldungen|length }}</td><td class="zahl">{{ f.zustaende.values()|sum }}</td>
     {% for z, name in perlen.items() %}<td class="zahl perlenspalte" data-wert="{{ f.zustaende[z] }}">{% if f.zustaende[z] %}<span class="zahlperle {{ z }}" title="{{ f.zustaende[z] }} Halte: {{ name }}">{{ f.zustaende[z] }}</span>{% endif %}</td>{% endfor %}
@@ -101,5 +113,6 @@
   {% endfor %}
   </tbody>
 </table>
+<p class="gedaempft" id="keine-fahrt" hidden>Keine Fahrt passt zum Filter.</p>
 {% endif %}
 {% endblock %}

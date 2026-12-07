@@ -124,6 +124,10 @@ def test_perlenschnur_seite(client: TestClient) -> None:
     assert uebersicht.count('<th class="zahl perlenspalte"') == 6
     assert '<span class="zahlperle fehler" title="1 Halte: Fehler">1</span>' in uebersicht
     assert 'id="fahrtentabelle"' in uebersicht and "tabelle.js" in uebersicht
+    assert 'id="fahrtenfilter"' in uebersicht and "filter.js" in uebersicht
+    # Filterdaten je Zeile; Sonderzeichen der Kennungen bleiben maskiert
+    assert 'data-suche="l1 rück 3#l1" data-fehler="1" data-warnung="0"' in uebersicht
+    assert uebersicht.count('data-faellt-aus="0"') == 6
     seite = client.get(f"{ergebnis}/fahrt/2")  # 3#L1 mit B3-Fehler
     assert seite.status_code == 200
     assert seite.text.count("<h1>") == 1

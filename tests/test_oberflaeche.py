@@ -63,8 +63,31 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         seite.screenshot(path=SCREENSHOT_ORDNER / "pruefergebnis.png", full_page=True)
         rot.click()  # zurück auf aufsteigend
 
+        # Filter: nur Fahrten mit Fehlern (3#L1 mit B3, 2#L3 mit C2), dann Suche nach Linie
+        zeilen = seite.locator("#fahrtentabelle tbody tr:visible")
+        assert zeilen.count() == 6
+        seite.select_option("#fahrtenfilter select[name=auswahl]", "fehler")
+        assert zeilen.count() == 2
+        assert seite.locator("#fahrtenzahl").inner_text() == "2 von 6 Fahrten"
+        seite.fill("#fahrtenfilter input[name=suche]", "l3")
+        assert [z.inner_text() for z in zeilen.locator("td:nth-child(3)").all()] == ["2#L3"]
+        seite.fill("#fahrtenfilter input[name=suche]", "gibt es nicht")
+        assert zeilen.count() == 0 and seite.locator("#keine-fahrt").is_visible()
+        seite.select_option("#fahrtenfilter select[name=auswahl]", "ohne-echtzeit")
+        seite.fill("#fahrtenfilter input[name=suche]", "")
+        assert zeilen.count() == 0  # alle Testfahrten haben Prognosen
+        seite.select_option("#fahrtenfilter select[name=auswahl]", "auffaellig")
+        assert zeilen.count() == 2
+        seite.evaluate("window.scrollTo(0, 0)")
+        seite.screenshot(path=SCREENSHOT_ORDNER / "fahrtenfilter.png", full_page=True)
+        # Einstellung bleibt nach Neuladen erhalten, Zurücksetzen zeigt wieder alle
+        seite.reload()
+        assert zeilen.count() == 2
+        seite.click("#fahrtenfilter button[type=reset]")
+        sync_api.expect(zeilen).to_have_count(6)  # Zurücksetzen wirkt nach dem Ereignis
+
         # Perlenschnur einer Fahrt öffnen (Fahrt mit Folgemeldung und Ist-Zeiten)
-        seite.locator("#fahrten + table a").first.click()
+        seite.locator("#fahrtentabelle a").first.click()
         seite.wait_for_url("**/fahrt/**")
         assert seite.locator(".perlenschnur .halt").count() == 6
         seite.locator(".perlenschnur details summary").first.click()
