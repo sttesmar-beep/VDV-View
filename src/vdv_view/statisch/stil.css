@@ -73,15 +73,15 @@ pre.xml { background: #0f172a; color: #e2e8f0; padding: 0.8rem 0; border-radius:
 pre.xml > code > span { display: block; padding: 0 1rem 0 0; white-space: pre; }
 pre.xml .nr { display: inline-block; width: 3.5rem; padding-right: 0.8rem; text-align: right; color: #64748b; user-select: none; }
 pre.xml .markiert { background: rgba(244, 63, 94, 0.28); }
-:root { --real: #1a7f37; --prognose: #1f5fbf; --soll: #c3cad6; }
+:root { --real: #a6e3b0; --real-rand: #3f9e55; --prognose: #1a7f37; --soll: #c3cad6; }
 .kopf a + a { margin-left: 0.2rem; }
 .marke-schwere.gut { background: var(--gut-flaeche); color: var(--gut); }
 .liste .fehlerzahl { color: var(--fehler); font-weight: 650; }
 .legende { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: center; font-size: 0.85rem; }
 .legende .perle { margin-right: -0.5rem; }
 .perle { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 2px solid var(--flaeche); box-shadow: 0 0 0 2px var(--soll); background: var(--soll); vertical-align: middle; }
-.perle.real { background: var(--real); box-shadow: 0 0 0 2px var(--real); }
-.perle.prognose { background: var(--flaeche); box-shadow: 0 0 0 3px var(--prognose); }
+.perle.real { background: var(--real); box-shadow: 0 0 0 2px var(--real-rand); }
+.perle.prognose { background: var(--prognose); box-shadow: 0 0 0 2px var(--prognose); }
 .perle.hinweis { background: var(--hinweis); box-shadow: 0 0 0 3px var(--hinweis-flaeche); }
 .perle.warnung { background: #d49b00; box-shadow: 0 0 0 3px var(--warnung-flaeche); }
 .perle.fehler { background: var(--fehler); box-shadow: 0 0 0 3px var(--fehler-flaeche); }
@@ -116,8 +116,8 @@ ol.perlenschnur { list-style: none; padding: 0; margin: 0; background: var(--fla
 .liste th.perlenspalte .perle { width: 0.7rem; height: 0.7rem; }
 #fahrtentabelle td { white-space: nowrap; }
 .zahlperle { display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem; height: 1.6rem; padding: 0 0.3rem; box-sizing: border-box; border-radius: 999px; font-size: 0.78rem; font-weight: 650; font-variant-numeric: tabular-nums; color: #fff; }
-.zahlperle.real { background: var(--real); }
-.zahlperle.prognose { background: var(--flaeche); color: var(--prognose); box-shadow: inset 0 0 0 2.5px var(--prognose); }
+.zahlperle.real { background: var(--real); color: var(--text); box-shadow: inset 0 0 0 2px var(--real-rand); }
+.zahlperle.prognose { background: var(--prognose); }
 .zahlperle.soll { background: var(--soll); color: var(--text); }
 .zahlperle.hinweis { background: var(--hinweis); }
 .zahlperle.warnung { background: #d49b00; color: #1d2433; }
@@ -141,7 +141,7 @@ a.knopf:hover { filter: brightness(1.1); }
 /* Echtzeit-Quote je Linie */
 td.quote { white-space: nowrap; }
 .balken { display: inline-block; width: 6rem; height: 0.6rem; background: var(--linie); border-radius: 3px; vertical-align: middle; overflow: hidden; }
-.balken > span { display: block; height: 100%; background: var(--real); }
+.balken > span { display: block; height: 100%; background: var(--prognose); }
 
 /* RMV-Abgleich */
 section.rmv { margin: 1rem 0; }
