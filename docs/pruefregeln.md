@@ -103,6 +103,20 @@ Abfahrten, Meldungen, Ist-Anteil, Zeitraum und Befunden; abonnierte Anzeiger ohn
 Gegenprobe mit echtem Mitschnitt (DFI, V2.3): 727 Abfahrten an 77 Anzeigern, 120 Anzeiger insgesamt
 (43 stumm, 4 ohne Abo); E1–E3 ohne Befund, E4 24 Hinweise (alle 5–14 min), keine Warnung.
 
+### Test-Anzeiger (keine Prüfregel, Darstellung)
+Je Anzeiger zeigt eine nachgebaute Tafel den Stand zu einer wählbaren Zeit T (`dfi.tafel`, Kapitel
+6.3.8.3.1 VDV 453 v3.1.0 bzw. `AZBFahrtLoeschen` in 2.x):
+- Je Abfahrt gilt die letzte Meldung, die bis T bekannt war (Empfangszeit, ohne Empfangszeit `Zst`).
+- Weg sind Abfahrten nach `AZBFahrtLoeschen` (2.x) oder `AZBMeldungsart=BereichVerlassen` (3.x),
+  nach erreichter `VerfallZst` und wenn die maßgebliche Zeit (Prognose, sonst Plan) vor T liegt.
+- Ausfälle (`AbfahrtFaelltAus`, bei endenden Fahrten `AnkunftFaelltAus`, `AZBMeldungsart=Ausfall`)
+  stehen bis zur Planzeit als „fällt aus“ da.
+- Endende Fahrten (nur Ankunftszeit) stehen mit dem Vermerk „Ankunft“ da.
+- Sortiert nach maßgeblicher Zeit, dann Linie, Ziel. Bis 15 min Restzeit Countdown („sofort“,
+  „3 min“), danach Uhrzeit in Ortszeit. Abweichung Prognose − Plan in Minuten („+3“).
+- Zeiten mit und ohne Zeitzone werden nicht verglichen (Meldung bleibt unberücksichtigt).
+- Löschmeldungen lösen keine Regeln E1–E4 aus.
+
 ## Stufe d – Kommunikation (Abonnement-Ablauf)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |
 |---|---|---|---|---|---|

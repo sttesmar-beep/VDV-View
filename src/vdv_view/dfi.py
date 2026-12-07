@@ -21,6 +21,15 @@ E4_WARNUNG = timedelta(minutes=15)
 
 DFI_REGELN = ("E1", "E2", "E3", "E4")
 
+# Test-Anzeiger: bis zu dieser Restzeit Countdown („3 min“), danach Uhrzeit.
+COUNTDOWN = timedelta(minutes=15)
+
+# Meldungsarten einer Abfahrt (2.x: AZBFahrtLoeschen; 3.x: AZBMeldungsart)
+FAHRPLANLAGE = "Fahrplanlage"
+LOESCHEN = "Loeschen"
+BEREICH_VERLASSEN = "BereichVerlassen"
+AUSFALL = "Ausfall"
+
 
 def _text(element: etree._Element, pfad: str) -> str:
     treffer = element.find("/".join("{*}" + teil for teil in pfad.split("/")))
@@ -50,7 +59,7 @@ def _uhrzeit(wert: datetime | None) -> str:
 
 @dataclass
 class DfiMeldung:
-    """Eine AZBFahrplanlage zu einer Abfahrt."""
+    """Eine AZBFahrplanlage (oder AZBFahrtLoeschen) zu einer Abfahrt."""
 
     telegramm: int
     empfang: datetime | None
@@ -60,6 +69,15 @@ class DfiMeldung:
     prognose_an: datetime | None
     prognose_ab: datetime | None
     zeile: int
+    zst: datetime | None = None
+    verfall: datetime | None = None
+    art: str = FAHRPLANLAGE
+    faellt_aus: bool = False
+
+    @property
+    def gueltig_ab(self) -> datetime | None:
+        """Ab wann die Meldung bekannt ist: Empfangszeit, sonst Zeitstempel Zst."""
+        return self.empfang or self.zst
 
     @property
     def prognose(self) -> datetime | None:
@@ -102,13 +120,36 @@ class Anzeiger:
         return self.ist / self.meldungen if self.meldungen else 0.0
 
 
+def _meldung(telegramm: Telegramm, lage: etree._Element) -> DfiMeldung:
+    if etree.QName(lage).localname == "AZBFahrtLoeschen":
+        art = LOESCHEN
+    else:
+        art = _text(lage, "AZBMeldungsart") or FAHRPLANLAGE
+    return DfiMeldung(
+        telegramm=telegramm.nummer,
+        empfang=telegramm.zeit,
+        status=_text(lage, "FahrtStatus"),
+        plan_an=_zeit(lage, "AnkunftszeitAZBPlan"),
+        plan_ab=_zeit(lage, "AbfahrtszeitAZBPlan"),
+        prognose_an=_zeit(lage, "AnkunftszeitAZBPrognose"),
+        prognose_ab=_zeit(lage, "AbfahrtszeitAZBPrognose"),
+        zeile=_zeile(lage),
+        zst=lies_zeit(lage.get("Zst", "")),
+        verfall=lies_zeit(lage.get("VerfallZst", "")),
+        art=art,
+        faellt_aus=art == AUSFALL
+        or _text(lage, "AbfahrtFaelltAus") == "true"
+        or (_text(lage, "AnkunftFaelltAus") == "true" and not _text(lage, "AbfahrtszeitAZBPlan")),
+    )
+
+
 def sammle_abfahrten(telegramme: list[Telegramm]) -> list[DfiAbfahrt]:
-    """Alle AZBFahrplanlage je Abfahrt; sortiert nach Anzeiger, Plan-Abfahrt, Fahrt."""
+    """Alle AZBFahrplanlage/AZBFahrtLoeschen je Abfahrt; sortiert nach Anzeiger, Plan, Fahrt."""
     abfahrten: dict[tuple[str, str, str, str], DfiAbfahrt] = {}
     for telegramm in telegramme:
         if telegramm.wurzel is None:
             continue
-        for lage in telegramm.wurzel.iter("{*}AZBFahrplanlage"):
+        for lage in telegramm.wurzel.iter("{*}AZBFahrplanlage", "{*}AZBFahrtLoeschen"):
             schluessel = (
                 _text(lage, "AZBID"),
                 _text(lage, "FahrtID/FahrtBezeichner"),
@@ -125,22 +166,11 @@ def sammle_abfahrten(telegramme: list[Telegramm]) -> list[DfiAbfahrt]:
                     steig=_text(lage, "HaltepositionsText"),
                 )
                 abfahrten[schluessel] = abfahrt
-            abfahrt.meldungen.append(
-                DfiMeldung(
-                    telegramm=telegramm.nummer,
-                    empfang=telegramm.zeit,
-                    status=_text(lage, "FahrtStatus"),
-                    plan_an=_zeit(lage, "AnkunftszeitAZBPlan"),
-                    plan_ab=_zeit(lage, "AbfahrtszeitAZBPlan"),
-                    prognose_an=_zeit(lage, "AnkunftszeitAZBPrognose"),
-                    prognose_ab=_zeit(lage, "AbfahrtszeitAZBPrognose"),
-                    zeile=_zeile(lage),
-                )
-            )
+            abfahrt.meldungen.append(_meldung(telegramm, lage))
 
     def sortierung(a: DfiAbfahrt) -> tuple[str, str, str, str, str]:
-        erste = a.meldungen[0]
-        plan = erste.plan_ab or erste.plan_an
+        mit_zeit = [m for m in a.meldungen if m.plan_ab or m.plan_an]
+        plan = (mit_zeit[0].plan_ab or mit_zeit[0].plan_an) if mit_zeit else None
         return (a.azb_id, plan.isoformat() if plan else "", a.fahrt, a.betriebstag, a.hst_seq)
 
     return sorted(abfahrten.values(), key=sortierung)
@@ -273,8 +303,114 @@ def pruefe_dfi(abfahrten: list[DfiAbfahrt]) -> list[Befund]:
     for abfahrt in abfahrten:
         vorher: DfiMeldung | None = None
         for meldung in abfahrt.meldungen:
+            if meldung.art == LOESCHEN:
+                continue
             befunde += _pruefe_meldung(abfahrt, meldung)
             if vorher is not None:
                 befunde += _pruefe_folge(abfahrt, vorher, meldung)
             vorher = meldung
     return sorted(befunde, key=lambda b: (b.telegramm, b.zeile, b.regel))
+
+
+@dataclass(frozen=True)
+class TafelZeile:
+    """Eine Zeile des Test-Anzeigers."""
+
+    linie: str
+    ziel: str
+    steig: str
+    zeit: datetime  # maßgebliche Zeit (Prognose, sonst Plan)
+    anzeige: str  # „sofort“, „3 min“, „10:30“ oder „fällt aus“
+    verspaetung: str  # „+3“, „-1“ oder leer
+    prognose: bool  # Zeit ist eine Prognose (sonst Plan)
+    faellt_aus: bool
+    ankunft: bool  # endende Fahrt: nur Ankunftszeit
+
+
+@dataclass(frozen=True)
+class Tafel:
+    """Stand eines Anzeigers zu einem Zeitpunkt."""
+
+    azb_id: str
+    zeitpunkt: datetime
+    zeilen: list[TafelZeile]
+    weitere: int  # Abfahrten, die nicht mehr auf die Tafel passen
+
+    @property
+    def uhrzeit(self) -> str:
+        return self.zeitpunkt.astimezone().strftime("%H:%M")
+
+
+def _tafelzeile(abfahrt: DfiAbfahrt, m: DfiMeldung, zeitpunkt: datetime) -> TafelZeile | None:
+    """Zeile einer Abfahrt zur Zeit T aus ihrer letzten bekannten Meldung, sonst None."""
+    if m.art in (LOESCHEN, BEREICH_VERLASSEN):
+        return None
+    if m.verfall is not None and _vergleichbar(m.verfall, zeitpunkt) and m.verfall <= zeitpunkt:
+        return None
+    ankunft = m.plan_ab is None and m.prognose_ab is None
+    plan, prognose = (m.plan_an, m.prognose_an) if ankunft else (m.plan_ab, m.prognose_ab)
+    zeit = plan if m.faellt_aus else (prognose or plan)
+    if zeit is None or not _vergleichbar(zeit, zeitpunkt) or zeit < zeitpunkt:
+        return None
+    rest = int((zeit - zeitpunkt).total_seconds() // 60)
+    if m.faellt_aus:
+        anzeige = "fällt aus"
+    elif rest == 0:
+        anzeige = "sofort"
+    elif zeit - zeitpunkt < COUNTDOWN + timedelta(minutes=1):
+        anzeige = f"{rest} min"
+    else:
+        anzeige = zeit.astimezone().strftime("%H:%M")
+    verspaetung = ""
+    if not m.faellt_aus and plan is not None and prognose is not None:
+        minuten = round((prognose - plan).total_seconds() / 60)
+        verspaetung = f"{minuten:+d}" if minuten else ""
+    return TafelZeile(
+        linie=abfahrt.linie,
+        ziel=abfahrt.ziel,
+        steig=abfahrt.steig,
+        zeit=zeit,
+        anzeige=anzeige,
+        verspaetung=verspaetung,
+        prognose=prognose is not None and not m.faellt_aus,
+        faellt_aus=m.faellt_aus,
+        ankunft=ankunft,
+    )
+
+
+def tafel(abfahrten: list[DfiAbfahrt], azb_id: str, zeitpunkt: datetime, zeilen: int = 8) -> Tafel:
+    """Was der Anzeiger zur Zeit T zeigt (Regeln: docs/pruefregeln.md, „Test-Anzeiger“).
+
+    Je Abfahrt gilt die letzte bis T bekannte Meldung. Weg sind gelöschte Abfahrten
+    (AZBFahrtLoeschen, BereichVerlassen), verfallene (VerfallZst erreicht) und vorbeie
+    (maßgebliche Zeit vor T). Ausfälle stehen bis zur Planzeit als „fällt aus“ da.
+    """
+    sichtbar: list[TafelZeile] = []
+    for abfahrt in abfahrten:
+        if abfahrt.azb_id != azb_id:
+            continue
+        bekannt = [
+            m
+            for m in abfahrt.meldungen
+            if m.gueltig_ab is not None
+            and _vergleichbar(m.gueltig_ab, zeitpunkt)
+            and m.gueltig_ab <= zeitpunkt
+        ]
+        if bekannt:
+            zeile = _tafelzeile(abfahrt, bekannt[-1], zeitpunkt)
+            if zeile is not None:
+                sichtbar.append(zeile)
+    sichtbar.sort(key=lambda z: (z.zeit, z.linie, z.ziel))
+    return Tafel(azb_id, zeitpunkt, sichtbar[:zeilen], max(0, len(sichtbar) - zeilen))
+
+
+def zeitraum_anzeiger(abfahrten: list[DfiAbfahrt], azb_id: str) -> tuple[datetime, datetime] | None:
+    """Erste und letzte bekannte Meldung eines Anzeigers (für den Zeitregler)."""
+    zeiten = [
+        m.gueltig_ab
+        for a in abfahrten
+        if a.azb_id == azb_id
+        for m in a.meldungen
+        if m.gueltig_ab is not None and m.gueltig_ab.tzinfo is not None
+    ]
+    return (min(zeiten), max(zeiten)) if zeiten else None

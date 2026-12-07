@@ -1,0 +1,35 @@
+{% extends "basis.html" %}
+{% block titel %}Anzeiger {{ anzeiger.azb_id }} – VDV-View{% endblock %}
+{% block navigation %}
+<a href="/analyse/{{ analyse.kennung }}#anzeiger">Zurück zum Prüfergebnis</a>
+{% endblock %}
+{% block inhalt %}
+<h1>Test-Anzeiger <span class="gedaempft">{{ anzeiger.azb_id }}</span></h1>
+<p class="gedaempft">Nachgebaut aus den Meldungen im Mitschnitt: je Abfahrt die letzte bis zur gewählten Zeit bekannte Meldung.
+Abfahrten verschwinden bei Löschung, nach ihrer Verfallszeit oder wenn ihre Zeit vorbei ist. Bis {{ countdown }} min vorher Countdown, danach Uhrzeit (Ortszeit).
+Punkt neben der Zeit: gefüllt = Prognose, hohl = Planzeit; kleine Zahl = Abweichung zum Plan in Minuten.</p>
+
+{% if zeitraum %}
+<form class="tafelsteuerung" id="tafelsteuerung" method="get" data-tafel="/analyse/{{ analyse.kennung }}/anzeiger/{{ anzeiger.azb_id|urlencode }}/tafel">
+  <label class="tafelregler">Zeit
+    <input type="range" name="zeit" min="{{ zeitraum[0] }}" max="{{ zeitraum[1] }}" step="60" value="{{ zeit }}">
+  </label>
+  <output id="tafelzeit" for="tafelsteuerung">{{ t.uhrzeit }}</output>
+  <label>Zeilen
+    <select name="zeilen">
+      {% for n in [4, 6, 8, 10, 12, 20] %}<option value="{{ n }}"{{ ' selected' if n == zeilen }}>{{ n }}</option>{% endfor %}
+      {% if zeilen not in [4, 6, 8, 10, 12, 20] %}<option value="{{ zeilen }}" selected>{{ zeilen }}</option>{% endif %}
+    </select>
+  </label>
+  <button type="submit" class="ohne-js">Anzeigen</button>
+  <button type="button" id="abspielen" aria-pressed="false" title="Zeitraffer: 1 Sekunde = 1 Minute">Abspielen</button>
+</form>
+{% else %}
+<p class="hinweis">Für diesen Anzeiger enthält der Mitschnitt keine Abfahrten (stumm).</p>
+{% endif %}
+
+<div class="tafel" id="tafel" aria-live="polite">
+{% include "_tafel.html" %}
+</div>
+<script src="{{ url_for('statisch', path='anzeiger.js') }}" defer></script>
+{% endblock %}

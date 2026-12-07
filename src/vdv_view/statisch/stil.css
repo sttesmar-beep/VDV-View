@@ -151,3 +151,31 @@ section.rmv .knopf { margin-right: 0.75rem; }
 .abweichung-rmv { margin-left: 0.3rem; font-weight: 600; }
 .abweichung-rmv.gleich { color: var(--gut); }
 .abweichung-rmv.anders { color: var(--fehler); }
+
+/* Test-Anzeiger (DFI): dunkle Tafel mit Bernstein-Schrift wie ein LED-Anzeiger */
+.tafelsteuerung { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; margin: 1rem 0; }
+.tafelregler { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 22rem; }
+.tafelregler input { flex: 1; }
+#tafelzeit { font-variant-numeric: tabular-nums; font-weight: 650; min-width: 3.5rem; }
+.tafel { --tafel-schrift: #ffb000; background: #121417; color: var(--tafel-schrift); border-radius: 10px;
+  padding: 0.9rem 1.1rem 1rem; max-width: 52rem; box-shadow: inset 0 0 0 3px #2b2f36;
+  font-variant-numeric: tabular-nums; }
+.tafel-kopf { display: flex; justify-content: space-between; border-bottom: 1px solid #3a3f47;
+  padding-bottom: 0.4rem; margin-bottom: 0.3rem; font-size: 0.95rem; color: #d9d9d9; }
+.tafel-uhr { font-weight: 700; color: var(--tafel-schrift); }
+.tafel-tabelle { width: 100%; border-collapse: collapse; font-size: 1.15rem; }
+.tafel-tabelle th { text-align: left; font-size: 0.75rem; font-weight: 500; color: #8b919b; padding: 0.2rem 0.4rem; }
+.tafel-tabelle td { padding: 0.35rem 0.4rem; border-top: 1px solid #23272d; }
+.tafel-linie span { display: inline-block; min-width: 2.6rem; text-align: center; font-weight: 700;
+  border: 1px solid var(--tafel-schrift); border-radius: 4px; padding: 0 0.3rem; }
+.tafel-ziel small { color: #8b919b; font-size: 0.75rem; }
+.tafel-steig { text-align: center; }
+.tafel-zeit { text-align: right; white-space: nowrap; font-weight: 650; }
+.tafel-punkt { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%;
+  margin-right: 0.45rem; vertical-align: middle; }
+.tafel-punkt.prognose { background: #3fb950; }
+.tafel-punkt.plan { border: 1.5px solid #8b919b; }
+.tafel-versp { color: #ff7b72; font-weight: 600; font-size: 0.8rem; }
+.tafel .ausfall .tafel-ziel { text-decoration: line-through; color: #8b919b; }
+.tafel .ausfall .tafel-zeit { color: #ff7b72; }
+.tafel-leer, .tafel-fuss { color: #8b919b; margin: 0.6rem 0 0; }

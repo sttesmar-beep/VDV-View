@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -14,7 +14,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from vdv_view import __version__
-from vdv_view.analyse import Ablage, analysiere
+from vdv_view.analyse import Ablage, Analyse, analysiere
+from vdv_view.dfi import COUNTDOWN, tafel, zeitraum_anzeiger
 from vdv_view.einlesen import EinleseFehler
 from vdv_view.excel import dateiname, erzeuge_excel
 from vdv_view.konfiguration import Konfiguration, lade_konfiguration
@@ -24,6 +25,9 @@ from vdv_view.rmv import Abgleich, Abruf, RmvFehler, gleiche_ab, https_abruf, li
 from vdv_view.schemas import VERSIONEN, SchemaVerzeichnis
 
 PAKET_ORDNER = Path(__file__).parent
+# Test-Anzeiger: Zeit als Unix-Sekunden (Regler), Zeilen wie bei echten Anzeigern begrenzt
+ZEIT_MAX = 4_102_444_800  # 2100-01-01
+ZEILEN_MAX = 40
 MAX_DATEI_BYTES = 50 * 1024 * 1024
 MAX_DATEIEN = 20
 vorlagen = Jinja2Templates(directory=PAKET_ORDNER / "vorlagen")
@@ -186,6 +190,58 @@ def erstelle_app(
     @app.get("/analyse/{kennung}/fahrt/{index}/rmv", response_class=HTMLResponse)
     async def fahrt_mit_rmv(kennung: str, index: int, request: Request) -> HTMLResponse:
         return await run_in_threadpool(fahrt_seite, kennung, index, request, True)
+
+    def anzeiger_analyse(kennung: str, azb_id: str) -> Analyse:
+        analyse = ablage.hole(kennung)
+        if analyse is None or azb_id not in {a.azb_id for a in analyse.anzeiger}:
+            raise HTTPException(404, "Anzeiger nicht vorhanden")
+        return analyse
+
+    # Die Teilansicht zuerst: {azb_id:path} würde sonst auch „…/tafel“ schlucken.
+    @app.get("/analyse/{kennung}/anzeiger/{azb_id:path}/tafel", response_class=HTMLResponse)
+    def anzeiger_tafel(
+        kennung: str,
+        azb_id: str,
+        request: Request,
+        zeit: int = Query(ge=0, le=ZEIT_MAX),
+        zeilen: int = Query(8, ge=1, le=ZEILEN_MAX),
+    ) -> HTMLResponse:
+        analyse = anzeiger_analyse(kennung, azb_id)
+        stand = tafel(analyse.abfahrten, azb_id, datetime.fromtimestamp(zeit, UTC), zeilen)
+        return vorlagen.TemplateResponse(request, "_tafel.html", {"t": stand})
+
+    @app.get("/analyse/{kennung}/anzeiger/{azb_id:path}", response_class=HTMLResponse)
+    def anzeiger_zeigen(
+        kennung: str,
+        azb_id: str,
+        request: Request,
+        zeit: int | None = Query(None, ge=0, le=ZEIT_MAX),
+        zeilen: int = Query(8, ge=1, le=ZEILEN_MAX),
+    ) -> HTMLResponse:
+        analyse = anzeiger_analyse(kennung, azb_id)
+        zeitraum = zeitraum_anzeiger(analyse.abfahrten, azb_id)
+        if zeitraum is not None and analyse.zeitraum is not None:
+            zeitraum = (zeitraum[0], max(zeitraum[1], analyse.zeitraum[1]))
+        if zeit is not None:
+            zeitpunkt = datetime.fromtimestamp(zeit, UTC)
+        elif zeitraum is not None:
+            zeitpunkt = zeitraum[0]
+        else:
+            zeitpunkt = datetime.now(UTC)
+        return vorlagen.TemplateResponse(
+            request,
+            "anzeiger.html",
+            {
+                "version": __version__,
+                "analyse": analyse,
+                "anzeiger": next(a for a in analyse.anzeiger if a.azb_id == azb_id),
+                "t": tafel(analyse.abfahrten, azb_id, zeitpunkt, zeilen),
+                "zeitraum": [int(z.timestamp()) for z in zeitraum] if zeitraum else None,
+                "zeit": int(zeitpunkt.timestamp()),
+                "zeilen": zeilen,
+                "countdown": int(COUNTDOWN.total_seconds() // 60),
+            },
+        )
 
     @app.get("/analyse/{kennung}/excel")
     def excel_herunterladen(kennung: str) -> Response:

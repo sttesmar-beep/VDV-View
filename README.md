@@ -66,6 +66,10 @@ Abfahrten, Meldungen, Anteil mit Status „Ist“, erste/letzte Meldung und Befu
 Abonnierte Anzeiger ohne Abfahrten stehen mit 0 (rot) in der Liste – Klick auf „Abfahrten“ sortiert
 sie nach oben.
 
+**Test-Anzeiger:** Klick auf eine AZBID zeigt die nachgebaute Tafel des Anzeigers. Mit dem Zeitregler
+wählst du die Uhrzeit im Mitschnitt; „Abspielen“ lässt die Zeit im Zeitraffer laufen (1 Sekunde =
+1 Minute). Regeln der Tafel: `docs/pruefregeln.md`, Abschnitt „Test-Anzeiger“.
+
 **Bei RMV nachsehen** (auf der Seite einer Fahrt) fragt die RMV-Fahrgastinformation ab und zeigt je
 Halt, was Fahrgäste dort sehen: Echtzeit (Prognose oder vom RMV korrigiert), Abweichung zur letzten
 ITCS-Prognose, Steig, Ausfall. Voraussetzungen: Mitschnitt mit DHIDs als HaltID (z. B.

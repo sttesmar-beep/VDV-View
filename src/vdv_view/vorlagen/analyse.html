@@ -98,7 +98,7 @@
 {% endif %}
 
 {% if analyse.anzeiger %}
-<h2 id="anzeiger">Anzeiger (DFI) <span class="gedaempft">({{ analyse.anzeiger|length }}) – Abfahrten je Anzeiger; abonnierte Anzeiger ohne Abfahrten sind stumm</span></h2>
+<h2 id="anzeiger">Anzeiger (DFI) <span class="gedaempft">({{ analyse.anzeiger|length }}) – Abfahrten je Anzeiger; abonnierte Anzeiger ohne Abfahrten sind stumm; Klick auf den Anzeiger zeigt die Tafel</span></h2>
 <table class="liste sortierbar" id="anzeigertabelle">
   <thead><tr><th>Anzeiger (AZBID)</th><th>Abo</th><th class="zahl">Abfahrten</th><th class="zahl">Meldungen</th>
   <th class="zahl">Ist-Anteil</th><th>erste Meldung</th><th>letzte Meldung</th>
@@ -106,7 +106,7 @@
   <tbody>
   {% for a in analyse.anzeiger %}
   <tr>
-    <td>{{ a.azb_id }}</td>
+    <td><a href="/analyse/{{ analyse.kennung }}/anzeiger/{{ a.azb_id|urlencode }}">{{ a.azb_id }}</a></td>
     <td{{ ' class="fehlerzahl"'|safe if not a.abo }}>{{ 'ja' if a.abo else 'nein' }}</td>
     <td class="zahl{{ ' fehlerzahl' if not a.abfahrten }}">{{ a.abfahrten }}</td><td class="zahl">{{ a.meldungen }}</td>
     <td class="zahl quote" data-wert="{{ '%.4f'|format(a.ist_anteil) }}">{% if a.meldungen %}<span class="balken" aria-hidden="true"><span style="width: {{ '%.1f'|format(a.ist_anteil * 100) }}%"></span></span> {{ '%.0f'|format(a.ist_anteil * 100) }} %{% endif %}</td>

@@ -28,12 +28,19 @@ def lage(
     an: tuple[str | None, str | None] = ("10:00", "10:01"),
     ab: tuple[str | None, str | None] = ("10:00", "10:01"),
     ziel: str = "Groß-Gerau \"Süd\" 50% & Co; 'x'",
+    zst: str = "10:00",
+    verfall: str | None = None,
+    extra: str = "",
+    linie: str = "L1",
 ) -> str:
-    """Eine AZBFahrplanlage; an/ab = (Plan, Prognose), None = Element fehlt."""
+    """Eine AZBFahrplanlage; an/ab = (Plan, Prognose), None = Element fehlt.
+
+    zst/verfall in Ortszeit (+01:00); extra wird vor HaltID eingefügt (z. B. AbfahrtFaelltAus).
+    """
     teile = [
         f"<AZBID>{azb}</AZBID>",
         f"<FahrtID><FahrtBezeichner>{fahrt}</FahrtBezeichner><Betriebstag>{TAG}</Betriebstag></FahrtID>",
-        "<HstSeqZaehler>3</HstSeqZaehler><LinienID>L1</LinienID><LinienText>L1</LinienText>",
+        f"<HstSeqZaehler>3</HstSeqZaehler><LinienID>{linie}</LinienID><LinienText>{linie}</LinienText>",
         f"<RichtungsID>1</RichtungsID><RichtungsText>{ziel.replace('&', '&amp;')}</RichtungsText>",
         f"<FahrtStatus>{status}</FahrtStatus>",
     ]
@@ -42,8 +49,9 @@ def lage(
             teile.append(f"<{name}AZBPlan>{zeit(plan)}</{name}AZBPlan>")
         if prognose:
             teile.append(f"<{name}AZBPrognose>{zeit(prognose)}</{name}AZBPrognose>")
-    teile.append("<HaltID>H1</HaltID><HaltepositionsText>2</HaltepositionsText>")
-    return f'<AZBFahrplanlage Zst="{TAG}T09:00:00Z">{"".join(teile)}</AZBFahrplanlage>'
+    teile.append(f"{extra}<HaltID>H1</HaltID><HaltepositionsText>2</HaltepositionsText>")
+    attribute = f'Zst="{zeit(zst)}"' + (f' VerfallZst="{zeit(verfall)}"' if verfall else "")
+    return f"<AZBFahrplanlage {attribute}>{''.join(teile)}</AZBFahrplanlage>"
 
 
 def antwort(*lagen: str) -> str:
@@ -174,5 +182,5 @@ def test_oberflaeche_zeigt_anzeigertabelle() -> None:
     assert 'id="anzeigertabelle"' in seite
     tabelle = seite.split('id="anzeigertabelle"', 1)[1].split("</table>", 1)[0]
     assert tabelle.count("<tr>") == 3  # Kopf + 2 Anzeiger
-    assert "<td>99</td>" in tabelle and '<td class="zahl fehlerzahl">0</td>' in tabelle
+    assert ">99</a></td>" in tabelle and '<td class="zahl fehlerzahl">0</td>' in tabelle
     assert '<td class="zahl fehlerzahl">2</td>' in tabelle  # 2 Fehler E1 bei Anzeiger 11

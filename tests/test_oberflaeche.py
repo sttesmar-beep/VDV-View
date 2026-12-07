@@ -104,3 +104,53 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         seite.screenshot(path=SCREENSHOT_ORDNER / "telegramm.png", full_page=True)
         browser.close()
     assert fehler == []
+
+
+def test_test_anzeiger_im_browser(laufende_app: str) -> None:
+    """DFI-Tafel: Link aus der Übersicht, Zeitregler lädt nach, „Abspielen“ lässt Zeit laufen."""
+    from tests.test_dfi import abo, antwort, lage
+
+    sync_api = pytest.importorskip("playwright.sync_api")
+    pfad = os.environ.get("VDV_VIEW_CHROMIUM")
+    text = "\n".join(
+        [
+            abo("11"),
+            antwort(lage(zst="09:40", ab=("10:00", "10:03"))),
+            antwort(lage(zst="09:48", fahrt="2#L2", linie="L2", ab=("10:20", None), status="Soll")),
+        ]
+    )
+    with sync_api.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=pfad) if pfad else pw.chromium.launch()
+        seite = browser.new_page(viewport={"width": 1280, "height": 900})
+        fehler: list[str] = []
+        seite.on("console", lambda m: fehler.append(m.text) if m.type == "error" else None)
+        seite.goto(laufende_app)
+        seite.fill("#text", text)
+        seite.click("button[type=submit]")
+        seite.wait_for_url("**/analyse/**")
+        seite.click("#anzeigertabelle a:text-is('11')")
+        seite.wait_for_url("**/anzeiger/11")
+        tafel = seite.locator("#tafel")
+        sync_api.expect(tafel.locator("tbody tr")).to_have_count(1)  # 09:40: nur L1
+        sync_api.expect(seite.locator(".ohne-js")).to_be_hidden()
+
+        # Regler ans Ende (09:48): L2 ist bekannt
+        regler = seite.locator("input[type=range]")
+        regler.evaluate("(e) => { e.value = e.max; e.dispatchEvent(new Event('input')); }")
+        sync_api.expect(tafel.locator("tbody tr")).to_have_count(2)
+        assert "zeit=" in seite.url
+        seite.screenshot(path=SCREENSHOT_ORDNER / "test-anzeiger.png", full_page=True)
+
+        # Abspielen ab 09:46: nach zwei Schritten erscheint L2, am Ende hält es von selbst an
+        regler.evaluate(
+            "(e) => { e.value = Number(e.max) - 120; e.dispatchEvent(new Event('input')); }"
+        )
+        sync_api.expect(tafel.locator("tbody tr")).to_have_count(1)
+        knopf = seite.locator("#abspielen")
+        knopf.click()
+        sync_api.expect(knopf).to_have_attribute("aria-pressed", "true")
+        sync_api.expect(tafel.locator("tbody tr")).to_have_count(2, timeout=5000)
+        sync_api.expect(knopf).to_have_attribute("aria-pressed", "false", timeout=5000)
+        assert regler.evaluate("(e) => e.value === e.max")
+        browser.close()
+    assert fehler == []

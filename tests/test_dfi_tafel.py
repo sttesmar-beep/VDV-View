@@ -1,0 +1,192 @@
+"""Test-Anzeiger: was steht zur Zeit T auf der Tafel – Regeln, Grenzfälle, Seite."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Iterator
+from datetime import datetime
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.test_dfi import NS, TAG, abo, antwort, e_befunde, lage, pruefe
+from vdv_view.app import erstelle_app
+from vdv_view.dfi import COUNTDOWN, Tafel, tafel
+from vdv_view.konfiguration import lade_konfiguration
+
+
+@pytest.fixture(autouse=True)
+def ortszeit_berlin(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Die Tafel zeigt Ortszeit; Tests laufen unabhängig von der Zone des Rechners."""
+    if not hasattr(time, "tzset"):
+        pytest.skip("Zeitzone lässt sich auf diesem System nicht umstellen")
+    monkeypatch.setenv("TZ", "Europe/Berlin")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+def um(uhr: str) -> datetime:
+    return datetime.fromisoformat(f"{TAG}T{uhr}:00+01:00")
+
+
+def zeige(*dokumente: str, uhr: str, zeilen: int = 8) -> Tafel:
+    analyse = pruefe(*dokumente)
+    return tafel(analyse.abfahrten, "11", um(uhr), zeilen)
+
+
+def kurz(t: Tafel) -> list[tuple[str, str, str]]:
+    return [(z.linie, z.anzeige, z.verspaetung) for z in t.zeilen]
+
+
+def test_grundfall_sortiert_mit_countdown_uhrzeit_und_verspaetung() -> None:
+    t = zeige(
+        antwort(
+            lage(
+                fahrt="2#L2",
+                linie="L2",
+                status="Soll",
+                an=(None, None),
+                ab=("10:30", None),
+                zst="09:50",
+            ),
+            lage(zst="09:50", an=(None, None), ab=("10:00", "10:03")),
+            lage(azb="22", fahrt="3#L3", linie="L3"),  # anderer Anzeiger
+        ),
+        uhr="09:55",
+    )
+    assert kurz(t) == [("L1", "8 min", "+3"), ("L2", "10:30", "")]
+    erste = t.zeilen[0]
+    assert (erste.ziel, erste.steig, erste.prognose, erste.faellt_aus) == (
+        "Groß-Gerau \"Süd\" 50% & Co; 'x'",
+        "2",
+        True,
+        False,
+    )
+    assert t.zeilen[1].prognose is False
+    assert t.weitere == 0 and t.uhrzeit == "09:55"
+
+
+def test_nur_bis_t_empfangene_meldungen_zaehlen_letzte_gilt() -> None:
+    dokumente = (
+        antwort(lage(zst="09:40", an=(None, None), ab=("10:00", "10:01"))),
+        antwort(lage(zst="09:50", an=(None, None), ab=("10:00", "10:04"))),
+    )
+    assert kurz(zeige(*dokumente, uhr="09:39")) == []
+    assert kurz(zeige(*dokumente, uhr="09:40")) == [("L1", "10:01", "+1")]
+    assert kurz(zeige(*dokumente, uhr="09:49")) == [("L1", "12 min", "+1")]
+    assert kurz(zeige(*dokumente, uhr="09:50")) == [("L1", "14 min", "+4")]
+
+
+def test_countdown_grenze_und_sofort_und_vorbei() -> None:
+    assert COUNTDOWN.total_seconds() == 15 * 60
+    dokument = antwort(lage(zst="09:00", an=(None, None), ab=("10:00", "10:00")))
+    assert kurz(zeige(dokument, uhr="09:44")) == [("L1", "10:00", "")]  # 16 min
+    assert kurz(zeige(dokument, uhr="09:45")) == [("L1", "15 min", "")]  # genau 15 min
+    assert kurz(zeige(dokument, uhr="10:00")) == [("L1", "sofort", "")]
+    assert kurz(zeige(dokument, uhr="10:01")) == []  # Abfahrt vorbei
+
+
+def test_verfall_nimmt_abfahrt_vom_anzeiger() -> None:
+    dokument = antwort(lage(zst="09:00", verfall="09:50", ab=("10:00", "10:01")))
+    assert kurz(zeige(dokument, uhr="09:49")) == [("L1", "12 min", "+1")]
+    assert kurz(zeige(dokument, uhr="09:50")) == []
+
+
+def test_loeschen_und_bereich_verlassen() -> None:
+    loeschen = (
+        f'<DatenAbrufenAntwort {NS}><AZBNachricht Zst="{TAG}T09:00:00Z">'
+        f'<AZBFahrtLoeschen Zst="{TAG}T09:30:00+01:00"><AZBID>11</AZBID><FahrtID>'
+        f"<FahrtBezeichner>1#L1</FahrtBezeichner><Betriebstag>{TAG}</Betriebstag></FahrtID>"
+        "<HstSeqZaehler>3</HstSeqZaehler><LinienID>L1</LinienID><LinienText>L1</LinienText>"
+        "<RichtungsID>1</RichtungsID><RichtungsText>Z</RichtungsText></AZBFahrtLoeschen>"
+        "</AZBNachricht></DatenAbrufenAntwort>"
+    )
+    erst = antwort(lage(zst="09:00"))
+    assert kurz(zeige(erst, loeschen, uhr="09:29")) != []
+    assert kurz(zeige(erst, loeschen, uhr="09:30")) == []
+    # Löschmeldungen lösen keine Regeln E1–E4 aus
+    assert e_befunde(pruefe(erst, loeschen, antwort(lage(zst="09:40")))) == []
+    verlassen = antwort(
+        lage(zst="09:40", extra="<AZBMeldungsart>BereichVerlassen</AZBMeldungsart>")
+    )
+    assert kurz(zeige(erst, verlassen, uhr="09:40")) == []
+
+
+def test_ausfall_bleibt_bis_zur_planzeit_sichtbar() -> None:
+    faellt = antwort(
+        lage(zst="09:00", ab=("10:00", "10:05"), extra="<AbfahrtFaelltAus>true</AbfahrtFaelltAus>")
+    )
+    t = zeige(faellt, uhr="09:50")
+    assert kurz(t) == [("L1", "fällt aus", "")] and t.zeilen[0].faellt_aus
+    assert kurz(zeige(faellt, uhr="10:01")) == []
+    ausfall = antwort(lage(zst="09:00", extra="<AZBMeldungsart>Ausfall</AZBMeldungsart>"))
+    assert kurz(zeige(ausfall, uhr="09:50")) == [("L1", "fällt aus", "")]
+
+
+def test_endende_fahrt_nur_mit_ankunft() -> None:
+    t = zeige(antwort(lage(zst="09:00", an=("10:00", "10:02"), ab=(None, None))), uhr="09:50")
+    assert kurz(t) == [("L1", "12 min", "+2")] and t.zeilen[0].ankunft
+
+
+def test_zeilenzahl_und_weitere() -> None:
+    lagen = [
+        lage(fahrt=f"{i}#L1", ab=(f"10:{i:02d}", None), status="Soll", zst="08:00")
+        for i in range(10, 15)
+    ]
+    t = zeige(antwort(*lagen), uhr="09:00", zeilen=3)
+    assert [z.anzeige for z in t.zeilen] == ["10:10", "10:11", "10:12"] and t.weitere == 2
+
+
+def test_ohne_zeitzone_und_leerer_anzeiger() -> None:
+    ohne_zone = lage().replace(f'Zst="{TAG}T10:00:00+01:00"', f'Zst="{TAG}T10:00:00"')
+    assert kurz(zeige(antwort(ohne_zone), uhr="10:00")) == []  # nicht vergleichbar: nicht zeigen
+    assert tafel([], "11", um("10:00")).zeilen == []
+
+
+@pytest.fixture
+def client() -> TestClient:
+    return TestClient(erstelle_app(lade_konfiguration()))
+
+
+def _hochladen(client: TestClient, *dokumente: str) -> str:
+    antwort_seite = client.post(
+        "/pruefen", data={"text": "\n".join(dokumente)}, follow_redirects=False
+    )
+    assert antwort_seite.status_code == 303
+    return str(antwort_seite.headers["location"])
+
+
+def test_seite_mit_tafel_regler_und_teilansicht(client: TestClient) -> None:
+    ort = _hochladen(
+        client,
+        abo("11", "de:06534:11088"),
+        antwort(lage(zst="09:40", ab=("10:00", "10:03"))),
+        antwort(
+            lage(zst="09:50", fahrt="2#L2", linie="L2&lt;b&gt;", ab=("10:20", None), status="Soll")
+        ),
+    )
+    uebersicht = client.get(ort).text
+    assert f'href="{ort}/anzeiger/11"' in uebersicht
+    assert f'href="{ort}/anzeiger/de%3A06534%3A11088"' in uebersicht
+
+    seite = client.get(f"{ort}/anzeiger/11").text
+    assert 'id="tafel"' in seite and 'type="range"' in seite and 'id="abspielen"' in seite
+    start, ende = int(um("09:40").timestamp()), int(um("09:50").timestamp())
+    assert f'min="{start}"' in seite and f'max="{ende}"' in seite
+
+    zeitpunkt = int(um("09:55").timestamp())
+    teil = client.get(f"{ort}/anzeiger/11/tafel", params={"zeit": zeitpunkt, "zeilen": 1})
+    assert teil.status_code == 200 and "<html" not in teil.text
+    assert "8 min" in teil.text and "+3" in teil.text and "1 weitere" in teil.text
+    alles = client.get(f"{ort}/anzeiger/11", params={"zeit": zeitpunkt}).text
+    assert "L2&lt;b&gt;" in alles and "L2<b>" not in alles  # Linientext wird maskiert
+
+    assert client.get(f"{ort}/anzeiger/de:06534:11088").status_code == 200  # stumm, leere Tafel
+    assert client.get(f"{ort}/anzeiger/unbekannt").status_code == 404
+    assert client.get(f"{ort}/anzeiger/11/tafel", params={"zeit": "x"}).status_code == 422
+    assert (
+        client.get(f"{ort}/anzeiger/11/tafel", params={"zeit": zeitpunkt, "zeilen": 0}).status_code
+        == 422
+    )
