@@ -70,7 +70,7 @@
 </table>
 
 {% if analyse.zeitleiste %}
-<h2 id="zeitleiste-titel">Zeitleiste <span class="gedaempft">– Telegramme je {{ analyse.zeitleiste.minuten }} min und Dienst (Ortszeit), darunter Befunde in Schwerefarbe; senkrechte Linie = Neustart des Partners; Klick öffnet das Telegramm</span></h2>
+<h2 id="zeitleiste-titel">Zeitleiste <span class="gedaempft">– Telegramme je {{ analyse.zeitleiste.minuten }} min und Dienst (Ortszeit), darunter Befunde in Schwerefarbe{% if analyse.zeitleiste.werkzeug %} und Ereignisse des Werkzeugs (rot = Fehler){% endif %}; senkrechte Linie = Neustart des Partners; Klick öffnet das Telegramm</span></h2>
 {% with z = analyse.zeitleiste, kennung = analyse.kennung %}{% include "_zeitleiste.html" %}{% endwith %}
 {% endif %}
 
@@ -177,6 +177,22 @@
   </tbody>
 </table>
 {% endif %}
+{% endif %}
+
+{% if analyse.werkzeug %}
+<h2 id="werkzeug">Ereignisse des Überwachungswerkzeugs <span class="gedaempft">({{ analyse.werkzeug|length }}) – Zeilen ohne VDV-XML (Statusmeldungen, Verbindungs- und Inhaltsfehler, Logs); Text gekürzt</span></h2>
+<table class="liste sortierbar" id="werkzeugtabelle">
+  <thead><tr><th>Zeit</th><th>Ereignis</th><th>System</th><th>Dienst</th><th>Richtung</th><th>Text</th></tr></thead>
+  <tbody>
+  {% for w in analyse.werkzeug %}
+  <tr{{ ' class="werkzeug-fehler"'|safe if w.fehler }}>
+    <td data-wert="{{ w.zeit_roh }}">{{ w.zeit|ortszeit('%d.%m. %H:%M:%S') if w.zeit else '–' }}</td>
+    <td>{{ w.art }}</td><td>{{ w.system }}</td><td>{{ w.dienst }}</td><td>{{ w.richtung }}</td>
+    <td class="werkzeug-text" title="{{ w.text[:500] }}">{{ w.text|truncate(200) if w.text else '–' }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
 {% endif %}
 
 {% if analyse.anzeiger %}

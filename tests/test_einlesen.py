@@ -64,7 +64,8 @@ def test_csv_mit_sehr_langem_telegramm() -> None:
     eingabe = lies_eingabe("dfi.csv", csv_text.encode("utf-8"))
     assert eingabe.format == FORMAT_CSV
     assert len(eingabe.telegramme) == 1 and eingabe.telegramme[0].wurzel is not None
-    assert eingabe.hinweise == ["1 Zeile(n) ohne XML übersprungen."]
+    # STATUS ohne Inhalt ist ein Ereignis des Werkzeugs, kein übersprungenes Telegramm
+    assert eingabe.hinweise == ["1 Ereignis(se) des Werkzeugs ohne XML (siehe Kommunikation)."]
 
 
 def test_csv_eigenes_format_des_werkzeugs_ist_kein_xml() -> None:
@@ -77,7 +78,8 @@ def test_csv_eigenes_format_des_werkzeugs_ist_kein_xml() -> None:
     )
     eingabe = lies_eingabe("status.csv", csv_text.encode("utf-8"))
     assert [t.art for t in eingabe.telegramme] == ["a", "b"]
-    assert eingabe.hinweise == ["1 Zeile(n) ohne XML übersprungen."]
+    assert eingabe.hinweise == ["1 Ereignis(se) des Werkzeugs ohne XML (siehe Kommunikation)."]
+    assert [w.art for w in eingabe.werkzeug] == ["SUBSCRIPTION_STATUS_MSG"]
 
 
 def test_kaputte_csv_wird_verstaendlich_abgelehnt(monkeypatch: pytest.MonkeyPatch) -> None:

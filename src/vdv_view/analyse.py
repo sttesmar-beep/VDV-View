@@ -28,6 +28,7 @@ from vdv_view.einlesen import (
     Eingabe,
     EinleseFehler,
     Telegramm,
+    Werkzeugereignis,
     lies_eingabe,
     markiere_doppel,
     nummeriere,
@@ -56,6 +57,7 @@ from vdv_view.pruefung import (
     pruefe_vermerke,
 )
 from vdv_view.schemas import SchemaVerzeichnis, VersionsErgebnis, erkenne_version
+from vdv_view.sollfahrten import SollFahrt, pruefe_soll_ist, sammle_sollfahrten
 from vdv_view.zeitleiste import Ereignis, Zeitleiste, baue_zeitleiste
 
 log = logging.getLogger(__name__)
@@ -123,6 +125,16 @@ class Analyse:
     # Haltestellennamen (HaltID → Name) aus Mitschnitt und Haltestellenliste, dazu die Herkunft
     namen: dict[str, str] = field(default_factory=dict, repr=False)
     namen_info: str = ""
+    # REF-AUS: Soll-Fahrten nach Schlüssel (Fahrt|Betriebstag), wie Fahrt.schluessel
+    sollfahrten: dict[str, SollFahrt] = field(default_factory=dict, repr=False)
+
+    @cached_property
+    def werkzeug(self) -> list[Werkzeugereignis]:
+        """Ereignisse des Überwachungswerkzeugs ohne XML, zeitlich sortiert (ohne Zeit zuletzt)."""
+        alle = [w for e in self.eingaben for w in e.werkzeug]
+        return sorted(
+            alle, key=lambda w: (w.zeit is None, w.zeit.timestamp() if w.zeit else 0.0, w.position)
+        )
 
     @property
     def gruppen(self) -> list[BefundGruppe]:
@@ -186,7 +198,8 @@ class Analyse:
         starts = [
             (n.zeit, f"Neustart {n.dienst} um {ortszeit(n.zeit)}") for n in neustarts(self.geprueft)
         ]
-        return baue_zeitleiste(ereignisse, befunde, starts)
+        werkzeug = [(w.zeit, w.art, w.fehler) for w in self.werkzeug if w.zeit]
+        return baue_zeitleiste(ereignisse, befunde, starts, werkzeug=werkzeug)
 
     @cached_property
     def regeln(self) -> list[tuple[str, str, int]]:
@@ -262,7 +275,13 @@ def analysiere(
     namen = {**(liste or {}), **aus_mitschnitt}
     fahrten = sammle_fahrten(telegramme)
     zeiten = [t.zeit for t in telegramme if t.zeit is not None]
-    befunde += pruefe_fahrtregeln(fahrten, telegramme, max(zeiten) if zeiten else None, namen)
+    sollfahrten = sammle_sollfahrten(telegramme)
+    befunde += pruefe_fahrtregeln(
+        fahrten, telegramme, max(zeiten) if zeiten else None, namen, sollfahrten
+    )
+    befunde += pruefe_soll_ist(
+        fahrten, sollfahrten, min(zeiten) if zeiten else None, max(zeiten) if zeiten else None
+    )
     abfahrten = sammle_abfahrten(telegramme)
     befunde += pruefe_dfi(abfahrten, max(zeiten) if zeiten else None)
     befunde += pruefe_ursache_doppelt(befunde, telegramme, neustarts(telegramme))
@@ -282,6 +301,7 @@ def analysiere(
         abfahrten=abfahrten,
         namen=namen,
         namen_info=namen_info(halt_ids(telegramme), aus_mitschnitt, liste or {}),
+        sollfahrten=sollfahrten,
     )
     log.info(
         "Analyse %s: %d Telegramme, Version %s, %d Befunde, %d Fahrten in %.1f s",

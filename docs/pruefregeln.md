@@ -72,8 +72,11 @@ und dem Halt zugeordnet, in deren XML die Zeile liegt (Anzeige in der Perlenschn
 | C7 | Eine Zeit mit Status `Real` ändert sich später nicht (außer in Komplettfahrten: Hinweis) | 6.1.9.1 | Warnung | 2.x | umgesetzt (mit Test) |
 | C8 | Eine gemeldete Fahrt wird bis zum Ende gemeldet (Abbruch mitten in der Fahrt) | 6.1.6 | Hinweis | 2.x | umgesetzt (mit Test) |
 | C9 | Je Soll-Fahrt höchstens eine referenzierende Ist-Fahrt | 5.2.2.2.1 | Warnung | 2.x | umgesetzt (mit Test, Ersatzprüfung ohne REF-AUS) |
-| C10 | Abgleich mit REF-AUS: zu jeder IstFahrt gibt es eine SollFahrt, außer `Zusatzfahrt` | 6.1.10/11 | Warnung | 2.x | geplant (braucht REF-AUS im Mitschnitt) |
+| C10 | Abgleich mit REF-AUS: zu jeder IstFahrt gibt es eine SollFahrt (außer `Zusatzfahrt`), jede begonnene SollFahrt wird gemeldet, Halte und Sollzeiten stimmen mit REF-AUS überein | 6.1.10/11 | Warnung; „Soll-Halt nie gemeldet“ und „Betriebstag ohne REF-AUS“ Hinweis | 2.x | umgesetzt (mit Test) |
 | C11 | Ein Halt vor dem letzten Halt mit Real-Zeit wurde selbst als `Real` oder `Geschaetzt` gemeldet (sonst übersprungen, Ortung verpasst, nicht nachgemeldet) | 454 6.1.9 | Hinweis | 2.x | umgesetzt (mit Test) |
+| C12 | Eine Zeit mit Status `Real` oder `Geschaetzt` liegt nicht mehr als 2 min nach dem Empfang des Telegramms (sie muss schon eingetreten sein); Sammelhinweis, wie viele C2-Fehler davon herrühren | 454 6.1.9, 6.1.13 | Fehler; Sammelhinweis Hinweis | 2.x | umgesetzt (mit Test) |
+| C13 | Steig (`AbfahrtssteigText`, sonst `AnkunftssteigText`) eines Halts: Wechsel zwischen zwei Meldungen; fehlt er in einer Komplettfahrt nach einer Meldung mit Steig; weicht er vom Soll-Steig aus REF-AUS ab | 454 3.2.4, 4.7 | Hinweis (Wechsel, Soll-Abweichung), Warnung (fehlt plötzlich) | 2.x | umgesetzt (mit Test) |
+| C14 | Bei `PrognoseMoeglich=false` enthält die Meldung keine Prognose für noch nicht erreichte Halte (Status `Real`/`Geschaetzt` erlaubt) | 454 5.2.2.1, 6.1.8 | Hinweis (je Fahrt einmal, mit Anzahl der Meldungen) | 2.x | umgesetzt (mit Test) |
 
 Umsetzung C1–C3: Jede Meldung (IstFahrt) wird für sich geprüft, in der Halt-Reihenfolge der Meldung,
 je Halt erst Ankunft, dann Abfahrt. Prognosen verschiedener Meldungen werden bewusst nicht
@@ -96,6 +99,40 @@ Abgeschlossen ist ein Halt, wenn irgendeine Meldung für ihn `Real` oder `Gescha
 vorbei) meldet; Halte mit `Durchfahrt` oder `FaelltAus` zählen nicht. Befund an der letzten Meldung
 des Halts mit deren Status. Gegenprobe (MITBUS): ohne `Geschaetzt` als abgeschlossen ergab die Probe
 509 Scheintreffer in 79 Fahrten; so 6 Hinweise in 4 Fahrten (4× zuletzt `Unbekannt`, 2× `Prognose`).
+C10 (`sollfahrten.py`) läuft nur, wenn der Mitschnitt REF-AUS (`Linienfahrplan`/`SollFahrt`) enthält;
+eine spätere Lieferung derselben Fahrt ersetzt die frühere. Zuordnung über FahrtBezeichner und
+Betriebstag. Ist-Fahrten von Betriebstagen ohne REF-AUS ergeben einen Sammelhinweis je Tag statt
+Warnungen. „Nie gemeldet“ nur, wenn der Start der Soll-Fahrt im Mitschnitt liegt und der Mitschnitt
+mindestens 10 min danach weiterläuft. Halte: Ist-Halt nicht im Soll (Warnung), Soll-Halt in keiner
+Meldung (Hinweis, Teilmeldungen nennen nicht immer alle Halte), Sollzeit anders als REF-AUS (Warnung;
+bei Ringlinien zählt der zeitlich nächste Soll-Halt). Je Fahrt wird jede Abweichung einmal gemeldet.
+Gegenprobe RMS-RBL (24 h, REF-AUS um 04:00 für den 08.12.): 205 Soll-Fahrten, alle 136 Ist-Fahrten
+vom 08.12. zugeordnet, 108 vom 07.12. als Sammelhinweis; keine begonnene Soll-Fahrt ohne Meldung;
+1 Sollzeit-Abweichung (eine von fünf Meldungen nennt Ankunft 11:02 statt 11:01).
+
+C12 vergleicht jede `Real`-/`Geschaetzt`-Zeit mit der Empfangszeit des Telegramms (Toleranz 2 min für
+abweichende Uhren; ohne Empfangszeit, z. B. reines XML, nicht prüfbar). Je Fahrt und Halt (HaltID,
+Sollzeit, Ankunft/Abfahrt) nur beim ersten Auftreten ein Befund – Folgemeldungen wiederholen den Halt
+mit leicht anderer Zeit (1636 statt 277 Befunde im Probe-Mitschnitt). Der Sammelhinweis zählt die
+C2-Fehler, an denen ein solcher Halt beteiligt ist. Gegenprobe RMS-RBL (24 h): 279 Befunde in 60 von
+244 Fahrten, 417 von 764 C2-Fehlern davon betroffen; MITBUS: 19 Befunde in 11 Fahrten, 9 von 39;
+die übrigen echten Mitschnitte ohne Befund. Beispiel: Halte ohne Stopp werden mit +24 min
+`Geschaetzt` gemeldet, obwohl der Bus laut `Real` der Nachbarhalte pünktlich ist.
+
+C13 betrachtet je Halt den geltenden Steig nach jeder Meldung: Teilmeldungen (`Komplettfahrt=false`)
+ohne Steig lassen den zuletzt gemeldeten gelten, nur eine Komplettfahrt ohne Steig nimmt ihn weg
+(„fehlt plötzlich“). Grund: Im Mitschnitt vom 07.12. (15:52) steht der Steig nur in Komplettfahrten;
+ohne diese Auslegung gäbe es 142 Warnungen in 25 von 292 Fahrten, die alle nur weggelassene Steige
+sind. Das passt zu 454 Kap. 4.7: Ein weggelassenes optionales Element behält den Wert aus einer
+früheren Meldung bzw. aus REF-AUS. Ein nachgereichter Steig ist kein Wechsel. Die Soll-Abweichung kommt je Halt und gemeldetem Wert
+nur einmal. Perlenschnur: Steig am Halt, bei Wechsel der alte durchgestrichen, Soll-Steig gedämpft in
+Klammern, wenn er abweicht; Excel-Blatt „Halte“: Spalten „Steig“ und „Steig Soll“. Gegenprobe: alle
+echten Mitschnitte ohne Befund; RMS-RBL (24 h) zeigt an 132 Halten einen Soll-Steig.
+
+C14 zählt nur Prognosezeiten mit einem Status außer `Real`/`Geschaetzt` (fehlender Status zählt mit):
+`PrognoseMoeglich` sagt nur etwas über noch nicht erreichte Halte. Gegenprobe RMS-RBL (24 h): 25
+Meldungen in 18 Fahrten mit `false` und Zeiten, aber alle 143 Zeiten `Real` – kein Befund; MITBUS:
+1 Fahrt mit einer `Prognose`-Zeit trotz `false`; übrige Mitschnitte ohne Befund.
 
 ## Stufe c (DFI) – Plausibilität je Abfahrt am Anzeiger (VDV 453)
 Eine Abfahrt ist eine Fahrt an einem Anzeiger: AZBID + FahrtBezeichner + Betriebstag + HstSeqZaehler.

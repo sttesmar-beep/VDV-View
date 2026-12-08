@@ -63,6 +63,32 @@ class Telegramm:
         return treffer.group(1) if treffer else "?"
 
 
+# Ereignisarten des CSV-Exports, die Telegramme tragen; alle anderen ohne XML sind Ereignisse des
+# Überwachungswerkzeugs (SYSTEM_LOG, SUBSCRIPTION_FAILURE, CONNECTION_ERROR …).
+TELEGRAMM_ARTEN = ("EXTERNAL_MSG", "DATA_REPLY_MSG")
+WERKZEUG_TEXT_MAX = 2000  # SYSTEM_LOG kann > 10 000 Zeichen lang sein
+
+
+@dataclass(frozen=True)
+class Werkzeugereignis:
+    """Eine Zeile des Überwachungswerkzeugs ohne VDV-XML (Statusmeldung, Fehler, Log)."""
+
+    quelle: str
+    position: int
+    zeit: datetime | None
+    zeit_roh: str
+    art: str
+    system: str
+    dienst: str
+    richtung: str
+    text: str  # gekürzt auf WERKZEUG_TEXT_MAX Zeichen
+
+    @property
+    def fehler(self) -> bool:
+        """Fehler- oder Ausfallmeldung (…_ERROR, …_FAILURE)."""
+        return self.art.endswith(("_ERROR", "_FAILURE"))
+
+
 @dataclass
 class Eingabe:
     """Eine eingelesene Datei bzw. der eingefügte Text."""
@@ -72,6 +98,7 @@ class Eingabe:
     zeichensatz: str
     telegramme: list[Telegramm]
     hinweise: list[str] = field(default_factory=list)
+    werkzeug: list[Werkzeugereignis] = field(default_factory=list)
 
 
 class EinleseFehler(ValueError):
@@ -241,9 +268,10 @@ def _kanonisch(xml: str) -> str:
         return re.sub(r"\s+", "", text)
 
 
-def _aus_csv(name: str, text: str) -> tuple[list[Telegramm], list[str]]:
+def _aus_csv(name: str, text: str) -> tuple[list[Telegramm], list[str], list[Werkzeugereignis]]:
     """CSV ohne Kopfzeile: Zeit, Ereignisart, System, Dienst, Richtung, Länge, Inhalt."""
     telegramme: list[Telegramm] = []
+    werkzeug: list[Werkzeugereignis] = []
     ohne_xml = 0
     # DFI-Telegramme sind oft länger als die Standardgrenze (128 KB) des csv-Moduls
     csv.field_size_limit(max(csv.field_size_limit(), CSV_FELD_MAX))
@@ -257,8 +285,23 @@ def _aus_csv(name: str, text: str) -> tuple[list[Telegramm], list[str]]:
             continue
         inhalt = spalten[6].strip()
         if not _XML_ANFANG.match(inhalt):
-            # z. B. DATA_REPLY_MSG ohne Inhalt oder Statusmeldungen des Werkzeugs („<#*#*>…“)
-            ohne_xml += 1
+            art = spalten[1].strip()
+            if art in TELEGRAMM_ARTEN:  # z. B. DATA_REPLY_MSG ohne Inhalt
+                ohne_xml += 1
+                continue
+            werkzeug.append(
+                Werkzeugereignis(
+                    quelle=name,
+                    position=nr,
+                    zeit=lies_zeit(spalten[0]),
+                    zeit_roh=spalten[0].strip(),
+                    art=art,
+                    system=spalten[2].strip(),
+                    dienst=spalten[3].strip().upper(),
+                    richtung=spalten[4].strip(),
+                    text=inhalt[:WERKZEUG_TEXT_MAX],
+                )
+            )
             continue
         telegramme.append(
             Telegramm(
@@ -273,7 +316,11 @@ def _aus_csv(name: str, text: str) -> tuple[list[Telegramm], list[str]]:
             )
         )
     hinweise = [f"{ohne_xml} Zeile(n) ohne XML übersprungen."] if ohne_xml else []
-    return telegramme, hinweise
+    if werkzeug:
+        hinweise.append(
+            f"{len(werkzeug)} Ereignis(se) des Werkzeugs ohne XML (siehe Kommunikation)."
+        )
+    return telegramme, hinweise, werkzeug
 
 
 def _aus_xml(name: str, text: str) -> tuple[list[Telegramm], list[str]]:
@@ -316,17 +363,18 @@ def lies_eingabe(name: str, daten: bytes) -> Eingabe:
         raise EinleseFehler(f"{name}: leer")
     text, zeichensatz = dekodiere(daten)
     art = erkenne_format(text)
+    werkzeug: list[Werkzeugereignis] = []
     if art == FORMAT_EVENTLISTE:
         telegramme, hinweise = _aus_eventliste(name, text)
     elif art == FORMAT_CSV:
-        telegramme, hinweise = _aus_csv(name, text)
+        telegramme, hinweise, werkzeug = _aus_csv(name, text)
     else:
         telegramme, hinweise = _aus_xml(name, text)
     if not telegramme:
         raise EinleseFehler(f"{name}: keine Telegramme gefunden")
     for telegramm in telegramme:
         parse_xml(telegramm)
-    return Eingabe(name, art, zeichensatz, telegramme, hinweise)
+    return Eingabe(name, art, zeichensatz, telegramme, hinweise, werkzeug)
 
 
 def nummeriere(eingaben: list[Eingabe]) -> list[Telegramm]:

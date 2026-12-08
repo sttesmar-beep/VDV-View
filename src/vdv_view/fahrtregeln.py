@@ -17,6 +17,7 @@ from vdv_view.einlesen import Telegramm
 from vdv_view.fahrten import Fahrt
 from vdv_view.perlenschnur import baue_perlenschnur
 from vdv_view.pruefung import FEHLER, HINWEIS, WARNUNG, Befund
+from vdv_view.sollfahrten import SollFahrt
 
 # C8: Fahrt gilt als verstummt, wenn die letzte Meldung so lange vor dem geplanten Ende kam …
 C8_STILLE = timedelta(minutes=10)
@@ -160,6 +161,7 @@ def _pruefe_bis_zum_ende(
 
 # C11: Status, mit denen ein vergangener Halt abgeschlossen ist (Geschaetzt: ohne Stopp vorbei)
 C11_ERLEDIGT = ("Real", "Geschaetzt")
+C14_ERFOLGT = C11_ERLEDIGT  # Zeiten erreichter Halte; PrognoseMoeglich betrifft sie nicht
 
 
 def _pruefe_vorbei_ohne_real(
@@ -198,6 +200,68 @@ def _pruefe_vorbei_ohne_real(
     return befunde
 
 
+def _pruefe_prognose_moeglich(fahrt: Fahrt) -> list[Befund]:
+    """C14: PrognoseMoeglich=false, aber die Meldung enthält Prognosezeiten für noch nicht erreichte
+    Halte (Status weder Real noch Geschaetzt; Hinweis, je Fahrt einmal an der ersten solchen
+    Meldung, mit Anzahl)."""
+    treffer = []
+    for nummer, ist_fahrt in fahrt.ist_fahrten:
+        element = _kind(ist_fahrt, "PrognoseMoeglich")
+        if element is None or (element.text or "").strip() != "false":
+            continue
+        if any(
+            _text(halt, f"Ist{art}Prognose")
+            and _text(halt, f"Ist{art}PrognoseStatus") not in C14_ERFOLGT
+            for halt in ist_fahrt.iterfind("{*}IstHalt")
+            for art in ("Ankunft", "Abfahrt")
+        ):
+            treffer.append((nummer, _zeile(element)))
+    if not treffer:
+        return []
+    anzahl = f"{len(treffer)} Meldung{'en' if len(treffer) > 1 else ''}"
+    text = f"PrognoseMoeglich=false, aber Prognose gesendet ({anzahl}) – Fahrt {fahrt.fahrt}"
+    return [Befund("C14", HINWEIS, text, *treffer[0])]
+
+
+def _pruefe_steig(
+    fahrt: Fahrt, telegramme: list[Telegramm], namen: Mapping[str, str], soll: SollFahrt | None
+) -> list[Befund]:
+    """C13: Steigwechsel zwischen zwei Meldungen (Hinweis), Steig fehlt in einer Komplettfahrt nach
+    einer Meldung mit Steig (Warnung), gemeldeter Steig anders als der Soll-Steig aus REF-AUS
+    (Hinweis, je Wert einmal). Teilmeldungen ohne Steig lassen den alten gelten (`Halt.steige`).
+    """
+    befunde = []
+    for halt in baue_perlenschnur(fahrt, telegramme, namen, soll).halte:
+        name = halt.name or halt.halt_id
+        abweichend: set[str] = set()
+        vorher = ""
+        for m, geltend in zip(halt.meldungen, halt.steige, strict=True):
+            gemeldet = f"gemeldet {_ortszeit(m.empfangen)}" if m.empfangen else "ohne Zeit"
+            if vorher and geltend != vorher:
+                if geltend:
+                    text = (
+                        f"Steigwechsel {name}: {vorher} → {geltend} ({gemeldet}) – "
+                        f"Fahrt {fahrt.fahrt}"
+                    )
+                    befunde.append(Befund("C13", HINWEIS, text, m.telegramm, m.zeile))
+                else:
+                    text = (
+                        f"Steig fehlt plötzlich: {name}, zuvor {vorher} ({gemeldet}) – "
+                        f"Fahrt {fahrt.fahrt}"
+                    )
+                    befunde.append(Befund("C13", WARNUNG, text, m.telegramm, m.zeile))
+            soll_abweichung = halt.soll_steig and geltend and geltend != halt.soll_steig
+            if soll_abweichung and geltend not in abweichend:
+                abweichend.add(geltend)
+                text = (
+                    f"Steig weicht vom Soll (REF-AUS) ab: {name} Soll {halt.soll_steig}, "
+                    f"gemeldet {geltend} – Fahrt {fahrt.fahrt}"
+                )
+                befunde.append(Befund("C13", HINWEIS, text, m.telegramm, m.zeile))
+            vorher = geltend
+    return befunde
+
+
 def _pruefe_doppelte_fahrten(fahrten: list[Fahrt]) -> list[Befund]:
     """C9: Je Soll-Fahrt höchstens eine Ist-Fahrt – ersatzweise über Linie, Start und Startzeit."""
     gruppen: dict[tuple[str, str, str], list[tuple[Fahrt, int, etree._Element]]] = defaultdict(list)
@@ -229,9 +293,11 @@ def pruefe_fahrtregeln(
     telegramme: list[Telegramm],
     mitschnitt_ende: datetime | None,
     namen: Mapping[str, str] | None = None,
+    sollfahrten: Mapping[str, SollFahrt] | None = None,
 ) -> list[Befund]:
-    """C4–C9 und C11 für alle Fahrten (Meldungen in zeitlicher Reihenfolge)."""
+    """C4–C9, C11, C13 und C14 für alle Fahrten (Meldungen in zeitlicher Reihenfolge)."""
     namen = namen or {}
+    sollfahrten = sollfahrten or {}
     befunde: list[Befund] = []
     for fahrt in fahrten:
         befunde += _pruefe_start_ende(fahrt)
@@ -239,5 +305,7 @@ def pruefe_fahrtregeln(
         befunde += _pruefe_real(fahrt, telegramme, namen)
         befunde += _pruefe_bis_zum_ende(fahrt, telegramme, mitschnitt_ende, namen)
         befunde += _pruefe_vorbei_ohne_real(fahrt, telegramme, namen)
+        befunde += _pruefe_steig(fahrt, telegramme, namen, sollfahrten.get(fahrt.schluessel))
+        befunde += _pruefe_prognose_moeglich(fahrt)
     befunde += _pruefe_doppelte_fahrten(fahrten)
     return befunde

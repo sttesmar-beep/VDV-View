@@ -213,7 +213,9 @@ def erstelle_app(
         fahrt = analyse.fahrt(index) if analyse else None
         if analyse is None or fahrt is None:
             raise HTTPException(404, "Fahrt nicht vorhanden")
-        perlenschnur = baue_perlenschnur(fahrt, analyse.telegramme, analyse.namen)
+        perlenschnur = baue_perlenschnur(
+            fahrt, analyse.telegramme, analyse.namen, analyse.sollfahrten.get(fahrt.schluessel)
+        )
         abgleich = None
         if mit_rmv:
             try:

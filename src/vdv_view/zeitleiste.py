@@ -45,6 +45,13 @@ class BefundSaeule:
 
 
 @dataclass
+class WerkzeugSaeule:
+    anzahl: int
+    fehler: bool  # mindestens ein …_ERROR/…_FAILURE im Abschnitt
+    text: str  # Arten mit Anzahl, z. B. „SYSTEM_LOG 2, SUBSCRIPTION_FAILURE 1“
+
+
+@dataclass
 class Zeitleiste:
     beginn: datetime
     schritt: timedelta
@@ -52,6 +59,8 @@ class Zeitleiste:
     spuren: list[Spur]
     befunde: list[BefundSaeule | None]
     neustarts: list[tuple[int, str]] = field(default_factory=list)  # (Abschnitt, Text)
+    # Ereignisse des Überwachungswerkzeugs je Abschnitt; leer, wenn es keine gibt
+    werkzeug: list[WerkzeugSaeule | None] = field(default_factory=list)
 
     def zeit(self, abschnitt: int) -> datetime:
         return self.beginn + self.schritt * abschnitt
@@ -78,9 +87,14 @@ def baue_zeitleiste(
     neustarts: list[tuple[datetime, str]] | None = None,
     schritt: timedelta | None = None,
     beginn: datetime | None = None,
+    werkzeug: list[tuple[datetime, str, bool]] | None = None,
 ) -> Zeitleiste | None:
-    """Säulen je Spur und Abschnitt; Beginn auf den Schritt abgerundet (Ortszeit-Minuten)."""
-    zeiten = [e.zeit for e in ereignisse] + [z for z, _ in befunde]
+    """Säulen je Spur und Abschnitt; Beginn auf den Schritt abgerundet (Ortszeit-Minuten).
+
+    `werkzeug`: (Zeit, Art, ist Fehler) je Ereignis des Überwachungswerkzeugs – eigene Zeile.
+    """
+    werkzeug = [w for w in werkzeug or [] if w[0].tzinfo is not None]
+    zeiten = [e.zeit for e in ereignisse] + [z for z, _ in befunde] + [w[0] for w in werkzeug]
     if not zeiten or any(z.tzinfo is None for z in zeiten):
         return None
     erste, letzte = min(zeiten), max(zeiten)
@@ -111,6 +125,22 @@ def baue_zeitleiste(
         bisher.anzahl += 1
         if SCHWEREN.index(b.schwere) < SCHWEREN.index(bisher.schwere):
             bisher.schwere = b.schwere
+    arten: list[dict[str, int]] = [{} for _ in range(anzahl_abschnitte)] if werkzeug else []
+    fehler = [False] * len(arten)
+    for zeit, art, ist_fehler in werkzeug:
+        i = abschnitt(zeit)
+        arten[i][art] = arten[i].get(art, 0) + 1
+        fehler[i] = fehler[i] or ist_fehler
+    werkzeug_saeulen = [
+        WerkzeugSaeule(
+            sum(je_art.values()),
+            fehler[i],
+            ", ".join(f"{a} {n}" for a, n in sorted(je_art.items())),
+        )
+        if je_art
+        else None
+        for i, je_art in enumerate(arten)
+    ]
     return Zeitleiste(
         beginn=beginn,
         schritt=schritt,
@@ -118,6 +148,7 @@ def baue_zeitleiste(
         spuren=[spuren[n] for n in sorted(spuren)],
         befunde=saeulen,
         neustarts=[(abschnitt(z), text) for z, text in neustarts or [] if z.tzinfo is not None],
+        werkzeug=werkzeug_saeulen,
     )
 
 

@@ -272,8 +272,8 @@ def _sekunden(differenz: timedelta) -> str:
 
 def _ruecksprung(
     regel: str, was: str, nummer: int, zeiten: list[_Zeitpunkt]
-) -> list[tuple[Befund, timedelta]]:
-    """Zeit sinkt von einem Halt zum nächsten (gleicher Halt: siehe C3)."""
+) -> list[tuple[Befund, timedelta, tuple[int, int]]]:
+    """Zeit sinkt von einem Halt zum nächsten (gleicher Halt: siehe C3); mit beiden Positionen."""
     ergebnis = []
     for vorher, nachher in zip(zeiten, zeiten[1:], strict=False):
         if nachher.halt != vorher.halt and nachher.zeit < vorher.zeit:
@@ -282,7 +282,8 @@ def _ruecksprung(
                 f"{was} springt zurück: {vorher.name} {vorher.roh} → {nachher.name} "
                 f"{nachher.roh} ({_sekunden(differenz)})"
             )
-            ergebnis.append((Befund(regel, FEHLER, text, nummer, nachher.zeile), differenz))
+            befund = Befund(regel, FEHLER, text, nummer, nachher.zeile)
+            ergebnis.append((befund, differenz, (vorher.halt, nachher.halt)))
     return ergebnis
 
 
@@ -299,8 +300,80 @@ def _abfahrt_vor_ankunft(nummer: int, zeiten: list[_Zeitpunkt], was: str) -> lis
     return befunde
 
 
-def _pruefe_ist_fahrt(nummer: int, fahrt: etree._Element) -> list[Befund]:
-    """C1–C3 für eine IstFahrt (jede Meldung für sich)."""
+def _text_von(element: etree._Element, pfad: str) -> str:
+    treffer = element.find("/".join("{*}" + teil for teil in pfad.split("/")))
+    return (treffer.text or "").strip() if treffer is not None else ""
+
+
+# C12: Status, deren Zeit schon eingetreten sein muss; Toleranz für abweichende Uhren
+C12_STATUS = ("Real", "Geschaetzt")
+C12_TOLERANZ = timedelta(minutes=2)
+
+
+def _zukunft(
+    nummer: int,
+    halte: list[etree._Element],
+    empfang: datetime | None,
+    fahrt: tuple[str, str],
+    gemeldet: set[tuple[str, ...]],
+) -> tuple[list[Befund], set[int]]:
+    """C12: Eine Zeit mit Status Real oder Geschaetzt liegt mehr als C12_TOLERANZ nach dem Empfang
+    des Telegramms. Je Fahrt und Halt (HaltID, Sollzeit) nur beim ersten Mal ein Befund; die
+    Positionen aller betroffenen Halte gehen an den Sammelhinweis zu C2."""
+    if empfang is None:
+        return [], set()
+    befunde: list[Befund] = []
+    positionen: set[int] = set()
+    for position, halt in enumerate(halte):
+        treffer = []
+        for art in ("Ankunft", "Abfahrt"):
+            status_element = _kind(halt, f"Ist{art}PrognoseStatus")
+            status = (status_element.text or "").strip() if status_element is not None else ""
+            element = _kind(halt, f"Ist{art}Prognose")
+            if status not in C12_STATUS or element is None:
+                continue
+            text = (element.text or "").strip()
+            zeit = lies_zeit(text)
+            if zeit is None or (zeit.tzinfo is None) != (empfang.tzinfo is None):
+                continue
+            if zeit - empfang > C12_TOLERANZ:
+                plan = _kind(halt, f"{art}szeit")
+                plan_roh = (plan.text or "").strip().split("T", 1)[-1] if plan is not None else "–"
+                treffer.append((status, art, text.split("T", 1)[-1], plan_roh, element))
+        if not treffer:
+            continue
+        positionen.add(position)
+        status, art, roh, plan_roh, element = treffer[-1]
+        halt_id = _kind(halt, "HaltID")
+        schluessel = (*fahrt, (halt_id.text or "") if halt_id is not None else "", art, plan_roh)
+        if schluessel in gemeldet:
+            continue
+        gemeldet.add(schluessel)
+        name_element = _kind(halt, "HaltestellenName")
+        if name_element is None or not (name_element.text or "").strip():
+            name_element = _kind(halt, "HaltID")
+        name = (name_element.text or "").strip() if name_element is not None else ""
+        text = (
+            f"{status}-Zeit liegt nach dem Empfang des Telegramms: {name} {art} {roh} "
+            f"(Plan {plan_roh})"
+        )
+        befunde.append(Befund("C12", FEHLER, text, nummer, _zeile(element)))
+    return befunde, positionen
+
+
+def _pruefe_ist_fahrt(
+    nummer: int,
+    fahrt: etree._Element,
+    empfang: datetime | None = None,
+    folgen: list[Befund] | None = None,
+    gemeldet: set[tuple[str, ...]] | None = None,
+) -> list[Befund]:
+    """C1–C3 und C12 für eine IstFahrt (jede Meldung für sich).
+
+    `folgen` sammelt C2-Fehler, an denen ein Halt mit C12 beteiligt ist (für den Sammelhinweis).
+    """
+    folgen = [] if folgen is None else folgen
+    gemeldet = set() if gemeldet is None else gemeldet
     halte = [h for h in fahrt if isinstance(h.tag, str) and _name(h) == "IstHalt"]
     soll = _zeitpunkte(halte, ("Ankunftszeit", "Abfahrtszeit"))
     prognose = _zeitpunkte(
@@ -311,10 +384,18 @@ def _pruefe_ist_fahrt(nummer: int, fahrt: etree._Element) -> list[Befund]:
     befunde: list[Befund] = []
     komplett = _kind(fahrt, "Komplettfahrt")
     if komplett is not None and (komplett.text or "").strip() == "true":
-        befunde += [b for b, _ in _ruecksprung("C1", "Sollzeit", nummer, soll)]
-    for befund, differenz in _ruecksprung("C2", "Prognose", nummer, prognose):
+        befunde += [b for b, _, _ in _ruecksprung("C1", "Sollzeit", nummer, soll)]
+    kennung = (
+        _text_von(fahrt, "FahrtRef/FahrtID/FahrtBezeichner"),
+        _text_von(fahrt, "FahrtRef/FahrtID/Betriebstag"),
+    )
+    c12, in_zukunft = _zukunft(nummer, halte, empfang, kennung, gemeldet)
+    befunde += c12
+    for befund, differenz, (vorher, nachher) in _ruecksprung("C2", "Prognose", nummer, prognose):
         if differenz < C2_GRENZE:
             befund = Befund("C2", HINWEIS, befund.text, befund.telegramm, befund.zeile)
+        elif {vorher, nachher} & in_zukunft:
+            folgen.append(befund)
         befunde.append(befund)
     befunde += _abfahrt_vor_ankunft(nummer, soll, "Soll")
     befunde += _abfahrt_vor_ankunft(nummer, prognose, "Prognose")
@@ -323,14 +404,27 @@ def _pruefe_ist_fahrt(nummer: int, fahrt: etree._Element) -> list[Befund]:
 
 
 def pruefe_plausibilitaet(telegramme: list[Telegramm]) -> list[Befund]:
-    """C1–C3 für alle IstFahrten aller lesbaren Telegramme."""
+    """C1–C3 und C12 für alle IstFahrten aller lesbaren Telegramme; dazu ein Sammelhinweis C12,
+    wenn C2-Fehler Halte mit C12 betreffen (Folgefehler statt eigener Rücksprünge)."""
     befunde: list[Befund] = []
+    folgen: list[Befund] = []
+    gemeldet: set[tuple[str, ...]] = set()
     for telegramm in telegramme:
         if telegramm.wurzel is None:
             continue
         for element in telegramm.wurzel.iter(etree.Element):
             if _name(element) == "IstFahrt":
-                befunde += _pruefe_ist_fahrt(telegramm.nummer, element)
+                befunde += _pruefe_ist_fahrt(
+                    telegramm.nummer, element, telegramm.zeit, folgen, gemeldet
+                )
+    if folgen:
+        alle = sum(1 for b in befunde if b.regel == "C2" and b.schwere == FEHLER)
+        text = (
+            f"{len(folgen)} von {alle} C2-Fehlern betreffen einen Halt mit C12 (Geschaetzt- oder "
+            "Real-Zeit nach dem Empfang) – vermutlich Folge davon, kein eigener Rücksprung der "
+            "Prognose"
+        )
+        befunde.append(Befund("C12", HINWEIS, text, folgen[0].telegramm, folgen[0].zeile))
     return befunde
 
 

@@ -275,6 +275,10 @@ class Generator:
             liste += neue
         for plan in plaene[::2]:
             jetzt += timedelta(seconds=self.zufall.randint(5, 40))
+            # Real-Zeiten erst melden, wenn sie vorbei sind (sonst C12): nach dem letzten
+            # erreichten Halt (Sollzeit + Verspätung der Folgemeldung)
+            erreicht = plan.halte[len(plan.halte) // 2 - 1][2] + plan.verspaetung
+            jetzt = max(jetzt, erreicht + timedelta(minutes=1, seconds=30))
             neue, jetzt = self._abruf(jetzt, plan, folge=True)
             liste += neue
         # Statusabfrage mit ungültiger Antwort (DatenVersionID fehlt) + Prüfvermerk

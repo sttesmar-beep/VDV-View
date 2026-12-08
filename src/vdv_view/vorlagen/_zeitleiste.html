@@ -1,8 +1,10 @@
-{# Zeitleiste als SVG: je Dienst Säulen (Telegramme je Abschnitt), Befunde in Schwerefarbe, Neustarts als Linien.
+{# Zeitleiste als SVG: je Dienst Säulen (Telegramme je Abschnitt), Befunde in Schwerefarbe, Ereignisse des
+   Überwachungswerkzeugs (rot bei Fehlern), Neustarts als Linien.
    Klick auf eine Säule öffnet das erste Telegramm des Abschnitts. #}
 {% set B = 5 %}{% set L = 64 %}{% set H = 30 %}
 {% set breite = L + z.abschnitte * B %}
-{% set hoehe = (z.spuren|length) * H + 20 + 18 %}
+{% set W = 20 if z.werkzeug else 0 %}
+{% set hoehe = (z.spuren|length) * H + 20 + W + 18 %}
 <svg class="zeitleiste" id="zeitleiste" viewBox="0 0 {{ breite }} {{ hoehe }}" role="img"
      aria-label="Zeitleiste: Telegramme je {{ z.minuten }} min und Dienst, Befunde, Neustarts" preserveAspectRatio="none" style="aspect-ratio: {{ breite }} / {{ hoehe }}">
 {% for s in z.spuren %}{% set y = loop.index0 * H %}
@@ -17,8 +19,14 @@
 {% for saeule in z.befunde %}{% if saeule %}
   <a href="/analyse/{{ kennung }}/telegramm/{{ saeule.telegramm }}"><rect class="saeule {{ saeule.schwere|lower }}" x="{{ L + loop.index0 * B + 0.5 }}" y="{{ yb + 4 }}" width="{{ B - 1 }}" height="12"><title>{{ z.zeit(loop.index0)|ortszeit('%H:%M') }}: {{ saeule.anzahl }} Befund{{ 'e' if saeule.anzahl != 1 }}, schwerster {{ saeule.schwere }} – {{ saeule.text }}</title></rect></a>
 {% endif %}{% endfor %}
+{% if z.werkzeug %}{% set yw = yb + 20 %}
+  <text class="spurname" x="0" y="{{ yw + 14 }}">Werkzeug</text>
+{% for saeule in z.werkzeug %}{% if saeule %}
+  <a href="#werkzeug"><rect class="saeule {{ 'fehler' if saeule.fehler else 'werkzeug' }}" x="{{ L + loop.index0 * B + 0.5 }}" y="{{ yw + 4 }}" width="{{ B - 1 }}" height="12"><title>{{ z.zeit(loop.index0)|ortszeit('%H:%M') }}: {{ saeule.anzahl }} Ereignis{{ 'se' if saeule.anzahl != 1 }} des Werkzeugs – {{ saeule.text }}</title></rect></a>
+{% endif %}{% endfor %}
+{% endif %}
 {% for abschnitt, text in z.neustarts %}
-  <line class="neustart" x1="{{ L + abschnitt * B + B / 2 }}" x2="{{ L + abschnitt * B + B / 2 }}" y1="0" y2="{{ yb + 20 }}"><title>{{ text }}</title></line>
+  <line class="neustart" x1="{{ L + abschnitt * B + B / 2 }}" x2="{{ L + abschnitt * B + B / 2 }}" y1="0" y2="{{ yb + 20 + W }}"><title>{{ text }}</title></line>
 {% endfor %}
 {% for i in z.achse() %}
   <text class="achse" x="{{ L + i * B }}" y="{{ hoehe - 3 }}">{{ z.zeit(i)|ortszeit('%H:%M') }}</text>

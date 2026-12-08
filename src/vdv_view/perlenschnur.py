@@ -19,6 +19,7 @@ from lxml import etree
 from vdv_view.einlesen import Telegramm, lies_zeit
 from vdv_view.fahrten import Fahrt, zeilenbereich
 from vdv_view.pruefung import FEHLER, HINWEIS, SCHWEREN, WARNUNG, Befund
+from vdv_view.sollfahrten import SollFahrt, steig
 
 # Perlenfarben in Anzeigereihenfolge (Legende, Spalten der Fahrtenliste)
 ZUSTAENDE = ("real", "prognose", "soll", "hinweis", "warnung", "fehler")
@@ -57,6 +58,7 @@ class HaltMeldung:
     status_ab: str
     merkmale: tuple[str, ...]  # z. B. Durchfahrt, Einsteigeverbot
     zeile: int
+    steig: str = ""  # AbfahrtssteigText, sonst AnkunftssteigText
 
 
 @dataclass
@@ -67,10 +69,33 @@ class Halt:
     name: str = ""
     meldungen: list[HaltMeldung] = field(default_factory=list)
     befunde: list[Befund] = field(default_factory=list)
+    soll_steig: str = ""  # Steig laut REF-AUS, sofern vorhanden
 
     @property
     def letzte(self) -> HaltMeldung:
         return self.meldungen[-1]
+
+    @property
+    def steige(self) -> list[str]:
+        """Geltender Steig nach jeder Meldung: Teilmeldungen (Komplettfahrt=false) ohne Steig lassen
+        den zuvor gemeldeten gelten; nur eine Komplettfahrt ohne Steig nimmt ihn weg."""
+        geltend, ergebnis = "", []
+        for m in self.meldungen:
+            if m.steig or m.komplettfahrt:
+                geltend = m.steig
+            ergebnis.append(geltend)
+        return ergebnis
+
+    @property
+    def steig(self) -> str:
+        """Zuletzt geltender Steig (leer, wenn keiner gemeldet ist)."""
+        return self.steige[-1]
+
+    @property
+    def steig_alt(self) -> str:
+        """Zuvor geltender, anderer Steig (Wechsel, C13), sonst leer."""
+        steige = self.steige
+        return next((s for s in reversed(steige[:-1]) if s and s != steige[-1]), "")
 
     def _letzter_wert(self, attribut: str) -> datetime | None:
         for meldung in reversed(self.meldungen):
@@ -160,6 +185,7 @@ def _halt_meldung(
         status_ab=_text(halt, "IstAbfahrtPrognoseStatus"),
         merkmale=merkmale,
         zeile=zeilenbereich(halt)[0],
+        steig=steig(halt),
     )
 
 
@@ -194,11 +220,15 @@ def _nach_sollzeit(halte: list[Halt]) -> list[Halt]:
 
 
 def baue_perlenschnur(
-    fahrt: Fahrt, telegramme: list[Telegramm], namen: Mapping[str, str] | None = None
+    fahrt: Fahrt,
+    telegramme: list[Telegramm],
+    namen: Mapping[str, str] | None = None,
+    soll: SollFahrt | None = None,
 ) -> Perlenschnur:
     """Halte und Meldungen der Fahrt zusammenführen; Befunde den Halten zuordnen.
 
-    Halte ohne gesendeten Namen bekommen ihn aus `namen` (Mitschnitt, Haltestellenliste).
+    Halte ohne gesendeten Namen bekommen ihn aus `namen` (Mitschnitt, Haltestellenliste); mit der
+    Soll-Fahrt aus REF-AUS (`soll`) auch den Soll-Steig.
     """
     halte: list[Halt] = []
     zeit_je_nummer = {t.nummer: t.zeit for t in telegramme}
@@ -231,6 +261,8 @@ def baue_perlenschnur(
     halte = _nach_sollzeit(halte)
     for halt in halte:
         halt.name = halt.name or (namen or {}).get(halt.halt_id, "")
+        soll_halt = soll.halt(halt.halt_id, halt.sollzeit) if soll else None
+        halt.soll_steig = soll_halt.steig if soll_halt else ""
     fahrt_befunde = []
     for befund in fahrt.befunde:
         treffer = next(

@@ -104,6 +104,14 @@ nur auf Knopfdruck (drei Abfragen je Fahrt).
 gestrichelte Linie = Neustart des Partners (`StartDienstZst`). Klick auf eine Säule öffnet das erste
 Telegramm des Abschnitts. Beim Test-Anzeiger zeigt ein Streifen unter dem Regler die Meldungen je
 Minute (farbig mit Befund); Klick stellt den Regler auf diese Minute.
+Ereignisse des Überwachungswerkzeugs ohne XML (CSV-Export: `SUBSCRIPTION_FAILURE`, `SYSTEM_LOG`,
+`CONNECTION_ERROR`, `CONTENT_ERROR` …) stehen in einer eigenen Zeile „Werkzeug“ (rot = Fehler) und als
+Tabelle unter „Kommunikation“.
+
+**Soll-Ist mit REF-AUS** (wenn der Mitschnitt REF-AUS enthält): fehlende und nie gemeldete Fahrten,
+abweichende Halte und Sollzeiten (Regel C10). In der Perlenschnur steht am Halt der Steig aus AUS,
+bei Wechsel ~~alt~~ **neu**, und in Klammern der Soll-Steig aus REF-AUS, wenn er abweicht (Regel C13);
+Excel-Blatt „Halte“ mit den Spalten „Steig“ und „Steig Soll“.
 
 **Vergleichen** (im Prüfergebnis, sobald mehrere Prüfungen offen sind): eine frühere Prüfung wählen,
 z. B. vor einer Korrektur beim Hersteller. Die Seite zeigt je Regel die Anzahl vorher/nachher und je

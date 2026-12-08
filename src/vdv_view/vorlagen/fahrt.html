@@ -68,6 +68,7 @@
   <div class="haltinfo">
     <div class="haltname">{{ h.name or h.halt_id }} {% if h.name %}<span class="gedaempft">{{ h.halt_id }}</span>{% endif %}
       {% for merkmal in m.merkmale %}<span class="marke-schwere hinweis">{{ merkmal }}</span> {% endfor %}
+      {% if h.steig or h.steig_alt or h.soll_steig %}<span class="haltsteig">Steig {% if h.steig_alt %}<del title="Steig vorher">{{ h.steig_alt }}</del> <ins title="Steig neu">{{ h.steig or '?' }}</ins>{% else %}{{ h.steig or '–' }}{% endif %}{% if h.soll_steig and h.soll_steig != h.steig %} <span class="gedaempft" title="Soll-Steig laut REF-AUS">(Soll {{ h.soll_steig }})</span>{% endif %}</span>{% endif %}
     </div>
     {% if rmv and rmv.fahrt %}{% set rh = rmv.je_halt.get(loop.index0) %}
     <div class="rmvinfo">
@@ -95,7 +96,7 @@
     <details>
       <summary>{{ h.meldungen|length }} Meldung{{ 'en' if h.meldungen|length != 1 }}</summary>
       <table class="liste meldungen">
-        <thead><tr><th>Telegramm</th><th>Empfangen</th><th>Soll an/ab</th><th>Prognose an</th><th>Prognose ab</th><th>Status an/ab</th><th>Merkmale</th></tr></thead>
+        <thead><tr><th>Telegramm</th><th>Empfangen</th><th>Soll an/ab</th><th>Prognose an</th><th>Prognose ab</th><th>Status an/ab</th><th>Steig</th><th>Merkmale</th></tr></thead>
         <tbody>
         {% for hm in h.meldungen %}
         <tr>
@@ -105,6 +106,7 @@
           <td>{{ hm.prognose_an|ortszeit('%H:%M:%S') }}</td>
           <td>{{ hm.prognose_ab|ortszeit('%H:%M:%S') }}</td>
           <td>{{ hm.status_an or '–' }} / {{ hm.status_ab or '–' }}</td>
+          <td>{{ hm.steig or '–' }}</td>
           <td>{{ hm.merkmale|join(', ') }}</td>
         </tr>
         {% endfor %}

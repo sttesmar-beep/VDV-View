@@ -1,12 +1,12 @@
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:43:04.900000002Z
+ TIME=2026-01-15T22:59:14.400000002Z
  ID=20260115:00000030
 VDVVersion: V2015a
  
 Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht vollstÃ¤ndig. '{DatenVersionID}' wird erwartet.
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <StatusAntwort>
-  <Status Zst="2026-01-15T23:43:04+01:00" Ergebnis="ok"></Status>
+  <Status Zst="2026-01-15T23:59:14+01:00" Ergebnis="ok"></Status>
   <DatenBereit>false</DatenBereit>
   <StartDienstZst>2026-01-15T23:40:00+01:00</StartDienstZst>
 </StatusAntwort>
@@ -18,11 +18,11 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:43:04.900000000Z
+ TIME=2026-01-15T22:59:14.400000000Z
  ID=20260115:0000002f
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <StatusAntwort>
-  <Status Zst="2026-01-15T23:43:04+01:00" Ergebnis="ok"></Status>
+  <Status Zst="2026-01-15T23:59:14+01:00" Ergebnis="ok"></Status>
   <DatenBereit>false</DatenBereit>
   <StartDienstZst>2026-01-15T23:40:00+01:00</StartDienstZst>
 </StatusAntwort>
@@ -34,9 +34,9 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:43:04.900000000Z
+ TIME=2026-01-15T22:59:14.400000000Z
  ID=20260115:0000002e
-<?xml version="1.0" encoding="ISO-8859-1"?><StatusAnfrage Sender="PRUEF" Zst="2026-01-15T23:43:04+01:00"/>
+<?xml version="1.0" encoding="ISO-8859-1"?><StatusAnfrage Sender="PRUEF" Zst="2026-01-15T23:59:14+01:00"/>
 
 
  SUBSCRIPTION_ID=1
@@ -46,7 +46,7 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  BLOCKREF=3004
  LINE_ID=L2
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:54.900000001Z
+ TIME=2026-01-15T22:59:04.400000001Z
  ID=20260115:0000002d
 
  CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
@@ -55,11 +55,11 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:54.900000000Z
+ TIME=2026-01-15T22:59:04.400000000Z
  ID=20260115:0000002c
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <DatenAbrufenAntwort>
-  <Bestaetigung Zst="2026-01-15T23:42:54+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <Bestaetigung Zst="2026-01-15T23:59:04+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
   <WeitereDaten>false</WeitereDaten>
   <AUSNachricht AboID="1">
     <IstFahrt>
@@ -118,9 +118,9 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:54.850000000Z
+ TIME=2026-01-15T22:59:04.350000000Z
  ID=20260115:0000002b
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:42:54+01:00">
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:59:04+01:00">
     <DatensatzAlle>false</DatensatzAlle>
 </DatenAbrufenAnfrage>
 
@@ -131,10 +131,10 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:54.800000000Z
+ TIME=2026-01-15T22:59:04.300000000Z
  ID=20260115:0000002a
 <?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
-    <Bestaetigung Zst="2026-01-15T23:42:54+01:00" Ergebnis="ok" Fehlernummer="0"/>
+    <Bestaetigung Zst="2026-01-15T23:59:04+01:00" Ergebnis="ok" Fehlernummer="0"/>
 </DatenBereitAntwort>
 
 
@@ -144,9 +144,9 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:54.800000000Z
+ TIME=2026-01-15T22:59:04.300000000Z
  ID=20260115:00000029
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:42:54+01:00"/>
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:59:04+01:00"/>
 
 
  SUBSCRIPTION_ID=1
@@ -156,7 +156,7 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  BLOCKREF=3002
  LINE_ID=L3
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:19.800000001Z
+ TIME=2026-01-15T22:58:29.300000001Z
  ID=20260115:00000028
 
  CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
@@ -165,11 +165,11 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:19.800000000Z
+ TIME=2026-01-15T22:58:29.300000000Z
  ID=20260115:00000027
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <DatenAbrufenAntwort>
-  <Bestaetigung Zst="2026-01-15T23:42:19+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <Bestaetigung Zst="2026-01-15T23:58:29+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
   <WeitereDaten>false</WeitereDaten>
   <AUSNachricht AboID="1">
     <IstFahrt>
@@ -256,9 +256,9 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:19.750000000Z
+ TIME=2026-01-15T22:58:29.250000000Z
  ID=20260115:00000026
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:42:19+01:00">
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:58:29+01:00">
     <DatensatzAlle>false</DatensatzAlle>
 </DatenAbrufenAnfrage>
 
@@ -269,10 +269,10 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:19.700000000Z
+ TIME=2026-01-15T22:58:29.200000000Z
  ID=20260115:00000025
 <?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
-    <Bestaetigung Zst="2026-01-15T23:42:19+01:00" Ergebnis="ok" Fehlernummer="0"/>
+    <Bestaetigung Zst="2026-01-15T23:58:29+01:00" Ergebnis="ok" Fehlernummer="0"/>
 </DatenBereitAntwort>
 
 
@@ -282,9 +282,9 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:19.700000000Z
+ TIME=2026-01-15T22:58:29.200000000Z
  ID=20260115:00000024
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:42:19+01:00"/>
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:58:29+01:00"/>
 
 
  SUBSCRIPTION_ID=1
@@ -294,7 +294,7 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  BLOCKREF=3000
  LINE_ID=L1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:09.700000001Z
+ TIME=2026-01-15T22:55:06.100000001Z
  ID=20260115:00000023
 
  CONTEXT_PATH=/PRUEF/aus/datenabrufen.xml/
@@ -303,11 +303,11 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:09.700000000Z
+ TIME=2026-01-15T22:55:06.100000000Z
  ID=20260115:00000022
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <DatenAbrufenAntwort>
-  <Bestaetigung Zst="2026-01-15T23:42:09+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
+  <Bestaetigung Zst="2026-01-15T23:55:06+01:00" Ergebnis="ok" Fehlernummer="0"></Bestaetigung>
   <WeitereDaten>false</WeitereDaten>
   <AUSNachricht AboID="1">
     <IstFahrt>
@@ -394,9 +394,9 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:09.650000000Z
+ TIME=2026-01-15T22:55:06.050000000Z
  ID=20260115:00000021
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:42:09+01:00">
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenAbrufenAnfrage Sender="PRUEF" Zst="2026-01-15T23:55:06+01:00">
     <DatensatzAlle>false</DatensatzAlle>
 </DatenAbrufenAnfrage>
 
@@ -407,10 +407,10 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REPLY
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:09.600000000Z
+ TIME=2026-01-15T22:55:06.000000000Z
  ID=20260115:00000020
 <?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAntwort>
-    <Bestaetigung Zst="2026-01-15T23:42:09+01:00" Ergebnis="ok" Fehlernummer="0"/>
+    <Bestaetigung Zst="2026-01-15T23:55:06+01:00" Ergebnis="ok" Fehlernummer="0"/>
 </DatenBereitAntwort>
 
 
@@ -420,9 +420,9 @@ Line 6: cvc-complex-type.2.4.b: Content des Elements 'StatusAntwort' ist nicht v
  MESSAGE_REQUEST_OR_REPLY=REQUEST
  CONTENT_TYPE=text/xml; charset=ISO-8859-1
  SATELLITE_SYSTEM=Test Leitstelle Kuenstlich 
- TIME=2026-01-15T22:42:09.600000000Z
+ TIME=2026-01-15T22:55:06.000000000Z
  ID=20260115:0000001f
-<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:42:09+01:00"/>
+<?xml version="1.0" encoding="ISO-8859-1"?><DatenBereitAnfrage Sender="TEST" Zst="2026-01-15T23:55:06+01:00"/>
 
 
  SUBSCRIPTION_ID=1

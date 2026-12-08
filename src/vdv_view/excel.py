@@ -262,13 +262,16 @@ def _halte(blatt: Worksheet, analyse: Analyse) -> None:
             "Abweichung min",
             "Perle",
             "Merkmale",
+            "Steig",
+            "Steig Soll",
             "Meldungen",
             "Befunde",
         ],
-        [5, 8, 22, 12, 5, 22, 30, 20, 20, 20, 20, 10, 10, 10, 15, 20, 10, 80],
+        [5, 8, 22, 12, 5, 22, 30, 20, 20, 20, 20, 10, 10, 10, 15, 20, 8, 8, 10, 80],
     )
     for nr, fahrt in enumerate(analyse.fahrten, start=1):
-        halte = baue_perlenschnur(fahrt, analyse.telegramme, analyse.namen).halte
+        soll = analyse.sollfahrten.get(fahrt.schluessel)
+        halte = baue_perlenschnur(fahrt, analyse.telegramme, analyse.namen, soll).halte
         for position, halt in enumerate(halte, 1):
             letzte = halt.letzte
             _zeile(
@@ -290,6 +293,8 @@ def _halte(blatt: Worksheet, analyse: Analyse) -> None:
                     halt.abweichung_minuten,
                     PERLENNAMEN[halt.zustand],
                     ", ".join(letzte.merkmale) or None,
+                    halt.steig or None,
+                    halt.soll_steig or None,
                     len(halt.meldungen),
                     " | ".join(f"{b.schwere} {b.regel}: {b.text}" for b in halt.befunde) or None,
                 ],
