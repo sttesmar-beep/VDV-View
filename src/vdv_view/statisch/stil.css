@@ -202,3 +202,4 @@ section.rmv .knopf { margin-right: 0.75rem; }
 .tafelverlauf { margin-top: 0.4rem; font-size: 0.9rem; }
 .tafelverlauf summary { cursor: pointer; color: var(--gedaempft); }
 .tafelverlauf .frueher { opacity: 0.75; margin: 0.4rem 0 0 0.75rem; border-left: 3px solid #d6dae1; padding-left: 0.6rem; }
+#statustabelle { margin-top: 1.25rem; }

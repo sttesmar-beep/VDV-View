@@ -132,7 +132,18 @@ Je Anzeiger zeigt eine nachgebaute Tafel den Stand zu einer wählbaren Zeit T (`
 ## Stufe d – Kommunikation (Abonnement-Ablauf)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |
 |---|---|---|---|---|---|
-| D1 | Auf jede Anfrage folgt eine Antwort; Antwortzeiten werden ausgewertet | 453 5.1 | Warnung | alle | geplant |
-| D2 | Nach `DatenBereitAnfrage` folgt ein `DatenAbrufen` | 453 5.1.3/5.1.4 | Warnung | alle | geplant |
-| D3 | `WeitereDaten=true` führt zu einem weiteren Abruf | 453 5.1.4.2 | Warnung | alle | geplant |
-| D4 | Status-Abfragen ohne große Lücken; `StartDienstZst`-Wechsel = Neustart des Partners | 453 5.1.6–5.1.8 | Hinweis | alle | geplant |
+| D1 | Auf jede Anfrage folgt eine Antwort; Antworten ab 5 s werden gemeldet | 453 5.1 | Warnung (fehlt), Hinweis (ab 5 s; Art ganz ohne Antworten: ein Sammelhinweis) | alle | umgesetzt (mit Test) |
+| D2 | Nach `DatenBereitAnfrage` folgt ein `DatenAbrufen` | 453 5.1.3/5.1.4 | Hinweis ab 60 s, Warnung ab 120 s oder fehlend | alle | umgesetzt (mit Test) |
+| D3 | `WeitereDaten=true` führt binnen 10 s zu einem weiteren Abruf | 453 5.1.4.2 | Warnung | alle | umgesetzt (mit Test) |
+| D4 | Status-Abfragen ohne große Lücken (über doppeltem Takt); `StartDienstZst`-Wechsel = Neustart des Partners | 453 5.1.6–5.1.8 | Hinweis | alle | umgesetzt (mit Test) |
+
+Umsetzung D1–D4 (`kommunikation.py`): Anfragen und Antworten werden je Dienst und Art gepaart; eine
+Antwort gehört zur jüngsten offenen Anfrage davor. Eine fehlende Antwort zählt erst, wenn der
+Mitschnitt noch 30 s weiterläuft; D2 und D3 analog mit 120 s bzw. 10 s. Ein `StartDienstZst`, das
+älter ist als ein schon gesehenes, gilt nicht als Neustart. Ohne Empfangszeiten (reines XML) laufen
+die Regeln nicht; die Übersicht „Kommunikation“ zählt dann nur. Uhrzeiten in den Texten in Ortszeit.
+Gegenprobe mit echten Mitschnitten: AUS (2 Mitschnitte) je 1 Hinweis D1 (Antwort 6,7 s bzw. 5,2 s);
+MITBUS 1 Warnung D2 (Abruf nach 198 s); DFI: Sammelhinweis D1 (78 DatenBereitAnfrage ohne Antwort im
+Mitschnitt), 2 Hinweise D1 (Abo-Antworten über 5 s), D2 1 Hinweis + 1 Warnung (203 s), D4 1 Lücke
+(203 s bei Takt 60 s) und 1 Neustart des DFI-Systems (StartDienstZst 13:49:04Z, 14:49 Ortszeit) –
+die Fahrtkennungen, die E6 als doppelt meldet, tauchen ab 14:54 auf.

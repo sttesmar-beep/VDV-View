@@ -12,13 +12,14 @@ import threading
 import time
 from collections import Counter, OrderedDict
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import cached_property
 
 from vdv_view.dfi import Anzeiger, DfiAbfahrt, anzeiger_uebersicht, pruefe_dfi, sammle_abfahrten
 from vdv_view.einlesen import Eingabe, EinleseFehler, Telegramm, lies_eingabe, nummeriere
 from vdv_view.fahrten import Fahrt, ordne_befunde, sammle_fahrten
 from vdv_view.fahrtregeln import pruefe_fahrtregeln
+from vdv_view.kommunikation import Kommunikation, kommunikation, pruefe_kommunikation
 from vdv_view.perlenschnur import ZUSTAENDE, zaehle_zustaende
 from vdv_view.pruefung import (
     SCHWEREN,
@@ -139,6 +140,11 @@ class Analyse:
         )
 
     @cached_property
+    def kommunikation(self) -> Kommunikation:
+        """Abo-Ablauf je Dienst und Art (dieselbe Paarung wie D1)."""
+        return kommunikation(self.telegramme)
+
+    @cached_property
     def anzeiger(self) -> list[Anzeiger]:
         """DFI-Übersicht je Anzeiger (auch abonnierte ohne Abfahrten)."""
         return anzeiger_uebersicht(self.abfahrten, self.telegramme, self.befunde)
@@ -187,6 +193,7 @@ def analysiere(
     a2 = pruefe_schema(telegramme, verzeichnis, ergebnis.version)
     befunde = a1 + a2 + pruefe_vermerke(telegramme, a2) + pruefe_fachregeln(telegramme)
     befunde += pruefe_plausibilitaet(telegramme)
+    befunde += pruefe_kommunikation(telegramme)
     fahrten = sammle_fahrten(telegramme)
     zeiten = [t.zeit for t in telegramme if t.zeit is not None]
     befunde += pruefe_fahrtregeln(fahrten, telegramme, max(zeiten) if zeiten else None)
@@ -217,6 +224,10 @@ def analysiere(
         dauer,
     )
     return analyse
+
+
+def _dauer(wert: timedelta | None) -> str:
+    return f"{wert.total_seconds():.3f} s" if wert is not None else "–"
 
 
 def zusammenfassung(analyse: Analyse) -> str:
@@ -250,6 +261,16 @@ def zusammenfassung(analyse: Analyse) -> str:
         f"{a.meldungen} Meldungen | Ist={a.ist} Soll={a.soll} | "
         f"Befunde {'/'.join(str(n) for n in a.befunde.values())}"
         for a in analyse.anzeiger
+    ]
+    zeilen += [
+        f"Kommunikation: {z.dienst} {z.art} | {z.anfragen} Anfragen, {z.antworten} Antworten, "
+        f"{z.ohne_antwort} ohne Antwort | Median {_dauer(z.median)}, max {_dauer(z.maximum)}"
+        for z in analyse.kommunikation.zeilen
+    ]
+    zeilen += [
+        f"Status: {s.dienst} | {s.anfragen} Anfragen | Takt {_dauer(s.takt)} | "
+        f"{s.luecken} Lücken | {len(s.neustarts)} Neustarts"
+        for s in analyse.kommunikation.status
     ]
     zeilen += [f"Hinweis: {h}" for h in analyse.hinweise]
     return "\n".join(zeilen) + "\n"

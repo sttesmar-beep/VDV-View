@@ -61,6 +61,10 @@ Zurückblättern erhalten.
 Ist-Zeit enthält, und die Fahrten ganz ohne Echtzeit; die Kachel oben zeigt den Wert über alle
 Fahrten. Gezählt wird unabhängig von Befunden (ein Halt mit Befund behält seine Echtzeit).
 
+**Kommunikation** zeigt je Dienst und Art (Status, DatenBereit, DatenAbrufen, Abo …) Anfragen,
+Antworten, fehlende Antworten und Antwortzeiten, dazu den Takt der Status-Abfragen, Lücken und
+Neustarts des Partners (Regeln D1–D4).
+
 **Anzeiger (DFI)** erscheint, wenn der Mitschnitt DFI-Daten enthält: je Anzeiger (AZBID) Abo,
 Abfahrten, Meldungen, Anteil mit Status „Ist“, erste/letzte Meldung und Befunde der Regeln E1–E6.
 Abonnierte Anzeiger ohne Abfahrten stehen mit 0 (rot) in der Liste – Klick auf „Abfahrten“ sortiert

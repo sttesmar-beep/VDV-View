@@ -46,5 +46,9 @@ Fahrt: L3 | RÜCK | 5#L3 | 2026-01-15 | 2 Meldungen | 6 Halte | Befunde 0/0/2 | 
 Linie: L1 | 2 Fahrten, 0 ohne Echtzeit | Halte real=3 prognose=9 soll=0 | Echtzeit 100%
 Linie: L2 | 2 Fahrten, 0 ohne Echtzeit | Halte real=2 prognose=8 soll=0 | Echtzeit 100%
 Linie: L3 | 2 Fahrten, 0 ohne Echtzeit | Halte real=2 prognose=10 soll=0 | Echtzeit 100%
+Kommunikation: AUS DatenAbrufen | 18 Anfragen, 18 Antworten, 0 ohne Antwort | Median 0.050 s, max 0.050 s
+Kommunikation: AUS DatenBereit | 18 Anfragen, 18 Antworten, 0 ohne Antwort | Median 0.000 s, max 0.000 s
+Kommunikation: AUS Status | 2 Anfragen, 2 Antworten, 0 ohne Antwort | Median 0.000 s, max 0.000 s
+Status: AUS | 2 Anfragen | Takt – | 0 Lücken | 0 Neustarts
 Hinweis: export.csv: 9 Zeile(n) ohne XML übersprungen.
 Hinweis: Keine XSD-Schemas geladen – Schemaprüfung übersprungen. Einmalig ausführen: uv run python -m vdv_view.quellen

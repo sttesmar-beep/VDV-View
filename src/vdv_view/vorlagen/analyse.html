@@ -97,6 +97,40 @@
 </table>
 {% endif %}
 
+{% set k = analyse.kommunikation %}
+{% if k.zeilen %}
+<h2 id="kommunikation">Kommunikation <span class="gedaempft">– Anfragen und Antworten je Dienst (Regeln D1–D4); Antwortzeit = Empfang Antwort − Empfang Anfrage</span></h2>
+<table class="liste sortierbar" id="kommunikationstabelle">
+  <thead><tr><th>Dienst</th><th>Art</th><th class="zahl">Anfragen</th><th class="zahl">Antworten</th><th class="zahl">ohne Antwort</th>
+  <th class="zahl">Antwortzeit Median</th><th class="zahl">Antwortzeit max.</th></tr></thead>
+  <tbody>
+  {% for z in k.zeilen %}
+  <tr>
+    <td>{{ z.dienst }}</td><td>{{ z.art }}</td><td class="zahl">{{ z.anfragen }}</td><td class="zahl">{{ z.antworten }}</td>
+    <td class="zahl{{ ' fehlerzahl' if z.ohne_antwort }}">{{ z.ohne_antwort or '' }}</td>
+    <td class="zahl" data-wert="{{ z.median.total_seconds() if z.median is not none else -1 }}">{{ '%.2f s'|format(z.median.total_seconds()) if z.median is not none else '–' }}</td>
+    <td class="zahl" data-wert="{{ z.maximum.total_seconds() if z.maximum is not none else -1 }}">{{ '%.2f s'|format(z.maximum.total_seconds()) if z.maximum is not none else '–' }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if k.status %}
+<table class="liste" id="statustabelle">
+  <thead><tr><th>Dienst</th><th class="zahl">Status-Abfragen</th><th class="zahl">üblicher Takt</th><th class="zahl">Lücken</th><th>Neustarts des Partners (StartDienstZst)</th></tr></thead>
+  <tbody>
+  {% for s in k.status %}
+  <tr>
+    <td>{{ s.dienst }}</td><td class="zahl">{{ s.anfragen }}</td>
+    <td class="zahl">{{ '%d s'|format(s.takt.total_seconds()) if s.takt is not none else '–' }}</td>
+    <td class="zahl{{ ' fehlerzahl' if s.luecken }}">{{ s.luecken or '' }}</td>
+    <td>{% for antwort, alt, neu in s.neustarts %}<a href="/analyse/{{ analyse.kennung }}/telegramm/{{ antwort.nummer }}">{{ antwort.zeit|ortszeit('%H:%M:%S') }}</a> <span class="gedaempft">(neu: {{ neu }})</span>{{ ', ' if not loop.last }}{% else %}–{% endfor %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endif %}
+
 {% if analyse.anzeiger %}
 <h2 id="anzeiger">Anzeiger (DFI) <span class="gedaempft">({{ analyse.anzeiger|length }}) – Abfahrten je Anzeiger; abonnierte Anzeiger ohne Abfahrten sind stumm; Klick auf den Anzeiger zeigt die Tafel</span></h2>
 <table class="liste sortierbar" id="anzeigertabelle">
