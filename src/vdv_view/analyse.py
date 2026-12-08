@@ -11,15 +11,30 @@ import secrets
 import threading
 import time
 from collections import Counter, OrderedDict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import cached_property
 
-from vdv_view.dfi import Anzeiger, DfiAbfahrt, anzeiger_uebersicht, pruefe_dfi, sammle_abfahrten
+from vdv_view.dfi import (
+    Anzeiger,
+    DfiAbfahrt,
+    anzeiger_uebersicht,
+    pruefe_dfi,
+    pruefe_ursache_doppelt,
+    sammle_abfahrten,
+)
 from vdv_view.einlesen import Eingabe, EinleseFehler, Telegramm, lies_eingabe, nummeriere
 from vdv_view.fahrten import Fahrt, ordne_befunde, sammle_fahrten
 from vdv_view.fahrtregeln import pruefe_fahrtregeln
-from vdv_view.kommunikation import Kommunikation, kommunikation, pruefe_kommunikation
+from vdv_view.haltestellen import halt_ids, namen_aus_mitschnitt, namen_info
+from vdv_view.kommunikation import (
+    Kommunikation,
+    kommunikation,
+    neustarts,
+    ortszeit,
+    pruefe_kommunikation,
+)
 from vdv_view.perlenschnur import ZUSTAENDE, zaehle_zustaende
 from vdv_view.pruefung import (
     SCHWEREN,
@@ -33,6 +48,7 @@ from vdv_view.pruefung import (
     pruefe_vermerke,
 )
 from vdv_view.schemas import SchemaVerzeichnis, VersionsErgebnis, erkenne_version
+from vdv_view.zeitleiste import Ereignis, Zeitleiste, baue_zeitleiste
 
 log = logging.getLogger(__name__)
 
@@ -96,6 +112,9 @@ class Analyse:
     dauer_sekunden: float
     hinweise: list[str] = field(default_factory=list)
     abfahrten: list[DfiAbfahrt] = field(default_factory=list, repr=False)  # DFI
+    # Haltestellennamen (HaltID → Name) aus Mitschnitt und Haltestellenliste, dazu die Herkunft
+    namen: dict[str, str] = field(default_factory=dict, repr=False)
+    namen_info: str = ""
 
     @property
     def gruppen(self) -> list[BefundGruppe]:
@@ -145,9 +164,34 @@ class Analyse:
         return kommunikation(self.telegramme)
 
     @cached_property
+    def zeitleiste(self) -> Zeitleiste | None:
+        """Telegramme je Dienst, Befunde und Neustarts über die Zeit (nur mit Empfangszeiten)."""
+        zeit = {t.nummer: t.zeit for t in self.telegramme}
+        ereignisse = [
+            Ereignis(t.zeit, t.dienst or "–", t.nummer) for t in self.telegramme if t.zeit
+        ]
+        befunde = [(z, b) for b in self.befunde if (z := zeit.get(b.telegramm)) is not None]
+        starts = [
+            (n.zeit, f"Neustart {n.dienst} um {ortszeit(n.zeit)}")
+            for n in neustarts(self.telegramme)
+        ]
+        return baue_zeitleiste(ereignisse, befunde, starts)
+
+    @cached_property
+    def regeln(self) -> list[tuple[str, str, int]]:
+        """(Regel, schwerste Schwere, Anzahl) je Regel mit Befunden – für die Berichtsauswahl."""
+        je_regel: dict[str, list[Befund]] = {}
+        for befund in self.befunde:
+            je_regel.setdefault(befund.regel, []).append(befund)
+        return [
+            (regel, min((b.schwere for b in liste), key=SCHWEREN.index), len(liste))
+            for regel, liste in sorted(je_regel.items(), key=lambda e: _natuerlich(e[0]))
+        ]
+
+    @cached_property
     def anzeiger(self) -> list[Anzeiger]:
         """DFI-Übersicht je Anzeiger (auch abonnierte ohne Abfahrten)."""
-        return anzeiger_uebersicht(self.abfahrten, self.telegramme, self.befunde)
+        return anzeiger_uebersicht(self.abfahrten, self.telegramme, self.befunde, self.namen)
 
     def fahrt(self, index: int) -> Fahrt | None:
         """Fahrt nach Position in der (sortierten) Fahrtenliste, ab 1."""
@@ -162,9 +206,15 @@ class Analyse:
 
 
 def analysiere(
-    rohdaten: list[tuple[str, bytes]], verzeichnis: SchemaVerzeichnis, version: str = ""
+    rohdaten: list[tuple[str, bytes]],
+    verzeichnis: SchemaVerzeichnis,
+    version: str = "",
+    liste: Mapping[str, str] | None = None,
 ) -> Analyse:
-    """Führt alle Schritte aus. Wirft EinleseFehler, wenn nichts lesbar ist."""
+    """Führt alle Schritte aus. Wirft EinleseFehler, wenn nichts lesbar ist.
+
+    `liste`: Haltestellennamen (HaltID → Name) für Halte, die im Mitschnitt keinen Namen haben.
+    """
     beginn = time.perf_counter()
     eingaben: list[Eingabe] = []
     hinweise: list[str] = []
@@ -194,11 +244,14 @@ def analysiere(
     befunde = a1 + a2 + pruefe_vermerke(telegramme, a2) + pruefe_fachregeln(telegramme)
     befunde += pruefe_plausibilitaet(telegramme)
     befunde += pruefe_kommunikation(telegramme)
+    aus_mitschnitt = namen_aus_mitschnitt(telegramme)
+    namen = {**(liste or {}), **aus_mitschnitt}
     fahrten = sammle_fahrten(telegramme)
     zeiten = [t.zeit for t in telegramme if t.zeit is not None]
-    befunde += pruefe_fahrtregeln(fahrten, telegramme, max(zeiten) if zeiten else None)
+    befunde += pruefe_fahrtregeln(fahrten, telegramme, max(zeiten) if zeiten else None, namen)
     abfahrten = sammle_abfahrten(telegramme)
-    befunde += pruefe_dfi(abfahrten)
+    befunde += pruefe_dfi(abfahrten, max(zeiten) if zeiten else None)
+    befunde += pruefe_ursache_doppelt(befunde, telegramme, neustarts(telegramme))
     ordne_befunde(fahrten, befunde)
     zaehle_zustaende(fahrten, telegramme)
     dauer = time.perf_counter() - beginn
@@ -213,6 +266,8 @@ def analysiere(
         dauer_sekunden=dauer,
         hinweise=hinweise,
         abfahrten=abfahrten,
+        namen=namen,
+        namen_info=namen_info(halt_ids(telegramme), aus_mitschnitt, liste or {}),
     )
     log.info(
         "Analyse %s: %d Telegramme, Version %s, %d Befunde, %d Fahrten in %.1f s",
@@ -293,3 +348,8 @@ class Ablage:
     def hole(self, kennung: str) -> Analyse | None:
         with self._sperre:
             return self._daten.get(kennung)
+
+    def alle(self) -> list[Analyse]:
+        """Alle abgelegten Analysen, neueste zuerst (für den Vergleich)."""
+        with self._sperre:
+            return list(reversed(self._daten.values()))

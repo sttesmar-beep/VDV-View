@@ -155,7 +155,8 @@ section.rmv .knopf { margin-right: 0.75rem; }
 /* Test-Anzeiger (DFI): dunkle Tafel mit Bernstein-Schrift wie ein LED-Anzeiger */
 .tafelsteuerung { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; margin: 1rem 0; }
 .tafelregler { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 22rem; }
-.tafelregler input { flex: 1; }
+.tafelregler input { width: 100%; margin: 0; }
+.reglerspalte { flex: 1; display: flex; flex-direction: column; gap: 0.15rem; }
 #tafelzeit { font-variant-numeric: tabular-nums; font-weight: 650; min-width: 3.5rem; }
 .tafel { --tafel-schrift: #ffb000; background: #121417; color: var(--tafel-schrift); border-radius: 10px;
   padding: 0.9rem 1.1rem 1rem; max-width: 52rem; box-shadow: inset 0 0 0 3px #2b2f36;
@@ -239,3 +240,44 @@ section.rmv .knopf { margin-right: 0.75rem; }
 .tafelmeldung.gewaehlt { box-shadow: 0 0 0 4px var(--farbe); background: #fffbea; }
 .mit-auswahl tr[data-abfahrt]:not(.gewaehlt), .mit-auswahl .tafelmeldung:not(.gewaehlt) { opacity: 0.4; }
 .mit-auswahl tr[data-abfahrt].beruehrt:not(.gewaehlt), .mit-auswahl .tafelmeldung.beruehrt:not(.gewaehlt) { opacity: 0.8; }
+
+/* Mängelbericht: Auswahl im Prüfergebnis */
+.berichtsform fieldset { border: 1px solid #d6dae1; border-radius: 8px; padding: 0.5rem 1rem 0.8rem; margin: 0.5rem 0 1rem; }
+.berichtsform legend { font-weight: 650; padding: 0 0.3rem; }
+.berichtsform p { margin: 0.2rem 0 0.5rem; font-size: 0.9rem; }
+.berichtsregeln { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin-bottom: 0.6rem; }
+.berichtsregeln label { white-space: nowrap; cursor: pointer; }
+.berichtsanmerkung { display: flex; flex-direction: column; gap: 0.2rem; max-width: 40rem; margin-bottom: 0.6rem; font-size: 0.9rem; }
+
+/* Zeitleiste */
+.zeitleiste { width: 100%; height: auto; display: block; margin: 0.5rem 0 1rem; background: #fff; border: 1px solid #d6dae1; border-radius: 8px; padding: 0.4rem; box-sizing: border-box; }
+.zeitleiste .spurname, .zeitleiste .achse { font-size: 9px; fill: #59636e; }
+.zeitleiste .grundlinie { stroke: #d6dae1; stroke-width: 0.5; }
+.zeitleiste .balken { fill: #4c8bd9; }
+.zeitleiste a:hover .balken, .zeitleiste a:focus .balken { fill: #0b4ea2; }
+.zeitleiste .saeule.fehler { fill: #cf222e; } .zeitleiste .saeule.warnung { fill: #d4a106; } .zeitleiste .saeule.hinweis { fill: #7aa7d9; }
+.zeitleiste .neustart { stroke: #8250df; stroke-width: 1.5; stroke-dasharray: 3 2; }
+.streifen { display: grid; grid-template-columns: repeat(var(--minuten), minmax(1px, 1fr)); height: 1.8rem; align-items: end;
+  gap: 0 1px; margin: 0 8px; border-bottom: 1px solid #d6dae1; }
+.streifen .minute { grid-row: 1; height: max(4px, var(--hoehe)); min-height: 4px; padding: 0; border: 0; border-radius: 1px 1px 0 0;
+  background: #8fb3e0; cursor: pointer; }
+.streifen .minute:hover, .streifen .minute:focus-visible { background: #0b4ea2; outline: none; }
+.streifen .minute.fehler { background: #cf222e; } .streifen .minute.warnung { background: #d4a106; } .streifen .minute.hinweis { background: #4c8bd9; }
+.streifen-hinweis { font-size: 0.8rem; margin: -0.6rem 0 0.8rem; }
+
+/* Vergleich zweier Prüfungen */
+.vergleichsform { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin: 0.6rem 0 1rem; }
+.vergleichsform select { max-width: 40rem; }
+.zustand { display: inline-block; border-radius: 4px; padding: 0 0.4rem; font-size: 0.85rem; font-weight: 600; }
+.zustand.weg, .zustand.weniger { background: #dafbe1; color: #116329; }
+.zustand.neu, .zustand.mehr { background: #ffebe9; color: #a40e26; }
+.zustand.geblieben, .zustand.gleich { background: #eaeef2; color: #424a53; }
+
+/* Quittierte Befunde: bekannt und gemeldet – grau statt farbig */
+.befunde tr.quittiert td { color: #777; }
+.befunde tr.quittiert .marke-schwere { background: #ddd; color: #555; border-color: #bbb; }
+.befunde td.quittung { min-width: 12em; }
+.befunde td.quittung .vermerk { font-style: italic; }
+.quittungsform { display: inline; }
+details.quittieren form { display: flex; flex-direction: column; gap: 0.3em; margin-top: 0.3em; }
+button.klein { font-size: 0.8em; padding: 0.1em 0.4em; }

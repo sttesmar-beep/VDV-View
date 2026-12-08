@@ -10,6 +10,7 @@ prüft später Regel C1 an den Komplettfahrten – nicht an dieser Darstellung.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -192,8 +193,13 @@ def _nach_sollzeit(halte: list[Halt]) -> list[Halt]:
     return [halte[i] for i in reihenfolge]
 
 
-def baue_perlenschnur(fahrt: Fahrt, telegramme: list[Telegramm]) -> Perlenschnur:
-    """Halte und Meldungen der Fahrt zusammenführen; Befunde den Halten zuordnen."""
+def baue_perlenschnur(
+    fahrt: Fahrt, telegramme: list[Telegramm], namen: Mapping[str, str] | None = None
+) -> Perlenschnur:
+    """Halte und Meldungen der Fahrt zusammenführen; Befunde den Halten zuordnen.
+
+    Halte ohne gesendeten Namen bekommen ihn aus `namen` (Mitschnitt, Haltestellenliste).
+    """
     halte: list[Halt] = []
     zeit_je_nummer = {t.nummer: t.zeit for t in telegramme}
     bereiche: dict[int, list[tuple[int, int, Halt]]] = {}
@@ -223,6 +229,8 @@ def baue_perlenschnur(fahrt: Fahrt, telegramme: list[Telegramm]) -> Perlenschnur
             nachfolger = next((h for h in reihe[1:] if h in halte), None)
             halte.insert(halte.index(nachfolger) if nachfolger else len(halte), halt)
     halte = _nach_sollzeit(halte)
+    for halt in halte:
+        halt.name = halt.name or (namen or {}).get(halt.halt_id, "")
     fahrt_befunde = []
     for befund in fahrt.befunde:
         treffer = next(

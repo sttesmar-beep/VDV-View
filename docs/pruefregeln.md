@@ -66,6 +66,7 @@ und dem Halt zugeordnet, in deren XML die Zeile liegt (Anzeige in der Perlenschn
 | C8 | Eine gemeldete Fahrt wird bis zum Ende gemeldet (Abbruch mitten in der Fahrt) | 6.1.6 | Hinweis | 2.x | umgesetzt (mit Test) |
 | C9 | Je Soll-Fahrt höchstens eine referenzierende Ist-Fahrt | 5.2.2.2.1 | Warnung | 2.x | umgesetzt (mit Test, Ersatzprüfung ohne REF-AUS) |
 | C10 | Abgleich mit REF-AUS: zu jeder IstFahrt gibt es eine SollFahrt, außer `Zusatzfahrt` | 6.1.10/11 | Warnung | 2.x | geplant (braucht REF-AUS im Mitschnitt) |
+| C11 | Ein Halt vor dem letzten Halt mit Real-Zeit wurde selbst als `Real` oder `Geschaetzt` gemeldet (sonst übersprungen, Ortung verpasst, nicht nachgemeldet) | 454 6.1.9 | Hinweis | 2.x | umgesetzt (mit Test) |
 
 Umsetzung C1–C3: Jede Meldung (IstFahrt) wird für sich geprüft, in der Halt-Reihenfolge der Meldung,
 je Halt erst Ankunft, dann Abfahrt. Prognosen verschiedener Meldungen werden bewusst nicht
@@ -83,6 +84,11 @@ letzte Meldung mindestens 10 min vor dem geplanten Ende liegt (mit kleineren Sch
 an echten Mitschnitten 42 bzw. 17 meist scheinbare Treffer). Der C8-Text zeigt Ortszeit, weil Telegramm-
 zeiten (+01:00) und Mitschnittzeiten (UTC) sonst gemischt erscheinen. C9 ohne REF-AUS als Ersatz: gleiche Linie, gleicher StartHalt und
 gleiche Startzeit bei verschiedenen Fahrtkennungen; nur Warnung, weil Verstärkerfahrten so aussehen können.
+C11: „vorbei“ ist jeder Halt der Perlenschnur vor dem letzten Halt, der irgendwann `Real` war.
+Abgeschlossen ist ein Halt, wenn irgendeine Meldung für ihn `Real` oder `Geschaetzt` (ohne Stopp
+vorbei) meldet; Halte mit `Durchfahrt` oder `FaelltAus` zählen nicht. Befund an der letzten Meldung
+des Halts mit deren Status. Gegenprobe (MITBUS): ohne `Geschaetzt` als abgeschlossen ergab die Probe
+509 Scheintreffer in 79 Fahrten; so 6 Hinweise in 4 Fahrten (4× zuletzt `Unbekannt`, 2× `Prognose`).
 
 ## Stufe c (DFI) – Plausibilität je Abfahrt am Anzeiger (VDV 453)
 Eine Abfahrt ist eine Fahrt an einem Anzeiger: AZBID + FahrtBezeichner + Betriebstag + HstSeqZaehler.
@@ -93,8 +99,9 @@ Eine Abfahrt ist eine Fahrt an einem Anzeiger: AZBID + FahrtBezeichner + Betrieb
 | E2 | Planzeit (Ankunft, Abfahrt) einer Abfahrt ändert sich nicht zwischen Meldungen | 6.3.8.3.1.4, 6.3.8.3.1.6 | Warnung | 2.x | umgesetzt (mit Test) |
 | E3 | `FahrtStatus=Ist` nur mit Prognosezeit (Ankunft oder Abfahrt) | 6.3.8.3.1.5, 6.3.8.3.1.7 | Warnung | 2.x | umgesetzt (mit Test) |
 | E4 | Prognose springt zwischen zwei Meldungen nicht zurück | 6.3.8.1 | Hinweis ab 5 min, Warnung ab 15 min | 2.x | umgesetzt (mit Test) |
-| E5 | Abfahrt verschwindet vor ihrer Zeit ohne Löschmeldung | 6.3.8.1, 6.3.8.2 | Hinweis | 2.x | zurückgestellt: Daten kommen nur bei Änderung (Hysterese), Probe ergab 284 von 727 Abfahrten als Scheinbefund |
+| E5 | Abfahrt verschwindet vor ihrer Zeit ohne Löschmeldung: `VerfallZst` liegt vor der maßgeblichen Zeit und bis dahin kommt keine neuere Meldung | 6.3.8.1, 6.3.8.2 | Hinweis | 2.x | umgesetzt (mit Test); eng gefasst, siehe unten |
 | E6 | Dieselbe Abfahrt (Linie, Ziel, Planzeit) steht nicht mit zwei Fahrtkennungen gleichzeitig am Anzeiger | 6.3.8.3.1 | Warnung | 2.x | umgesetzt (mit Test) |
+| E7 | Häufen sich E6-Warnungen nach einem Neustart des Partners (D4), wird der Neustart als vermutliche Ursache genannt (Sammelhinweis) | 453 5.1.8, 6.3.8.3.1 | Hinweis | 2.x | umgesetzt (mit Test) |
 
 Umsetzung E1–E4 (`dfi.py`): E4 vergleicht die maßgebliche Prognose (Abfahrt, sonst Ankunft)
 aufeinanderfolgender Meldungen derselben Abfahrt; Prognosen nach vorn (mehr Verspätung) sind erlaubt.
@@ -108,6 +115,17 @@ nach den Tafel-Regeln noch auf dem Anzeiger steht; Befund an der später eingetr
 176 Warnungen an 69 Anzeigern, jeweils gleiche Fahrt mit geändertem letztem Teil der Fahrtkennung
 (z. B. `…#803110480900` → `…#803246860900`); ein weiterer Fall zu Recht ohne Befund, weil die alte
 Kennung eine Minute vor Eintreffen der neuen verfallen war.
+E5 nutzt dieselbe maßgebliche Zeit wie die Tafel (Prognose, sonst Plan; Ausfälle bis zur Planzeit).
+Ausbleibende Meldungen allein sind kein Befund (Hysterese; die erste Probe „letzte Meldung lange vor
+der Abfahrt“ ergab 284 von 727 Abfahrten als Scheintreffer). Ohne neuere Meldung zählt der Fall nur,
+wenn der Mitschnitt bis zur Verfallszeit läuft. Gegenprobe: im echten DFI-Mitschnitt liegt die
+`VerfallZst` in 2357 von 2368 Meldungen genau auf der Abfahrt, sonst danach – 0 Befunde.
+E7 ordnet jede E6-Warnung (Empfangszeit ihres Telegramms) dem letzten Neustart desselben Dienstes
+davor zu (Zeitpunkt = neuer `StartDienstZst`). Ein Hinweis entsteht, wenn nach einem Neustart
+mindestens 3 und mindestens 80 % aller E6-Warnungen des Dienstes liegen; der Befund steht an der
+StatusAntwort mit dem neuen Wert. Gegenprobe: 176 von 176 E6-Warnungen (69 Anzeiger) nach dem
+Neustart um 14:49:04 Ortszeit, die erste nach 5 min; ohne Neustart, mit nur 2 Warnungen oder wenn die
+meisten schon vorher auftreten, kein Hinweis.
 
 ### Test-Anzeiger (keine Prüfregel, Darstellung)
 Je Anzeiger zeigt eine nachgebaute Tafel den Stand zu einer wählbaren Zeit T (`dfi.tafel`, Kapitel

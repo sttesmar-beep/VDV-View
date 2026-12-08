@@ -81,6 +81,14 @@ Gegenstück hervor. Ein Klick auf Tafelzeile oder Meldungskopf markiert beide mi
 das XML und die früheren Meldungen auf und blendet den Rest blass; ein zweiter Klick hebt das auf.
 Auf schmalen Fenstern (unter 1100 Pixel) stehen die Meldungen unter der Tafel.
 
+**Haltestellennamen** kommen aus dem Mitschnitt (`HaltestellenName` im IstHalt, Soll-Halte aus
+REF-AUS, bei DFI `StartHst`/`ZielHst` mit langem Namen). Für Halte ohne Namen kannst du eine eigene
+Liste hinterlegen: `%LOCALAPPDATA%\VDV-View\haltestellen.csv` (oder Pfad in der Umgebungsvariable
+`VDV_VIEW_HALTESTELLEN`), zwei Spalten HaltID und Name, Trenner `;`, `,` oder Tab, mit oder ohne
+Kopfzeile; bei mehr Spalten werden die Spalten `HaltID` (oder `DHID`) und `Name` genommen. Ein im
+Mitschnitt gesendeter Name geht vor. Im Prüfergebnis steht, wie viele Namen woher kommen; Anzeiger
+heißen wie ihre Haltestelle.
+
 **Bei RMV nachsehen** (auf der Seite einer Fahrt) fragt die RMV-Fahrgastinformation ab und zeigt je
 Halt, was Fahrgäste dort sehen: Echtzeit (Prognose oder vom RMV korrigiert), Abweichung zur letzten
 ITCS-Prognose, Steig, Ausfall. Voraussetzungen: Mitschnitt mit DHIDs als HaltID (z. B.
@@ -89,9 +97,37 @@ RMV-Schlüssel. Der Schlüssel steht in `%LOCALAPPDATA%\VDV-View\rmv-zugang.txt`
 eine Zeile) oder in der Umgebungsvariable `VDV_VIEW_RMV_ZUGANG` – nie im Repository. Abgefragt wird
 nur auf Knopfdruck (drei Abfragen je Fahrt).
 
+**Zeitleiste** (im Prüfergebnis, nur mit Empfangszeiten): je Dienst die Telegramme pro Zeitabschnitt
+(1 bis 60 min, je nach Länge des Mitschnitts), darunter die Befunde in der Farbe des schwersten,
+gestrichelte Linie = Neustart des Partners (`StartDienstZst`). Klick auf eine Säule öffnet das erste
+Telegramm des Abschnitts. Beim Test-Anzeiger zeigt ein Streifen unter dem Regler die Meldungen je
+Minute (farbig mit Befund); Klick stellt den Regler auf diese Minute.
+
+**Vergleichen** (im Prüfergebnis, sobald mehrere Prüfungen offen sind): eine frühere Prüfung wählen,
+z. B. vor einer Korrektur beim Hersteller. Die Seite zeigt je Regel die Anzahl vorher/nachher und je
+Befundmuster, ob es weg, neu oder geblieben ist. Befunde gelten als gleich, wenn Regel, Schwere und Text
+übereinstimmen; Uhrzeiten, Datumsangaben und Sekundenwerte im Text zählen nicht. Es bleiben die letzten
+5 Prüfungen im Speicher.
+
+**Quittieren** (Spalte „Quittung“ der Befundtabelle): einen bekannten Mangel mit Vermerk markieren,
+z. B. „gemeldet an Hersteller am 08.12., Ticket 4711“, wahlweise für alle Befunde der Regel. Die Zeile
+erscheint dann grau, auch in späteren Prüfungen (gleiche Regel, gleicher Text ohne Uhrzeiten); „aufheben“
+nimmt die Quittung zurück. Die Excel-Datei zeigt sie in den Spalten „Quittiert“ und „Quittiert am“.
+Ablage: `%LOCALAPPDATA%\VDV-View\quittungen.json` oder `VDV_VIEW_QUITTUNGEN`. Eine unlesbare
+Datei wird vor dem nächsten Speichern als `quittungen.json.kaputt-<Zeit>` aufgehoben.
+
+**Mängelbericht** (im Prüfergebnis über der Befundtabelle): ganze Regeln oder einzelne Befunde
+ankreuzen, optional eine Anmerkung schreiben, „Mängelbericht erstellen“. Der Bericht öffnet sich in
+einem neuen Fenster: Kopfdaten des Mitschnitts, je Regel Beschreibung und Kapitel, bis zu 5 Belege mit
+XML-Ausschnitt (Zeilennummern wie im Telegramm, Befundzeile hervorgehoben) und die Liste aller
+gewählten Befunde. „Drucken / als PDF speichern“ oder „Als HTML-Datei herunterladen“ – die Datei ist
+eigenständig und lässt sich so weitergeben.
+
 **Als Excel herunterladen** (oben im Prüfergebnis) liefert eine Arbeitsmappe mit den Blättern
 Übersicht, Befunde (mit Linie und Fahrt), Linien (Echtzeit-Quote), Fahrten (wie die Fahrtenliste) und Halte (je Fahrt die
-Perlenschnur: Soll, letzte Prognose, Status, Abweichung, Perlenfarbe, Befunde am Halt). Zeiten in
+Perlenschnur: Soll, letzte Prognose, Status, Abweichung, Perlenfarbe, Befunde am Halt). Mit DFI-Daten
+kommen Anzeiger (wie die Übersicht) und Abfahrten (je Abfahrt letzte Meldung und alle Befunde E1–E7)
+dazu, mit Abo-Ablauf das Blatt Kommunikation (Antwortzeiten, Status-Takt, Lücken, Neustarts). Zeiten in
 Ortszeit; alle Tabellen mit Filter und fixierter Kopfzeile.
 
 Die VDV-Version wird erkannt (Vorgabe > Prüfvermerk > Probe gegen alle Schemas; bei Gleichstand

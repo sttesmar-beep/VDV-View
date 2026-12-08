@@ -35,7 +35,7 @@ def median(werte: list[timedelta]) -> timedelta:
     return (geordnet[mitte - 1] + geordnet[mitte]) / 2
 
 
-def _uhrzeit(wert: datetime) -> str:
+def ortszeit(wert: datetime) -> str:
     """Empfangszeit in Ortszeit des Rechners (wie in der Oberfläche), z. B. 14:51:00."""
     return wert.astimezone().strftime("%H:%M:%S")
 
@@ -169,6 +169,26 @@ def _status(
     return ergebnis
 
 
+@dataclass(frozen=True)
+class Neustart:
+    """Neustart des Partners (D4), z. B. als Ursache für Folgefehler (E7)."""
+
+    dienst: str
+    zeit: datetime  # neuer StartDienstZst, sonst Empfang der StatusAntwort
+    telegramm: Telegramm  # die StatusAntwort mit dem neuen Wert
+
+
+def neustarts(telegramme: list[Telegramm]) -> list[Neustart]:
+    """Alle Neustarts des Partners mit Zeitpunkt, je Dienst in Reihenfolge."""
+    ergebnis = []
+    for takt, _ in _status(telegramme):
+        for antwort, _alt, neu in takt.neustarts:
+            zeit = lies_zeit(neu) or antwort.zeit
+            if zeit is not None:
+                ergebnis.append(Neustart(takt.dienst, zeit, antwort))
+    return ergebnis
+
+
 def _neuer(zeit: datetime | None, wert: str, bisher: tuple[datetime | None, str]) -> bool:
     """Neuer Start, wenn später als der jüngste bekannte (ein älterer Wert ist kein Neustart)."""
     alt_zeit, alt_wert = bisher
@@ -223,7 +243,7 @@ def _pruefe_d1(telegramme: list[Telegramm], ende: datetime) -> list[Befund]:
             if paar.antwort is None:
                 if anfrage.zeit is not None and ende - anfrage.zeit >= D1_NACHLAUF:
                     text = (
-                        f"Keine Antwort auf {art}{ANFRAGE} ({dienst}) um {_uhrzeit(anfrage.zeit)}"
+                        f"Keine Antwort auf {art}{ANFRAGE} ({dienst}) um {ortszeit(anfrage.zeit)}"
                     )
                     befunde.append(Befund("D1", WARNUNG, text, anfrage.nummer, _zeile(anfrage)))
             elif (dauer := paar.dauer) is not None and dauer >= D1_LANGSAM:
@@ -251,7 +271,7 @@ def _pruefe_d2_d3(telegramme: list[Telegramm], ende: datetime) -> list[Befund]:
             if abruf is None or abruf.zeit is None:
                 if ende - t.zeit >= D2_WARNUNG:
                     text = (
-                        f"Nach DatenBereitAnfrage ({dienst}) um {_uhrzeit(t.zeit)} "
+                        f"Nach DatenBereitAnfrage ({dienst}) um {ortszeit(t.zeit)} "
                         "folgt kein DatenAbrufen"
                     )
                     befunde.append(Befund("D2", WARNUNG, text, t.nummer, _zeile(t)))
@@ -261,7 +281,7 @@ def _pruefe_d2_d3(telegramme: list[Telegramm], ende: datetime) -> list[Befund]:
                 schwere = WARNUNG if dauer >= D2_WARNUNG else HINWEIS
                 text = (
                     f"DatenAbrufen erst {round(dauer.total_seconds())} s nach DatenBereitAnfrage "
-                    f"({dienst}) um {_uhrzeit(t.zeit)}"
+                    f"({dienst}) um {ortszeit(t.zeit)}"
                 )
                 befunde.append(Befund("D2", schwere, text, t.nummer, _zeile(t)))
         elif t.art == "DatenAbrufenAntwort" and _text(t, "WeitereDaten") == "true":
@@ -275,7 +295,7 @@ def _pruefe_d2_d3(telegramme: list[Telegramm], ende: datetime) -> list[Befund]:
                 if abruf is not None and abruf.zeit is not None
                 else "kein"
             )
-            text = f"WeitereDaten=true ({dienst}) um {_uhrzeit(t.zeit)}, aber {nach} weiterer Abruf"
+            text = f"WeitereDaten=true ({dienst}) um {ortszeit(t.zeit)}, aber {nach} weiterer Abruf"
             befunde.append(Befund("D3", WARNUNG, text, t.nummer, _zeile(t)))
     return befunde
 
@@ -289,7 +309,7 @@ def _pruefe_d4(telegramme: list[Telegramm]) -> list[Befund]:
             text = (
                 f"Lücke bei StatusAnfrage ({takt.dienst}): "
                 f"{round(abstand.total_seconds())} s zwischen "
-                f"{_uhrzeit(telegramm.zeit - abstand)} und {_uhrzeit(telegramm.zeit)} "
+                f"{ortszeit(telegramm.zeit - abstand)} und {ortszeit(telegramm.zeit)} "
                 f"(üblich {round(takt.takt.total_seconds())} s)"
             )
             befunde.append(Befund("D4", HINWEIS, text, telegramm.nummer, _zeile(telegramm)))

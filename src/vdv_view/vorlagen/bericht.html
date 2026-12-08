@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+{# Mängelbericht: eigenständige Datei (Stil eingebettet, keine Verweise auf das Werkzeug) #}
+{% set a = bericht.analyse %}
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mängelbericht {{ a.zeitraum[0]|ortszeit('%d.%m.%Y') if a.zeitraum else '' }} – VDV-View</title>
+<style>
+  body { font-family: system-ui, "Segoe UI", sans-serif; color: #1f2328; margin: 2rem auto; max-width: 62rem; padding: 0 1.25rem; line-height: 1.45; }
+  h1 { margin-bottom: 0.2rem; } h2 { margin-top: 2.2rem; border-bottom: 2px solid #d0d7de; padding-bottom: 0.25rem; }
+  .gedaempft { color: #59636e; } .kopf th { text-align: left; padding-right: 1.5rem; font-weight: 600; vertical-align: top; }
+  table { border-collapse: collapse; } .liste { width: 100%; font-size: 0.9rem; margin-top: 0.6rem; }
+  .liste th, .liste td { border-bottom: 1px solid #d0d7de; padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+  .schwere { display: inline-block; border-radius: 4px; padding: 0 0.4rem; font-size: 0.8rem; font-weight: 600; }
+  .schwere.fehler { background: #ffebe9; color: #a40e26; } .schwere.warnung { background: #fff8c5; color: #7d4e00; } .schwere.hinweis { background: #ddf4ff; color: #0550ae; }
+  .anmerkung { background: #f6f8fa; border-left: 4px solid #0969da; padding: 0.6rem 0.9rem; white-space: pre-wrap; }
+  .beleg { margin: 1rem 0 1.4rem; break-inside: avoid; } .beleg p { margin: 0.2rem 0; }
+  pre { background: #0d1117; color: #e6edf3; padding: 0.5rem 0; border-radius: 6px; overflow-x: auto; font-size: 0.78rem; margin: 0.4rem 0 0; }
+  pre span { display: block; padding: 0 0.75rem; white-space: pre; } pre .nr { display: inline-block; width: 3.5rem; color: #7d8590; text-align: right; margin-right: 1rem; user-select: none; padding: 0; }
+  pre .markiert { background: rgba(255, 211, 106, 0.25); color: #ffe9a8; }
+  .knoepfe { position: sticky; top: 0; background: #fff; padding: 0.5rem 0; display: flex; gap: 0.75rem; }
+  .knoepfe a, .knoepfe button { font: inherit; padding: 0.35rem 0.9rem; border-radius: 6px; border: 1px solid #0969da; background: #0969da; color: #fff; text-decoration: none; cursor: pointer; }
+  @media print { .knoepfe { display: none; } body { margin: 0; max-width: none; } pre { white-space: pre-wrap; } h2 { break-after: avoid; } }
+</style>
+</head>
+<body>
+{% if knoepfe %}
+<div class="knoepfe">
+  <button type="button" onclick="window.print()">Drucken / als PDF speichern</button>
+  <a href="?{{ abfrage }}&amp;datei=1">Als HTML-Datei herunterladen</a>
+</div>
+{% endif %}
+<h1>Mängelbericht</h1>
+<p class="gedaempft">Erstellt {{ bericht.erstellt.strftime('%d.%m.%Y %H:%M') }} mit VDV-View {{ version }}</p>
+<table class="kopf">
+  <tr><th>Mitschnitt</th><td>{% for e in a.eingaben %}{{ e.name }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+  <tr><th>Zeitraum</th><td>{% if a.zeitraum %}{{ a.zeitraum[0]|ortszeit }} – {{ a.zeitraum[1]|ortszeit }} (Ortszeit){% else %}–{% endif %}</td></tr>
+  <tr><th>VDV-Version</th><td>{{ a.version.version or '–' }}</td></tr>
+  <tr><th>Telegramme</th><td>{{ a.telegramme|length }}</td></tr>
+  <tr><th>Befunde im Bericht</th><td>{% for ab in bericht.abschnitte %}{{ ab.nummer }} ({{ ab.befunde|length }}){% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+</table>
+{% if bericht.anmerkung %}<h2>Anmerkung</h2><div class="anmerkung">{{ bericht.anmerkung }}</div>{% endif %}
+
+{% for ab in bericht.abschnitte %}
+<h2>{{ ab.nummer }}{% if ab.regel %} – {{ ab.regel.text }}{% endif %}</h2>
+<p>{% for s, n in ab.schweren.items() %}<span class="schwere {{ s|lower }}">{{ s }}</span> {{ n }}× {% endfor %}
+{% if ab.regel and ab.regel.kapitel %}· Grundlage: {{ ab.regel.kapitel }}{% endif %}</p>
+{% for beleg in ab.belege %}
+<div class="beleg">
+  <p><strong>Beleg {{ loop.index }}:</strong> {{ beleg.befund.text }}</p>
+  <p class="gedaempft">Telegramm #{{ beleg.befund.telegramm }}{% if beleg.dienst %} ({{ beleg.dienst }}){% endif %}{% if beleg.empfang %}, empfangen {{ beleg.empfang|ortszeit('%d.%m.%Y %H:%M:%S') }}{% endif %}{% if beleg.befund.zeile %}, Zeile {{ beleg.befund.zeile }}{% endif %}</p>
+  {% if beleg.zeilen %}<pre>{% for z in beleg.zeilen %}<span{{ ' class="markiert"'|safe if z.markiert }}><span class="nr">{{ z.nr }}</span>{{ z.text }}</span>{% endfor %}</pre>{% endif %}
+</div>
+{% endfor %}
+{% if ab.befunde|length > ab.belege|length %}
+<details open><summary>Alle {{ ab.befunde|length }} Befunde</summary>
+<table class="liste"><thead><tr><th>Telegramm</th><th>Empfangen</th><th>Zeile</th><th>Schwere</th><th>Meldung</th></tr></thead><tbody>
+{% for b in ab.befunde %}{% set t = a.telegramm(b.telegramm) %}<tr><td>#{{ b.telegramm }}</td><td>{{ t.zeit|ortszeit('%H:%M:%S') if t and t.zeit else '–' }}</td><td>{{ b.zeile or '' }}</td><td>{{ b.schwere }}</td><td>{{ b.text }}</td></tr>
+{% endfor %}</tbody></table>
+</details>
+{% endif %}
+{% endfor %}
+<p class="gedaempft" style="margin-top:2.5rem">Regeltexte sind eigene Zusammenfassungen; maßgeblich sind die VDV-Schriften in der genannten Fassung. Zeilennummern beziehen sich auf das jeweilige Telegramm im Mitschnitt.</p>
+</body>
+</html>

@@ -199,3 +199,56 @@ def test_ohne_zeiten_und_ohne_fahrten(tmp_path: Path) -> None:
     assert kurz(analyse) == [("C4", FEHLER)]
     leer = analysiere([("s.xml", b"<StatusAnfrage/>")], SchemaVerzeichnis(tmp_path))
     assert c_befunde(leer) == []
+
+
+def _c11(analyse: Analyse) -> list[tuple[str, str, int]]:
+    return [(b.schwere, b.text, b.telegramm) for b in analyse.befunde if b.regel == "C11"]
+
+
+def test_c11_halt_vorbei_aber_nie_real(tmp_path: Path) -> None:
+    durchfahrt = halt("D", "10:03", "10:04", "Prognose").replace(
+        "</IstHalt>", "<Durchfahrt>true</Durchfahrt></IstHalt>"
+    )
+    unbekannt = "<IstHalt><HaltID>U</HaltID><Abfahrtszeit>2026-01-15T10:04:00+01:00</Abfahrtszeit>"
+    unbekannt += "<IstAbfahrtPrognoseStatus>Unbekannt</IstAbfahrtPrognoseStatus></IstHalt>"
+    analyse = pruefe(
+        (
+            "09:00",
+            ist_fahrt(
+                halte=halt("A", "10:00", "10:01", "Prognose")  # bleibt Prognose: Hinweis
+                + halt("G", "10:02", "10:03", "Geschaetzt")  # ohne Stopp vorbei: in Ordnung
+                + durchfahrt  # Durchfahrt: in Ordnung
+                + unbekannt  # zuletzt Unbekannt: Hinweis
+                + halt("B", "10:05", "10:06", "Real")
+                + halt(
+                    "C", "10:10", "10:12", "Prognose"
+                )  # nach dem letzten Real: noch nicht vorbei
+            ),
+        ),
+        tmp_path=tmp_path,
+    )
+    assert _c11(analyse) == [
+        (
+            HINWEIS,
+            "Halt A ist vorbei (später Halt B Real), wurde aber nie als Real oder Geschaetzt "
+            "gemeldet – zuletzt Prognose",
+            1,
+        ),
+        (
+            HINWEIS,
+            "Halt U ist vorbei (später Halt B Real), wurde aber nie als Real oder Geschaetzt "
+            "gemeldet – zuletzt Unbekannt",
+            1,
+        ),
+    ]
+    assert len([b for b in analyse.fahrten[0].befunde if b.regel == "C11"]) == 2  # am Halt
+
+
+def test_c11_gegenprobe_frueher_real_und_ohne_real(tmp_path: Path) -> None:
+    analyse = pruefe(
+        ("09:00", ist_fahrt(halte=halt("A", "10:00", "10:01", "Real"))),
+        ("09:01", ist_fahrt(halte=halt("B", "10:05", "10:06", "Real"))),  # A war schon Real
+        ("09:02", ist_fahrt(fahrt="2#L1", halte=halt("X", "10:00", "10:01", "Prognose"))),
+        tmp_path=tmp_path,
+    )
+    assert _c11(analyse) == []

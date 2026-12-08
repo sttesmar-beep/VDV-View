@@ -136,6 +136,13 @@ def test_test_anzeiger_im_browser(laufende_app: str) -> None:
         sync_api.expect(tafel.locator("tbody tr")).to_have_count(1)  # 09:40: nur L1
         sync_api.expect(seite.locator(".ohne-js")).to_be_hidden()
 
+        # Streifen über dem Regler: Klick auf eine Minute stellt die Zeit ein
+        minute = seite.locator(".streifen .minute").last
+        ziel = minute.get_attribute("data-zeit")
+        minute.click()
+        sync_api.expect(seite.locator("input[type=range]")).to_have_value(str(ziel))
+        sync_api.expect(tafel.locator("tbody tr")).to_have_count(2)
+
         # Regler ans Ende (09:48): L2 ist bekannt
         regler = seite.locator("input[type=range]")
         regler.evaluate("(e) => { e.value = e.max; e.dispatchEvent(new Event('input')); }")

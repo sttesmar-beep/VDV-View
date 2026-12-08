@@ -1,0 +1,27 @@
+{% extends "basis.html" %}
+{% block titel %}Vergleich – VDV-View{% endblock %}
+{% block navigation %}
+<a href="/analyse/{{ v.nachher.kennung }}">Zurück zum Prüfergebnis</a>
+{% endblock %}
+{% macro name(a) %}{% for e in a.eingaben %}{{ e.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if a.zeitraum %} <span class="gedaempft">({{ a.zeitraum[0]|ortszeit('%d.%m.%Y %H:%M') }}–{{ a.zeitraum[1]|ortszeit('%H:%M') }})</span>{% endif %}{% endmacro %}
+{% block inhalt %}
+<h1>Vergleich zweier Prüfungen</h1>
+<table class="eigenschaften">
+  <tr><th scope="row">Vorher</th><td><a href="/analyse/{{ v.vorher.kennung }}">{{ name(v.vorher) }}</a> – {{ v.vorher.befunde|length }} Befunde</td></tr>
+  <tr><th scope="row">Nachher</th><td><a href="/analyse/{{ v.nachher.kennung }}">{{ name(v.nachher) }}</a> – {{ v.nachher.befunde|length }} Befunde</td></tr>
+  <tr><th scope="row">Befundmuster</th><td><span class="zustand weg">{{ v.anzahl('weg') }} weg</span> <span class="zustand neu">{{ v.anzahl('neu') }} neu</span> <span class="zustand geblieben">{{ v.anzahl('geblieben') }} geblieben</span></td></tr>
+</table>
+<p class="gedaempft">Befunde gelten als gleich, wenn Regel, Schwere und Text übereinstimmen – Uhrzeiten, Datumsangaben und Sekundenwerte im Text zählen dabei nicht (…). Unterschiedliche Mitschnittdauern verändern die Anzahlen.</p>
+
+<h2>Je Regel</h2>
+<table class="liste" id="regelvergleich">
+  <thead><tr><th>Regel</th><th>Schwere</th><th class="zahl">vorher</th><th class="zahl">nachher</th><th>Änderung</th></tr></thead>
+  <tbody>{% for r in v.regeln %}<tr><td>{{ r.regel }}</td><td><span class="marke-schwere {{ r.schwere|lower }}">{{ r.schwere }}</span></td><td class="zahl">{{ r.vorher }}</td><td class="zahl">{{ r.nachher }}</td><td><span class="zustand {{ r.zustand }}">{{ r.zustand }}</span></td></tr>{% endfor %}</tbody>
+</table>
+
+<h2>Je Befundmuster</h2>
+<table class="liste sortierbar" id="mustervergleich">
+  <thead><tr><th>Zustand</th><th>Schwere</th><th>Regel</th><th>Befund (ohne Zeiten)</th><th class="zahl">vorher</th><th class="zahl">nachher</th></tr></thead>
+  <tbody>{% for m in v.muster %}<tr><td><span class="zustand {{ m.zustand }}">{{ m.zustand }}</span></td><td><span class="marke-schwere {{ m.schwere|lower }}">{{ m.schwere }}</span></td><td>{{ m.regel }}</td><td class="meldungstext">{{ m.muster }}</td><td class="zahl">{{ m.vorher }}</td><td class="zahl">{{ m.nachher }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

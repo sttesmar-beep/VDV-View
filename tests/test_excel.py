@@ -36,7 +36,14 @@ def zeilen(mappe: Workbook, blatt: str) -> list[dict[str, object]]:
 def test_blaetter_und_zahlen_passen_zur_oberflaeche(tmp_path: Path) -> None:
     analyse = analyse_von(erzeuge_event_liste(), tmp_path)
     mappe = mappe_von(analyse)
-    assert mappe.sheetnames == ["Übersicht", "Befunde", "Linien", "Fahrten", "Halte"]
+    assert mappe.sheetnames == [
+        "Übersicht",
+        "Befunde",
+        "Linien",
+        "Fahrten",
+        "Halte",
+        "Kommunikation",  # Testdaten enthalten den Abo-Ablauf, aber kein DFI
+    ]
 
     uebersicht = {zeile[0]: zeile[1] for zeile in mappe["Übersicht"].iter_rows(values_only=True)}
     assert uebersicht["Telegramme"] == 38
@@ -131,3 +138,47 @@ def test_steuerzeichen_werden_entfernt() -> None:
     _zeile(blatt, ["a\x07b", "=x\x00", 3])
     assert [z.value for z in blatt[blatt.max_row]] == ["ab", "=x", 3]
     assert blatt["B1"].data_type == "s"
+
+
+def test_dfi_und_kommunikation_als_eigene_blaetter() -> None:
+    from tests.test_dfi import abo, antwort, lage
+    from tests.test_kommunikation import mitschnitt, status_anfrage, status_antwort
+
+    analyse = mitschnitt(
+        (0, abo("11", "12")),
+        (1, status_anfrage()),
+        (1.2, status_antwort()),
+        (60, antwort(lage(zst="09:01", ab=("10:00", "10:10"), ziel="=SUMME(A1)"))),
+        (120, antwort(lage(zst="09:02", ab=("10:00", "10:04"), ziel="=SUMME(A1)"))),
+        (1801, status_anfrage()),
+        (1801.2, status_antwort()),
+        (3601, status_anfrage()),
+        (3601.2, status_antwort()),
+        dienst="DFI",
+    )
+    mappe = mappe_von(analyse)
+    assert mappe.sheetnames[-3:] == ["Anzeiger", "Abfahrten", "Kommunikation"]
+    uebersicht = {z[0]: z[1] for z in mappe["Übersicht"].iter_rows(values_only=True)}
+    assert uebersicht["Anzeiger"] == len(analyse.anzeiger) == 2
+
+    anzeiger = zeilen(mappe, "Anzeiger")
+    assert [(z["AZBID"], z["Abfahrten"], z["Abo"]) for z in anzeiger] == [
+        ("11", 1, "ja"),
+        ("12", 0, "ja"),  # stumm
+    ]
+    (abfahrt,) = zeilen(mappe, "Abfahrten")
+    assert (abfahrt["AZBID"], abfahrt["Linie"], abfahrt["Meldungen"]) == ("11", "L1", 2)
+    assert abfahrt["Ziel"] == "=SUMME(A1)"  # Text, keine Formel
+    assert mappe["Abfahrten"]["C2"].data_type == "s"
+    assert isinstance(abfahrt["Prognose"], datetime) and abfahrt["Prognose"].minute == 4
+    assert str(abfahrt["Befunde"]).startswith("Hinweis E4: ")  # Prognose 10:10 → 10:04
+
+    komm = zeilen(mappe, "Kommunikation")
+    status = next(z for z in komm if z["Art"] == "Status")
+    assert (status["Dienst"], status["Anfragen"], status["Antworten"]) == ("DFI", 3, 3)
+    assert status["Takt s"] == 1800 and status["Neustarts"] == 0
+
+
+def test_ohne_dfi_keine_dfi_blaetter(tmp_path: Path) -> None:
+    mappe = mappe_von(analyse_von(erzeuge_event_liste(), tmp_path))
+    assert "Anzeiger" not in mappe.sheetnames and "Abfahrten" not in mappe.sheetnames

@@ -1,4 +1,5 @@
-"""Excel-Export eines Prüfergebnisses: Übersicht, Befunde, Linien, Fahrten, Halte (Perlenschnur).
+"""Excel-Export eines Prüfergebnisses: Übersicht, Befunde, Linien, Fahrten, Halte (Perlenschnur);
+mit DFI-Daten auch Anzeiger und Abfahrten, mit Abo-Ablauf auch Kommunikation.
 
 Zeiten stehen in Ortszeit des Rechners (wie in der Oberfläche), weil Excel keine Zeitzonen kennt.
 Texte aus den Telegrammen werden nie als Formel gespeichert (Schutz vor Formel-Einschleusung).
@@ -6,7 +7,7 @@ Texte aus den Telegrammen werden nie als Formel gespeichert (Schutz vor Formel-E
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from io import BytesIO
 
 from openpyxl import Workbook
@@ -17,8 +18,10 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from vdv_view import __version__
 from vdv_view.analyse import Analyse
+from vdv_view.dfi import befunde_je_meldung
 from vdv_view.fahrten import Fahrt
 from vdv_view.perlenschnur import ZUSTAENDE, baue_perlenschnur
+from vdv_view.quittungen import Quittungen
 
 ZEITFORMAT = "DD.MM.YYYY HH:MM:SS"
 PERLENNAMEN = {
@@ -85,6 +88,8 @@ def _uebersicht(blatt: Worksheet, analyse: Analyse) -> None:
         ["davon schemagültig", analyse.gueltige_telegramme],
         ["Fahrten", len(analyse.fahrten)],
     ]
+    if analyse.anzeiger:
+        zeilen.append(["Anzeiger", len(analyse.anzeiger)])
     zeilen += [[f"Befunde {schwere}", n] for schwere, n in analyse.zaehler_schwere.items()]
     if analyse.fahrten:
         gesamt = analyse.gesamt_quote
@@ -107,7 +112,7 @@ def _fahrt_je_befund(analyse: Analyse) -> dict[int, Fahrt]:
     return {id(b): f for f in analyse.fahrten for b in f.befunde}
 
 
-def _befunde(blatt: Worksheet, analyse: Analyse) -> None:
+def _befunde(blatt: Worksheet, analyse: Analyse, quittungen: Quittungen | None) -> None:
     blatt.title = "Befunde"
     _tabelle(
         blatt,
@@ -122,13 +127,16 @@ def _befunde(blatt: Worksheet, analyse: Analyse) -> None:
             "Fahrt",
             "Betriebstag",
             "Original",
+            "Quittiert",
+            "Quittiert am",
         ],
-        [10, 7, 90, 11, 20, 7, 8, 22, 12, 60],
+        [10, 7, 90, 11, 20, 7, 8, 22, 12, 60, 40, 12],
     )
     fahrt_von = _fahrt_je_befund(analyse)
     for befund in analyse.befunde:
         telegramm = analyse.telegramm(befund.telegramm)
         fahrt = fahrt_von.get(id(befund))
+        quittung = quittungen.zu(befund) if quittungen else None
         _zeile(
             blatt,
             [
@@ -142,6 +150,8 @@ def _befunde(blatt: Worksheet, analyse: Analyse) -> None:
                 fahrt.fahrt if fahrt else None,
                 fahrt.betriebstag if fahrt else None,
                 befund.original or None,
+                quittung.vermerk if quittung else None,
+                quittung.datum_lesbar if quittung else None,
             ],
         )
     _filter(blatt)
@@ -258,7 +268,8 @@ def _halte(blatt: Worksheet, analyse: Analyse) -> None:
         [5, 8, 22, 12, 5, 22, 30, 20, 20, 20, 20, 10, 10, 10, 15, 20, 10, 80],
     )
     for nr, fahrt in enumerate(analyse.fahrten, start=1):
-        for position, halt in enumerate(baue_perlenschnur(fahrt, analyse.telegramme).halte, 1):
+        halte = baue_perlenschnur(fahrt, analyse.telegramme, analyse.namen).halte
+        for position, halt in enumerate(halte, 1):
             letzte = halt.letzte
             _zeile(
                 blatt,
@@ -286,16 +297,164 @@ def _halte(blatt: Worksheet, analyse: Analyse) -> None:
     _filter(blatt)
 
 
-def erzeuge_excel(analyse: Analyse) -> bytes:
+def _anzeiger(blatt: Worksheet, analyse: Analyse) -> None:
+    blatt.title = "Anzeiger"
+    _tabelle(
+        blatt,
+        [
+            "AZBID",
+            "Haltestelle",
+            "Abo",
+            "Abfahrten",
+            "Meldungen",
+            "Ist",
+            "Soll",
+            "Ist-Anteil",
+            "Erste Meldung",
+            "Letzte Meldung",
+            "Fehler",
+            "Warnungen",
+            "Hinweise",
+        ],
+        [16, 30, 6, 10, 10, 7, 7, 10, 20, 20, 8, 10, 9],
+    )
+    for a in analyse.anzeiger:
+        _zeile(
+            blatt,
+            [
+                a.azb_id,
+                a.name or None,
+                "ja" if a.abo else "",
+                a.abfahrten,
+                a.meldungen,
+                a.ist,
+                a.soll,
+                round(a.ist_anteil, 4),
+                _ortszeit(a.erste),
+                _ortszeit(a.letzte),
+                a.befunde["Fehler"],
+                a.befunde["Warnung"],
+                a.befunde["Hinweis"],
+            ],
+        )
+        blatt.cell(blatt.max_row, 8).number_format = "0%"
+    _filter(blatt)
+
+
+def _abfahrten(blatt: Worksheet, analyse: Analyse) -> None:
+    blatt.title = "Abfahrten"
+    _tabelle(
+        blatt,
+        [
+            "AZBID",
+            "Linie",
+            "Ziel",
+            "Steig",
+            "HaltID",
+            "Haltestelle",
+            "Fahrt",
+            "Betriebstag",
+            "HstSeqZaehler",
+            "Meldungen",
+            "Plan",
+            "Prognose",
+            "Status",
+            "fällt aus",
+            "Erste Meldung",
+            "Letzte Meldung",
+            "Befunde",
+        ],
+        [16, 8, 30, 7, 12, 30, 30, 12, 8, 10, 20, 20, 8, 9, 20, 20, 80],
+    )
+    je_meldung = befunde_je_meldung(analyse.befunde)
+    for a in sorted(analyse.abfahrten, key=lambda a: (a.azb_id, a.betriebstag, a.fahrt, a.hst_seq)):
+        letzte = a.meldungen[-1]
+        befunde = [b for m in a.meldungen for b in je_meldung.get((m.telegramm, m.zeile), [])]
+        _zeile(
+            blatt,
+            [
+                a.azb_id,
+                a.linie,
+                a.ziel,
+                a.steig,
+                a.halt_id,
+                analyse.namen.get(a.halt_id),
+                a.fahrt,
+                a.betriebstag,
+                a.hst_seq,
+                len(a.meldungen),
+                _ortszeit(letzte.plan_ab or letzte.plan_an),
+                _ortszeit(letzte.prognose),
+                letzte.status or None,
+                "ja" if letzte.faellt_aus else "",
+                _ortszeit(a.meldungen[0].gueltig_ab),
+                _ortszeit(letzte.gueltig_ab),
+                " | ".join(f"{b.schwere} {b.regel}: {b.text}" for b in befunde) or None,
+            ],
+        )
+    _filter(blatt)
+
+
+def _sekunden(dauer: timedelta | None) -> float | None:
+    return None if dauer is None else round(dauer.total_seconds(), 3)
+
+
+def _kommunikation(blatt: Worksheet, analyse: Analyse) -> None:
+    blatt.title = "Kommunikation"
+    _tabelle(
+        blatt,
+        [
+            "Dienst",
+            "Art",
+            "Anfragen",
+            "Antworten",
+            "ohne Antwort",
+            "ohne Anfrage",
+            "Antwort Median s",
+            "Antwort max s",
+            "Takt s",
+            "Lücken",
+            "Neustarts",
+        ],
+        [10, 16, 10, 10, 12, 12, 16, 14, 8, 8, 10],
+    )
+    takte = {t.dienst: t for t in analyse.kommunikation.status}
+    for z in analyse.kommunikation.zeilen:
+        takt = takte.get(z.dienst) if z.art == "Status" else None
+        _zeile(
+            blatt,
+            [
+                z.dienst,
+                z.art,
+                z.anfragen,
+                z.antworten,
+                z.ohne_antwort,
+                z.ohne_anfrage,
+                _sekunden(z.median),
+                _sekunden(z.maximum),
+                _sekunden(takt.takt) if takt else None,
+                takt.luecken if takt else None,
+                len(takt.neustarts) if takt else None,
+            ],
+        )
+    _filter(blatt)
+
+
+def erzeuge_excel(analyse: Analyse, quittungen: Quittungen | None = None) -> bytes:
     """Arbeitsmappe als Bytes (xlsx)."""
     mappe = Workbook()
     for blatt in list(mappe.worksheets):
         mappe.remove(blatt)
     _uebersicht(mappe.create_sheet(), analyse)
-    _befunde(mappe.create_sheet(), analyse)
+    _befunde(mappe.create_sheet(), analyse, quittungen)
     _linien(mappe.create_sheet(), analyse)
     _fahrten(mappe.create_sheet(), analyse)
     _halte(mappe.create_sheet(), analyse)
+    if analyse.anzeiger:
+        _anzeiger(mappe.create_sheet(), analyse)
+        _abfahrten(mappe.create_sheet(), analyse)
+    if analyse.kommunikation.zeilen:
+        _kommunikation(mappe.create_sheet(), analyse)
     puffer = BytesIO()
     mappe.save(puffer)
     return puffer.getvalue()

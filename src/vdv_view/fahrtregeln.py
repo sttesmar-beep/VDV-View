@@ -1,4 +1,4 @@
-"""Stufe c, Teil 2: Plausibilität über alle Meldungen einer Fahrt (C4–C9).
+"""Stufe c, Teil 2: Plausibilität über alle Meldungen einer Fahrt (C4–C9, C11).
 
 C1–C3 prüfen jede Meldung für sich (siehe pruefung.py). Die Regeln hier vergleichen die Meldungen
 einer Fahrt in zeitlicher Reihenfolge. Regeltexte sind eigene Zusammenfassungen; Kapitel siehe
@@ -8,6 +8,7 @@ docs/pruefregeln.md.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 
 from lxml import etree
@@ -105,10 +106,12 @@ def _pruefe_kennzeichen(fahrt: Fahrt) -> list[Befund]:
     return befunde
 
 
-def _pruefe_real(fahrt: Fahrt, telegramme: list[Telegramm]) -> list[Befund]:
+def _pruefe_real(
+    fahrt: Fahrt, telegramme: list[Telegramm], namen: Mapping[str, str]
+) -> list[Befund]:
     """C7: Eine Zeit mit Status Real ändert sich später nicht (Komplettfahrt: Hinweis)."""
     befunde = []
-    for halt in baue_perlenschnur(fahrt, telegramme).halte:
+    for halt in baue_perlenschnur(fahrt, telegramme, namen).halte:
         name = halt.name or halt.halt_id
         for art, wort in (("an", "Ankunft"), ("ab", "Abfahrt")):
             real: datetime | None = None
@@ -129,12 +132,15 @@ def _pruefe_real(fahrt: Fahrt, telegramme: list[Telegramm]) -> list[Befund]:
 
 
 def _pruefe_bis_zum_ende(
-    fahrt: Fahrt, telegramme: list[Telegramm], mitschnitt_ende: datetime | None
+    fahrt: Fahrt,
+    telegramme: list[Telegramm],
+    mitschnitt_ende: datetime | None,
+    namen: Mapping[str, str],
 ) -> list[Befund]:
     """C8: Eine gemeldete Fahrt wird bis zum Ende gemeldet (Hinweis)."""
     if mitschnitt_ende is None or fahrt.letzte is None or not fahrt.ist_fahrten:
         return []
-    halte = baue_perlenschnur(fahrt, telegramme).halte
+    halte = baue_perlenschnur(fahrt, telegramme, namen).halte
     if not halte:
         return []
     ende = halte[-1].soll_an or halte[-1].soll_ab
@@ -150,6 +156,46 @@ def _pruefe_bis_zum_ende(
         f"{_ortszeit(fahrt.letzte)}, Mitschnitt läuft bis {_ortszeit(mitschnitt_ende)} (Ortszeit)"
     )
     return [Befund("C8", HINWEIS, text, nummer, _zeile(ist_fahrt))]
+
+
+# C11: Status, mit denen ein vergangener Halt abgeschlossen ist (Geschaetzt: ohne Stopp vorbei)
+C11_ERLEDIGT = ("Real", "Geschaetzt")
+
+
+def _pruefe_vorbei_ohne_real(
+    fahrt: Fahrt, telegramme: list[Telegramm], namen: Mapping[str, str]
+) -> list[Befund]:
+    """C11: Ein Halt vor dem letzten Halt mit Real-Zeit ist selbst Real oder Geschaetzt gemeldet
+    worden (Hinweis) – sonst übersprungen, Ortung verpasst oder nicht nachgemeldet."""
+    halte = baue_perlenschnur(fahrt, telegramme, namen).halte
+
+    def erledigt(nummer: int) -> bool:
+        return any(
+            status in C11_ERLEDIGT
+            for m in halte[nummer].meldungen
+            for status in (m.status_an, m.status_ab)
+        )
+
+    mit_real = [
+        i
+        for i, h in enumerate(halte)
+        if any("Real" in (m.status_an, m.status_ab) for m in h.meldungen)
+    ]
+    if not mit_real:
+        return []
+    spaeter = halte[mit_real[-1]]
+    befunde = []
+    for i, h in enumerate(halte[: mit_real[-1]]):
+        letzte = h.letzte
+        if erledigt(i) or {"Durchfahrt", "FaelltAus"} & set(letzte.merkmale):
+            continue
+        status = letzte.status_ab or letzte.status_an or "ohne Status"
+        text = (
+            f"Halt {h.name or h.halt_id} ist vorbei (später Halt {spaeter.name or spaeter.halt_id} "
+            f"Real), wurde aber nie als Real oder Geschaetzt gemeldet – zuletzt {status}"
+        )
+        befunde.append(Befund("C11", HINWEIS, text, letzte.telegramm, letzte.zeile))
+    return befunde
 
 
 def _pruefe_doppelte_fahrten(fahrten: list[Fahrt]) -> list[Befund]:
@@ -179,14 +225,19 @@ def _pruefe_doppelte_fahrten(fahrten: list[Fahrt]) -> list[Befund]:
 
 
 def pruefe_fahrtregeln(
-    fahrten: list[Fahrt], telegramme: list[Telegramm], mitschnitt_ende: datetime | None
+    fahrten: list[Fahrt],
+    telegramme: list[Telegramm],
+    mitschnitt_ende: datetime | None,
+    namen: Mapping[str, str] | None = None,
 ) -> list[Befund]:
-    """C4–C9 für alle Fahrten (Meldungen in zeitlicher Reihenfolge)."""
+    """C4–C9 und C11 für alle Fahrten (Meldungen in zeitlicher Reihenfolge)."""
+    namen = namen or {}
     befunde: list[Befund] = []
     for fahrt in fahrten:
         befunde += _pruefe_start_ende(fahrt)
         befunde += _pruefe_kennzeichen(fahrt)
-        befunde += _pruefe_real(fahrt, telegramme)
-        befunde += _pruefe_bis_zum_ende(fahrt, telegramme, mitschnitt_ende)
+        befunde += _pruefe_real(fahrt, telegramme, namen)
+        befunde += _pruefe_bis_zum_ende(fahrt, telegramme, mitschnitt_ende, namen)
+        befunde += _pruefe_vorbei_ohne_real(fahrt, telegramme, namen)
     befunde += _pruefe_doppelte_fahrten(fahrten)
     return befunde

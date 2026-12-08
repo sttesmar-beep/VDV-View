@@ -30,8 +30,20 @@
       <button type="submit">Neu prüfen</button>
     </form>
   </td></tr>
+  {% if analyse.namen_info %}<tr><th scope="row">Haltestellennamen</th><td>{{ analyse.namen_info }}</td></tr>{% endif %}
   <tr><th scope="row">Dauer</th><td>{{ '%.1f'|format(analyse.dauer_sekunden) }} s</td></tr>
 </table>
+{% if andere %}
+<form class="vergleichsform" id="vergleichsform" method="get" action="/vergleich">
+  <input type="hidden" name="nachher" value="{{ analyse.kennung }}">
+  <label>Mit früherer Prüfung vergleichen
+    <select name="vorher">
+      {% for a in andere %}<option value="{{ a.kennung }}">{% for e in a.eingaben %}{{ e.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if a.zeitraum %} ({{ a.zeitraum[0]|ortszeit('%d.%m. %H:%M') }}–{{ a.zeitraum[1]|ortszeit('%H:%M') }}){% endif %} – {{ a.befunde|length }} Befunde</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit">Vergleichen</button>
+</form>
+{% endif %}
 
 {% set vb = analyse.version %}
 {% if vb.besser %}
@@ -57,20 +69,56 @@
   <tbody>{% for dienst, art, anzahl in analyse.arten %}<tr><td>{{ dienst }}</td><td>{{ art }}</td><td class="zahl">{{ anzahl }}</td></tr>{% endfor %}</tbody>
 </table>
 
-<h2>Befunde</h2>
+{% if analyse.zeitleiste %}
+<h2 id="zeitleiste-titel">Zeitleiste <span class="gedaempft">– Telegramme je {{ analyse.zeitleiste.minuten }} min und Dienst (Ortszeit), darunter Befunde in Schwerefarbe; senkrechte Linie = Neustart des Partners; Klick öffnet das Telegramm</span></h2>
+{% with z = analyse.zeitleiste, kennung = analyse.kennung %}{% include "_zeitleiste.html" %}{% endwith %}
+{% endif %}
+
+<h2 id="befunde">Befunde</h2>
+{% if quittungen and quittungen.hinweis %}<p class="meldung schlecht">{{ quittungen.hinweis }}</p>{% endif %}
 {% if not analyse.befunde %}
 <p class="meldung gut">Keine Befunde.</p>
 {% else %}
+<form class="berichtsform" id="berichtsform" method="get" action="/analyse/{{ analyse.kennung }}/bericht" target="_blank">
+  <fieldset>
+    <legend>Mängelbericht</legend>
+    <p class="gedaempft">Regeln oder einzelne Befunde (Häkchen in der Tabelle) wählen – der Bericht enthält Regel, Kapitel und je Regel bis zu 5 Belege mit XML-Ausschnitt; als PDF über „Drucken“.</p>
+    <div class="berichtsregeln">
+    {% for regel, schwere, anzahl in analyse.regeln %}
+      <label><input type="checkbox" name="r" value="{{ regel }}"> <span class="marke-schwere {{ schwere|lower }}">{{ regel }}</span> {{ anzahl }}</label>
+    {% endfor %}
+    </div>
+    <label class="berichtsanmerkung">Anmerkung (optional)<textarea name="anmerkung" rows="2" maxlength="5000"></textarea></label>
+    <button type="submit">Mängelbericht erstellen</button>
+  </fieldset>
+</form>
+{% set qs = namespace(n=0) %}{% for g in analyse.gruppen %}{% if quittungen and quittungen.zu(g.befunde[0]) %}{% set qs.n = qs.n + 1 %}{% endif %}{% endfor %}
+<p class="gedaempft">{{ analyse.gruppen|length }} Befundgruppen{% if qs.n %}, davon {{ qs.n }} quittiert (grau){% endif %}. Quittieren markiert einen bekannten Mangel, z. B. „gemeldet an … am …“; die Quittung gilt auch für spätere Prüfungen (gleiche Regel, gleicher Text ohne Uhrzeiten).</p>
 <table class="liste befunde">
-  <thead><tr><th>Schwere</th><th>Regel</th><th>Meldung</th><th class="zahl">Anzahl</th><th>Telegramme</th></tr></thead>
+  <thead><tr><th><span class="unsichtbar">Für den Bericht</span></th><th>Schwere</th><th>Regel</th><th>Meldung</th><th class="zahl">Anzahl</th><th>Telegramme</th><th>Quittung</th></tr></thead>
   <tbody>
   {% for g in analyse.gruppen %}
-  <tr>
+  {% set q = quittungen.zu(g.befunde[0]) if quittungen else none %}
+  <tr{% if q %} class="quittiert"{% endif %}>
+    <td><input type="checkbox" form="berichtsform" name="g" value="{{ loop.index0 }}" aria-label="{{ g.regel }} in den Bericht"></td>
     <td><span class="marke-schwere {{ g.schwere|lower }}">{{ g.schwere }}</span></td>
     <td>{{ g.regel }}</td>
     <td class="meldungstext">{% if g.befunde[0].original %}<span class="mit-original" title="Original: {{ g.befunde[0].original }}">{{ g.text }}</span>{% else %}{{ g.text }}{% endif %}</td>
     <td class="zahl">{{ g.anzahl }}</td>
     <td>{% for b in g.befunde[:8] %}<a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if g.anzahl > 8 %} …{% endif %}</td>
+    <td class="quittung">{% if q %}
+      <span class="vermerk">{{ q.vermerk }}</span> <span class="gedaempft">({{ q.datum_lesbar }}{% if q.ganze_regel %}, ganze Regel{% endif %})</span>
+      <form method="post" action="/analyse/{{ analyse.kennung }}/quittung/aufheben" class="quittungsform"><input type="hidden" name="regel" value="{{ q.regel }}"><input type="hidden" name="text" value="{{ g.text if not q.ganze_regel else '*' }}"><button type="submit" class="klein">aufheben</button></form>
+    {% elif quittungen %}
+      <details class="quittieren"><summary>quittieren</summary>
+        <form method="post" action="/analyse/{{ analyse.kennung }}/quittung" class="quittungsform">
+          <input type="hidden" name="regel" value="{{ g.regel }}"><input type="hidden" name="text" value="{{ g.text }}">
+          <label>Vermerk <input type="text" name="vermerk" required maxlength="500" placeholder="gemeldet an … am …"></label>
+          <label><input type="checkbox" name="ganze_regel" value="1"> für alle {{ g.regel }}-Befunde</label>
+          <button type="submit">Quittieren</button>
+        </form>
+      </details>
+    {% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>
@@ -134,13 +182,14 @@
 {% if analyse.anzeiger %}
 <h2 id="anzeiger">Anzeiger (DFI) <span class="gedaempft">({{ analyse.anzeiger|length }}) – Abfahrten je Anzeiger; abonnierte Anzeiger ohne Abfahrten sind stumm; Klick auf den Anzeiger zeigt die Tafel</span></h2>
 <table class="liste sortierbar" id="anzeigertabelle">
-  <thead><tr><th>Anzeiger (AZBID)</th><th>Abo</th><th class="zahl">Abfahrten</th><th class="zahl">Meldungen</th>
+  <thead><tr><th>Anzeiger (AZBID)</th><th>Haltestelle</th><th>Abo</th><th class="zahl">Abfahrten</th><th class="zahl">Meldungen</th>
   <th class="zahl">Ist-Anteil</th><th>erste Meldung</th><th>letzte Meldung</th>
   <th class="zahl">Fehler</th><th class="zahl">Warnungen</th><th class="zahl">Hinweise</th></tr></thead>
   <tbody>
   {% for a in analyse.anzeiger %}
   <tr>
     <td><a href="/analyse/{{ analyse.kennung }}/anzeiger/{{ a.azb_id|urlencode }}">{{ a.azb_id }}</a></td>
+    <td>{{ a.name }}</td>
     <td{{ ' class="fehlerzahl"'|safe if not a.abo }}>{{ 'ja' if a.abo else 'nein' }}</td>
     <td class="zahl{{ ' fehlerzahl' if not a.abfahrten }}">{{ a.abfahrten }}</td><td class="zahl">{{ a.meldungen }}</td>
     <td class="zahl quote" data-wert="{{ '%.4f'|format(a.ist_anteil) }}">{% if a.meldungen %}<span class="balken" aria-hidden="true"><span style="width: {{ '%.1f'|format(a.ist_anteil * 100) }}%"></span></span> {{ '%.0f'|format(a.ist_anteil * 100) }} %{% endif %}</td>

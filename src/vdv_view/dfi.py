@@ -8,6 +8,7 @@ Abfahrt (E2, E4).
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
@@ -15,13 +16,14 @@ from lxml import etree
 
 from vdv_view.einlesen import Telegramm, lies_zeit
 from vdv_view.fahrten import zeilenbereich
+from vdv_view.kommunikation import Neustart, ortszeit
 from vdv_view.pruefung import FEHLER, HINWEIS, SCHWEREN, WARNUNG, Befund
 
 # E4: Prognose springt zwischen zwei Meldungen zurück – ab hier Hinweis bzw. Warnung.
 E4_HINWEIS = timedelta(minutes=5)
 E4_WARNUNG = timedelta(minutes=15)
 
-DFI_REGELN = ("E1", "E2", "E3", "E4", "E6")
+DFI_REGELN = ("E1", "E2", "E3", "E4", "E5", "E6", "E7")
 
 # Test-Anzeiger: bis zu dieser Restzeit Countdown („3 min“), danach Uhrzeit.
 TAFEL_FARBEN = 10  # Farben, die Tafelzeile und Meldung verbinden (stil.css: .farbe-0 … .farbe-9)
@@ -117,6 +119,7 @@ class Anzeiger:
     letzte: datetime | None
     abo: bool
     befunde: dict[str, int]
+    name: str = ""  # Haltestelle(n) des Anzeigers, sofern bekannt
 
     @property
     def ist_anteil(self) -> float:
@@ -193,7 +196,10 @@ def _abo_anzeiger(telegramme: list[Telegramm]) -> set[str]:
 
 
 def anzeiger_uebersicht(
-    abfahrten: list[DfiAbfahrt], telegramme: list[Telegramm], befunde: list[Befund]
+    abfahrten: list[DfiAbfahrt],
+    telegramme: list[Telegramm],
+    befunde: list[Befund],
+    namen: Mapping[str, str] | None = None,
 ) -> list[Anzeiger]:
     """Je Anzeiger: Abfahrten, Meldungen, Ist/Soll, Zeitraum, Abo, Befunde E1–E4.
 
@@ -229,8 +235,20 @@ def anzeiger_uebersicht(
                 letzte=max(empfang) if empfang else None,
                 abo=azb_id in abos,
                 befunde=je_anzeiger.get(azb_id, dict.fromkeys(SCHWEREN, 0)),
+                name=" / ".join(
+                    sorted({(namen or {})[a.halt_id] for a in liste if a.halt_id in (namen or {})})
+                ),
             )
         )
+    return ergebnis
+
+
+def befunde_je_meldung(befunde: list[Befund]) -> dict[tuple[int, int], list[Befund]]:
+    """DFI-Befunde (E1–E7) je Meldung, über Telegramm und Zeile der AZBFahrplanlage."""
+    ergebnis: dict[tuple[int, int], list[Befund]] = {}
+    for b in befunde:
+        if b.regel in DFI_REGELN:
+            ergebnis.setdefault((b.telegramm, b.zeile), []).append(b)
     return ergebnis
 
 
@@ -302,6 +320,42 @@ def _pruefe_folge(abfahrt: DfiAbfahrt, vorher: DfiMeldung, m: DfiMeldung) -> lis
     return befunde
 
 
+def _anzeigezeit(
+    m: DfiMeldung,
+) -> tuple[bool, datetime | None, datetime | None, datetime | None]:
+    """(nur Ankunft, Plan, Prognose, maßgebliche Zeit) – bis zu dieser Zeit steht die Abfahrt an
+    (Prognose, sonst Plan; Ausfälle bis zur Planzeit). Grundlage von Tafel und E5."""
+    ankunft = m.plan_ab is None and m.prognose_ab is None
+    plan, prognose = (m.plan_an, m.prognose_an) if ankunft else (m.plan_ab, m.prognose_ab)
+    return ankunft, plan, prognose, plan if m.faellt_aus else (prognose or plan)
+
+
+def _pruefe_verfall(abfahrt: DfiAbfahrt, ende: datetime | None) -> list[Befund]:
+    """E5: Liegt die VerfallZst einer Meldung vor ihrer Abfahrt und kommt bis dahin keine neuere
+    Meldung, nimmt der Anzeiger die Abfahrt vorzeitig heraus (Hysterese allein ist kein Befund)."""
+    befunde = []
+    for i, m in enumerate(abfahrt.meldungen):
+        if m.art in (LOESCHEN, BEREICH_VERLASSEN) or m.verfall is None:
+            continue
+        ankunft, _plan, _prognose, zeit = _anzeigezeit(m)
+        if zeit is None or not _vergleichbar(m.verfall, zeit) or m.verfall >= zeit:
+            continue
+        danach = abfahrt.meldungen[i + 1].gueltig_ab if i + 1 < len(abfahrt.meldungen) else None
+        if danach is not None:
+            if not _vergleichbar(danach, m.verfall) or danach <= m.verfall:
+                continue
+        elif ende is None or not _vergleichbar(ende, m.verfall) or ende < m.verfall:
+            continue
+        minuten = round((zeit - m.verfall).total_seconds() / 60)
+        text = (
+            f"Abfahrt verschwindet {minuten} min vor ihrer Zeit: VerfallZst {_uhrzeit(m.verfall)} "
+            f"liegt vor der {'Ankunft' if ankunft else 'Abfahrt'} {_uhrzeit(zeit)} "
+            f"({abfahrt.linie} → {abfahrt.ziel}), bis dahin keine neuere Meldung"
+        )
+        befunde.append(Befund("E5", HINWEIS, text, m.telegramm, m.zeile))
+    return befunde
+
+
 def _erste_meldung(abfahrt: DfiAbfahrt) -> DfiMeldung | None:
     """Erste Meldung mit Zeitpunkt, die die Abfahrt auf den Anzeiger bringt (keine Löschung)."""
     return next(
@@ -349,10 +403,67 @@ def _pruefe_doppelte(abfahrten: list[DfiAbfahrt]) -> list[Befund]:
     return befunde
 
 
-def pruefe_dfi(abfahrten: list[DfiAbfahrt]) -> list[Befund]:
-    """E1–E4 und E6 für alle Abfahrten; Reihenfolge nach Telegramm und Zeile."""
+E7_MINDESTENS = 3  # so viele E6-Warnungen nach einem Neustart, damit E7 ihn als Ursache nennt
+E7_ANTEIL = 0.8  # … und dieser Anteil aller E6-Warnungen des Dienstes
+_E6_ANZEIGER = re.compile(r"^Abfahrt doppelt am Anzeiger (.*?): Linie ")
+
+
+def pruefe_ursache_doppelt(
+    befunde: list[Befund], telegramme: list[Telegramm], neustarts: list[Neustart]
+) -> list[Befund]:
+    """E7: Häufen sich E6-Warnungen nach einem Neustart des Partners (D4), wird der Neustart als
+    vermutliche Ursache genannt – ein Sammelhinweis statt Suche in vielen Einzelwarnungen."""
+    doppelte: dict[str, list[tuple[datetime, Befund]]] = {}
+    for b in befunde:
+        if b.regel == "E6" and 1 <= b.telegramm <= len(telegramme):
+            t = telegramme[b.telegramm - 1]
+            if t.zeit is not None:
+                doppelte.setdefault(t.dienst or "–", []).append((t.zeit, b))
+    ergebnis = []
+    for dienst, liste in sorted(doppelte.items()):
+        starts = sorted(
+            (n for n in neustarts if n.dienst == dienst and _vergleichbar(n.zeit, liste[0][0])),
+            key=lambda n: n.zeit,
+        )
+        for i, neustart in enumerate(starts):
+            ende = starts[i + 1].zeit if i + 1 < len(starts) else None
+            danach = [
+                (zeit, b)
+                for zeit, b in liste
+                if zeit >= neustart.zeit and (ende is None or zeit < ende)
+            ]
+            danach.sort(key=lambda eintrag: eintrag[0])
+            if len(danach) < E7_MINDESTENS or len(danach) < E7_ANTEIL * len(liste):
+                continue
+            erste = danach[0][0]
+            anzeiger = {m.group(1) for _, b in danach if (m := _E6_ANZEIGER.match(b.text))}
+            text = (
+                f"{len(danach)} von {len(liste)} E6-Warnungen ({len(anzeiger)} Anzeiger) treten "
+                f"nach dem Neustart des Partners ({dienst}) um {ortszeit(neustart.zeit)} auf, "
+                f"die erste nach {int((erste - neustart.zeit).total_seconds() // 60)} min "
+                f"({ortszeit(erste)}) – vermutlich vergibt das System nach dem Neustart neue "
+                "Fahrtkennungen, ohne die alten zu löschen"
+            )
+            zeile = (
+                neustart.telegramm.wurzel.sourceline if neustart.telegramm.wurzel is not None else 0
+            )
+            ergebnis.append(
+                Befund(
+                    "E7",
+                    HINWEIS,
+                    text,
+                    neustart.telegramm.nummer,
+                    zeile if isinstance(zeile, int) else 0,
+                )
+            )
+    return ergebnis
+
+
+def pruefe_dfi(abfahrten: list[DfiAbfahrt], ende: datetime | None = None) -> list[Befund]:
+    """E1–E6 für alle Abfahrten (E5 braucht das Ende des Mitschnitts); nach Telegramm und Zeile."""
     befunde: list[Befund] = []
     for abfahrt in abfahrten:
+        befunde += _pruefe_verfall(abfahrt, ende)
         vorher: DfiMeldung | None = None
         for meldung in abfahrt.meldungen:
             if meldung.art == LOESCHEN:
@@ -417,9 +528,7 @@ def _tafelzeile(abfahrt: DfiAbfahrt, m: DfiMeldung, zeitpunkt: datetime) -> Tafe
         return None
     if m.verfall is not None and _vergleichbar(m.verfall, zeitpunkt) and m.verfall <= zeitpunkt:
         return None
-    ankunft = m.plan_ab is None and m.prognose_ab is None
-    plan, prognose = (m.plan_an, m.prognose_an) if ankunft else (m.plan_ab, m.prognose_ab)
-    zeit = plan if m.faellt_aus else (prognose or plan)
+    ankunft, plan, prognose, zeit = _anzeigezeit(m)
     if zeit is None or not _vergleichbar(zeit, zeitpunkt) or zeit < zeitpunkt:
         return None
     rest = int((zeit - zeitpunkt).total_seconds() // 60)

@@ -5,8 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -15,14 +16,20 @@ from starlette.datastructures import UploadFile
 
 from vdv_view import __version__
 from vdv_view.analyse import Ablage, Analyse, analysiere
+from vdv_view.bericht import dateiname as bericht_dateiname
+from vdv_view.bericht import erstelle_bericht
 from vdv_view.dfi import COUNTDOWN, ausschnitte, tafel, zeitraum_anzeiger
 from vdv_view.einlesen import EinleseFehler
 from vdv_view.excel import dateiname, erzeuge_excel
+from vdv_view.haltestellen import lade_liste
 from vdv_view.konfiguration import Konfiguration, lade_konfiguration
 from vdv_view.meldungen import vermerk_lesbar
 from vdv_view.perlenschnur import baue_perlenschnur
+from vdv_view.quittungen import GANZE_REGEL, VERMERK_MAX, Quittungen, quittungsdatei
 from vdv_view.rmv import Abgleich, Abruf, RmvFehler, gleiche_ab, https_abruf, lies_zugang
 from vdv_view.schemas import VERSIONEN, SchemaVerzeichnis
+from vdv_view.vergleich import vergleiche
+from vdv_view.zeitleiste import anzeiger_zeitleiste
 
 PAKET_ORDNER = Path(__file__).parent
 # Test-Anzeiger: Zeit als Unix-Sekunden (Regler), Zeilen wie bei echten Anzeigern begrenzt
@@ -82,6 +89,14 @@ def erstelle_app(
     def startseite(request: Request) -> HTMLResponse:
         return startseite_zeigen(request)
 
+    def pruefe_mit_liste(rohdaten: list[tuple[str, bytes]], version: str) -> Analyse:
+        """Prüfung mit der Haltestellenliste, falls eine eingerichtet ist (sonst ohne)."""
+        liste = lade_liste()
+        analyse = analysiere(rohdaten, verzeichnis(), version, liste.namen if liste else None)
+        if liste is not None and liste.hinweis:
+            analyse.hinweise.append(liste.hinweis)
+        return analyse
+
     @app.post("/pruefen", response_model=None)
     async def pruefen(request: Request) -> Response:
         formular = await request.form(
@@ -106,7 +121,7 @@ def erstelle_app(
                 request, "Bitte eine Datei wählen oder Telegramme einfügen.", status=400
             )
         try:
-            analyse = await run_in_threadpool(analysiere, rohdaten, verzeichnis(), version)
+            analyse = await run_in_threadpool(pruefe_mit_liste, rohdaten, version)
         except EinleseFehler as fehler:
             eingefuegt = text if isinstance(text, str) else ""
             return startseite_zeigen(request, str(fehler), eingefuegt[:200_000], status=422)
@@ -121,7 +136,7 @@ def erstelle_app(
         formular = await request.form()
         version = formular.get("version")
         version = version if isinstance(version, str) and version in VERSIONEN else ""
-        analyse = await run_in_threadpool(analysiere, alt.rohdaten, verzeichnis(), version)
+        analyse = await run_in_threadpool(pruefe_mit_liste, alt.rohdaten, version)
         ablage.lege_ab(analyse)
         return RedirectResponse(f"/analyse/{analyse.kennung}", status_code=303)
 
@@ -133,8 +148,44 @@ def erstelle_app(
         return vorlagen.TemplateResponse(
             request,
             "analyse.html",
-            {"version": __version__, "analyse": analyse, "versionen": VERSIONEN},
+            {
+                "version": __version__,
+                "analyse": analyse,
+                "versionen": VERSIONEN,
+                "andere": [a for a in ablage.alle() if a.kennung != kennung],
+                "quittungen": Quittungen(quittungsdatei()),
+            },
         )
+
+    def gepruefte(kennung: str) -> Analyse:
+        analyse = ablage.hole(kennung)
+        if analyse is None:
+            raise HTTPException(404, "Analyse nicht (mehr) vorhanden")
+        return analyse
+
+    @app.post("/analyse/{kennung}/quittung")
+    def quittieren(
+        kennung: str,
+        regel: Annotated[str, Form(max_length=20)],
+        text: Annotated[str, Form(max_length=5000)],
+        vermerk: Annotated[str, Form(max_length=VERMERK_MAX)],
+        ganze_regel: Annotated[bool, Form()] = False,
+    ) -> RedirectResponse:
+        gepruefte(kennung)
+        if not vermerk.strip():
+            raise HTTPException(422, "Bitte einen Vermerk angeben, z. B. „gemeldet an … am …“.")
+        Quittungen(quittungsdatei()).quittiere(regel, GANZE_REGEL if ganze_regel else text, vermerk)
+        return RedirectResponse(f"/analyse/{kennung}#befunde", status_code=303)
+
+    @app.post("/analyse/{kennung}/quittung/aufheben")
+    def quittung_aufheben(
+        kennung: str,
+        regel: Annotated[str, Form(max_length=20)],
+        text: Annotated[str, Form(max_length=5000)],
+    ) -> RedirectResponse:
+        gepruefte(kennung)
+        Quittungen(quittungsdatei()).hebe_auf(regel, text)
+        return RedirectResponse(f"/analyse/{kennung}#befunde", status_code=303)
 
     @app.get("/analyse/{kennung}/telegramm/{nummer}", response_class=HTMLResponse)
     def telegramm_zeigen(kennung: str, nummer: int, request: Request) -> HTMLResponse:
@@ -162,7 +213,7 @@ def erstelle_app(
         fahrt = analyse.fahrt(index) if analyse else None
         if analyse is None or fahrt is None:
             raise HTTPException(404, "Fahrt nicht vorhanden")
-        perlenschnur = baue_perlenschnur(fahrt, analyse.telegramme)
+        perlenschnur = baue_perlenschnur(fahrt, analyse.telegramme, analyse.namen)
         abgleich = None
         if mit_rmv:
             try:
@@ -251,6 +302,11 @@ def erstelle_app(
                 "zeit": int(zeitpunkt.timestamp()),
                 "zeilen": zeilen,
                 "countdown": int(COUNTDOWN.total_seconds() // 60),
+                "streifen": anzeiger_zeitleiste(
+                    analyse.abfahrten, azb_id, analyse.befunde, zeitraum[0]
+                )
+                if zeitraum
+                else None,
             },
         )
 
@@ -260,9 +316,51 @@ def erstelle_app(
         if analyse is None:
             raise HTTPException(404, "Analyse nicht (mehr) vorhanden")
         return Response(
-            erzeuge_excel(analyse),
+            erzeuge_excel(analyse, Quittungen(quittungsdatei())),
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={"Content-Disposition": f'attachment; filename="{dateiname(analyse)}"'},
+        )
+
+    @app.get("/analyse/{kennung}/bericht", response_class=HTMLResponse)
+    def bericht_zeigen(
+        kennung: str,
+        request: Request,
+        r: Annotated[list[str] | None, Query(max_length=50)] = None,
+        g: Annotated[list[int] | None, Query(max_length=2000)] = None,
+        anmerkung: str = Query("", max_length=5000),
+        datei: bool = False,
+    ) -> Response:
+        analyse = ablage.hole(kennung)
+        if analyse is None:
+            raise HTTPException(404, "Analyse nicht (mehr) vorhanden")
+        bericht = erstelle_bericht(analyse, r or [], g or [], anmerkung)
+        if not bericht.abschnitte:
+            return HTMLResponse(
+                "<p>Bitte im Prüfergebnis mindestens eine Regel oder einen Befund auswählen.</p>",
+                status_code=400,
+            )
+        antwort = vorlagen.TemplateResponse(
+            request,
+            "bericht.html",
+            {
+                "version": __version__,
+                "bericht": bericht,
+                "knoepfe": not datei,
+                "abfrage": request.url.query,
+            },
+        )
+        if datei:
+            name = bericht_dateiname(bericht)
+            antwort.headers["Content-Disposition"] = f'attachment; filename="{name}"'
+        return antwort
+
+    @app.get("/vergleich", response_class=HTMLResponse)
+    def vergleich_zeigen(request: Request, vorher: str, nachher: str) -> HTMLResponse:
+        alt, neu = ablage.hole(vorher), ablage.hole(nachher)
+        if alt is None or neu is None:
+            raise HTTPException(404, "Prüfung nicht (mehr) vorhanden")
+        return vorlagen.TemplateResponse(
+            request, "vergleich.html", {"version": __version__, "v": vergleiche(alt, neu)}
         )
 
     @app.get("/gesund")

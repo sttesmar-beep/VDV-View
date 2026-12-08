@@ -1,0 +1,26 @@
+{# Zeitleiste als SVG: je Dienst Säulen (Telegramme je Abschnitt), Befunde in Schwerefarbe, Neustarts als Linien.
+   Klick auf eine Säule öffnet das erste Telegramm des Abschnitts. #}
+{% set B = 5 %}{% set L = 64 %}{% set H = 30 %}
+{% set breite = L + z.abschnitte * B %}
+{% set hoehe = (z.spuren|length) * H + 20 + 18 %}
+<svg class="zeitleiste" id="zeitleiste" viewBox="0 0 {{ breite }} {{ hoehe }}" role="img"
+     aria-label="Zeitleiste: Telegramme je {{ z.minuten }} min und Dienst, Befunde, Neustarts" preserveAspectRatio="none" style="aspect-ratio: {{ breite }} / {{ hoehe }}">
+{% for s in z.spuren %}{% set y = loop.index0 * H %}
+  <text class="spurname" x="0" y="{{ y + H - 8 }}">{{ s.name }}</text>
+  <line class="grundlinie" x1="{{ L }}" x2="{{ breite }}" y1="{{ y + H - 2 }}" y2="{{ y + H - 2 }}"/>
+  {% for n in s.anzahl %}{% if n %}{% set h = [2, (H - 6) * n / s.maximum]|max %}
+  <a href="/analyse/{{ kennung }}/telegramm/{{ s.erstes[loop.index0] }}"><rect class="balken" x="{{ L + loop.index0 * B + 0.5 }}" y="{{ y + H - 2 - h }}" width="{{ B - 1 }}" height="{{ h }}"><title>{{ s.name }} {{ z.zeit(loop.index0)|ortszeit('%H:%M') }}: {{ n }} Telegramm{{ 'e' if n != 1 }}</title></rect></a>
+  {% endif %}{% endfor %}
+{% endfor %}
+{% set yb = (z.spuren|length) * H %}
+  <text class="spurname" x="0" y="{{ yb + 14 }}">Befunde</text>
+{% for saeule in z.befunde %}{% if saeule %}
+  <a href="/analyse/{{ kennung }}/telegramm/{{ saeule.telegramm }}"><rect class="saeule {{ saeule.schwere|lower }}" x="{{ L + loop.index0 * B + 0.5 }}" y="{{ yb + 4 }}" width="{{ B - 1 }}" height="12"><title>{{ z.zeit(loop.index0)|ortszeit('%H:%M') }}: {{ saeule.anzahl }} Befund{{ 'e' if saeule.anzahl != 1 }}, schwerster {{ saeule.schwere }} – {{ saeule.text }}</title></rect></a>
+{% endif %}{% endfor %}
+{% for abschnitt, text in z.neustarts %}
+  <line class="neustart" x1="{{ L + abschnitt * B + B / 2 }}" x2="{{ L + abschnitt * B + B / 2 }}" y1="0" y2="{{ yb + 20 }}"><title>{{ text }}</title></line>
+{% endfor %}
+{% for i in z.achse() %}
+  <text class="achse" x="{{ L + i * B }}" y="{{ hoehe - 3 }}">{{ z.zeit(i)|ortszeit('%H:%M') }}</text>
+{% endfor %}
+</svg>

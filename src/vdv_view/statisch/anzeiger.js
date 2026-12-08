@@ -97,6 +97,15 @@
     knopf.setAttribute("aria-pressed", "false");
   }
 
+  // Streifen über dem Regler: Klick auf eine Minute stellt die Zeit ein
+  document.querySelectorAll(".streifen .minute").forEach((minute) => {
+    minute.addEventListener("click", () => {
+      anhalten();
+      regler.value = minute.dataset.zeit;
+      aktualisiere();
+    });
+  });
+
   regler.addEventListener("input", aktualisiere);
   zeilen.addEventListener("change", aktualisiere);
   form.addEventListener("submit", (ereignis) => { ereignis.preventDefault(); aktualisiere(); });

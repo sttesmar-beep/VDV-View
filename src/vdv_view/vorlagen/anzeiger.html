@@ -1,10 +1,10 @@
 {% extends "basis.html" %}
-{% block titel %}Anzeiger {{ anzeiger.azb_id }} – VDV-View{% endblock %}
+{% block titel %}Anzeiger {{ anzeiger.azb_id }}{% if anzeiger.name %} {{ anzeiger.name }}{% endif %} – VDV-View{% endblock %}
 {% block navigation %}
 <a href="/analyse/{{ analyse.kennung }}#anzeiger">Zurück zum Prüfergebnis</a>
 {% endblock %}
 {% block inhalt %}
-<h1>Test-Anzeiger <span class="gedaempft">{{ anzeiger.azb_id }}</span></h1>
+<h1>Test-Anzeiger <span class="gedaempft">{{ anzeiger.azb_id }}</span>{% if anzeiger.name %} {{ anzeiger.name }}{% endif %}</h1>
 <p class="gedaempft">Nachgebaut aus den Meldungen im Mitschnitt: je Abfahrt die letzte bis zur gewählten Zeit bekannte Meldung.
 Abfahrten verschwinden bei Löschung, nach ihrer Verfallszeit oder wenn ihre Zeit vorbei ist. Bis {{ countdown }} min vorher Countdown, danach Uhrzeit (Ortszeit).
 Punkt neben der Zeit: gefüllt = Prognose, hohl = Planzeit; kleine Zahl = Abweichung zum Plan in Minuten.</p>
@@ -12,7 +12,18 @@ Punkt neben der Zeit: gefüllt = Prognose, hohl = Planzeit; kleine Zahl = Abweic
 {% if zeitraum %}
 <form class="tafelsteuerung" id="tafelsteuerung" method="get" data-tafel="/analyse/{{ analyse.kennung }}/anzeiger/{{ anzeiger.azb_id|urlencode }}/tafel">
   <label class="tafelregler">Zeit
+    <span class="reglerspalte">
     <input type="range" name="zeit" min="{{ zeitraum[0] }}" max="{{ zeitraum[1] }}" step="60" value="{{ zeit }}">
+    {% if streifen %}{% set z = streifen %}
+    <span class="streifen" role="group" aria-label="Meldungen je Minute – Klick stellt die Zeit ein" style="--minuten: {{ [z.abschnitte, (zeitraum[1] - zeitraum[0]) // 60 + 1]|max }}">
+  {% for n in z.spuren[0].anzahl if z.spuren %}{% set i = loop.index0 %}{% set b = z.befunde[i] %}{% if n or b %}
+  <button type="button" class="minute{{ ' ' ~ b.schwere|lower if b }}" style="grid-column: {{ i + 1 }}; --hoehe: {{ ((n / z.spuren[0].maximum) * 100)|round|int if z.spuren[0].maximum else 0 }}%"
+    data-zeit="{{ [((z.zeit(i + 1)).timestamp())|int, zeitraum[1]]|min }}"
+    title="{{ z.zeit(i)|ortszeit('%H:%M') }}: {{ n }} Meldung{{ 'en' if n != 1 }}{% if b %}, {{ b.anzahl }} Befund{{ 'e' if b.anzahl != 1 }} (schwerster {{ b.schwere }}){% endif %}"></button>
+  {% endif %}{% endfor %}
+    </span>
+    {% endif %}
+    </span>
   </label>
   <output id="tafelzeit" for="tafelsteuerung">{{ t.uhrzeit }}</output>
   <label>Zeilen
@@ -24,6 +35,7 @@ Punkt neben der Zeit: gefüllt = Prognose, hohl = Planzeit; kleine Zahl = Abweic
   <button type="submit" class="ohne-js">Anzeigen</button>
   <button type="button" id="abspielen" aria-pressed="false" title="Zeitraffer: 1 Sekunde = 1 Minute">Abspielen</button>
 </form>
+{% if streifen %}<p class="gedaempft streifen-hinweis">Streifen: Meldungen dieses Anzeigers je Minute, farbig mit Befund (rot Fehler, gelb Warnung, blau Hinweis) – Klick springt auf diese Minute.</p>{% endif %}
 {% else %}
 <p class="hinweis">Für diesen Anzeiger enthält der Mitschnitt keine Abfahrten (stumm).</p>
 {% endif %}
