@@ -106,7 +106,7 @@ Telegramm des Abschnitts. Beim Test-Anzeiger zeigt ein Streifen unter dem Regler
 Minute (farbig mit Befund); Klick stellt den Regler auf diese Minute.
 Ereignisse des Überwachungswerkzeugs ohne XML (CSV-Export: `SUBSCRIPTION_FAILURE`, `SYSTEM_LOG`,
 `CONNECTION_ERROR`, `CONTENT_ERROR` …) stehen in einer eigenen Zeile „Werkzeug“ (rot = Fehler) und als
-Tabelle unter „Kommunikation“.
+Tabelle unter „Kommunikation“; in Excel im Blatt „Werkzeug“ (Text bis 2000 Zeichen).
 
 **Soll-Ist mit REF-AUS** (wenn der Mitschnitt REF-AUS enthält): fehlende und nie gemeldete Fahrten,
 abweichende Halte und Sollzeiten (Regel C10). In der Perlenschnur steht am Halt der Steig aus AUS,

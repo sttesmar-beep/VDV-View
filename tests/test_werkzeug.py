@@ -3,15 +3,18 @@ CONNECTION_ERROR …): einlesen, in Zeitleiste und Kommunikation zeigen."""
 
 from __future__ import annotations
 
+from io import BytesIO
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 
 from tests.test_fahrtregeln import csv_zeile, halt, ist_fahrt
 from tests.test_kommunikation import ortszeit_berlin
 from vdv_view.analyse import analysiere
 from vdv_view.app import erstelle_app
 from vdv_view.einlesen import lies_eingabe
+from vdv_view.excel import erzeuge_excel
 from vdv_view.konfiguration import lade_konfiguration
 from vdv_view.schemas import SchemaVerzeichnis
 
@@ -94,3 +97,38 @@ def test_ohne_werkzeug_ereignisse_keine_tabelle() -> None:
     ).headers["location"]
     seite = client.get(ort).text
     assert 'id="werkzeugtabelle"' not in seite and ">Werkzeug</text>" not in seite
+
+
+def test_excel_blatt_werkzeug() -> None:
+    inhalt = daten() + werkzeug_zeile("09:08", "MAPPING_ERROR", "=SUMME(A1:A2)").encode("utf-8")
+    analyse = analysiere([("m.csv", inhalt)], SchemaVerzeichnis(Path("/nicht/da")))
+    mappe = load_workbook(BytesIO(erzeuge_excel(analyse)))
+    assert mappe.sheetnames[-1] == "Werkzeug"
+    zeilen = list(mappe["Werkzeug"].iter_rows(values_only=True))
+    assert zeilen[0] == (
+        "Zeit",
+        "Ereignis",
+        "Fehler",
+        "System",
+        "Dienst",
+        "Richtung",
+        "Text",
+        "Quelle",
+        "Zeile",
+        "Zeit im Mitschnitt",
+    )
+    assert len(zeilen) == 6
+    zeit, art, fehler, system, dienst, richtung, text, quelle, zeile, roh = zeilen[3]
+    assert (zeit.strftime("%H:%M:%S"), art, fehler) == ("10:05:00", "CONNECTION_ERROR", "ja")
+    assert (system, dienst, richtung, text) == ("System A", "AUS", "OUTGOING", FREMD)
+    assert (quelle, zeile, roh) == ("m.csv", 4, f"{TAG}T09:05:00.123456789Z")
+    assert zeilen[2][2] is None  # SYSTEM_LOG ist kein Fehler
+    assert zeilen[5][6] == "=SUMME(A1:A2)"  # Text bleibt Text, keine Formel
+    assert mappe["Werkzeug"]["G6"].data_type == "s"
+
+
+def test_excel_ohne_werkzeug_ereignisse_kein_blatt() -> None:
+    xml = ist_fahrt(halte=halt("A", "10:00"))
+    inhalt = (csv_zeile("08:50", xml) + csv_zeile("08:51", xml)).encode("utf-8")
+    analyse = analysiere([("m.csv", inhalt)], SchemaVerzeichnis(Path("/nicht/da")))
+    assert "Werkzeug" not in load_workbook(BytesIO(erzeuge_excel(analyse))).sheetnames

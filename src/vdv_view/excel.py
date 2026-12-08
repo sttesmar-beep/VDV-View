@@ -447,6 +447,44 @@ def _kommunikation(blatt: Worksheet, analyse: Analyse) -> None:
     _filter(blatt)
 
 
+def _werkzeug(blatt: Worksheet, analyse: Analyse) -> None:
+    """Ereignisse des Überwachungswerkzeugs ohne XML (wie die Tabelle im Prüfergebnis)."""
+    blatt.title = "Werkzeug"
+    _tabelle(
+        blatt,
+        [
+            "Zeit",
+            "Ereignis",
+            "Fehler",
+            "System",
+            "Dienst",
+            "Richtung",
+            "Text",
+            "Quelle",
+            "Zeile",
+            "Zeit im Mitschnitt",
+        ],
+        [20, 26, 8, 24, 8, 12, 100, 20, 8, 32],
+    )
+    for w in analyse.werkzeug:
+        _zeile(
+            blatt,
+            [
+                _ortszeit(w.zeit),
+                w.art,
+                "ja" if w.fehler else None,
+                w.system,
+                w.dienst,
+                w.richtung,
+                w.text or None,
+                w.quelle,
+                w.position,
+                w.zeit_roh,
+            ],
+        )
+    _filter(blatt)
+
+
 def erzeuge_excel(analyse: Analyse, quittungen: Quittungen | None = None) -> bytes:
     """Arbeitsmappe als Bytes (xlsx)."""
     mappe = Workbook()
@@ -462,6 +500,8 @@ def erzeuge_excel(analyse: Analyse, quittungen: Quittungen | None = None) -> byt
         _abfahrten(mappe.create_sheet(), analyse)
     if analyse.kommunikation.zeilen:
         _kommunikation(mappe.create_sheet(), analyse)
+    if analyse.werkzeug:
+        _werkzeug(mappe.create_sheet(), analyse)
     puffer = BytesIO()
     mappe.save(puffer)
     return puffer.getvalue()
