@@ -51,6 +51,25 @@ class BefundGruppe:
         return len(self.befunde)
 
 
+def pruefe_doppel(telegramme: list[Telegramm]) -> list[Befund]:
+    """A4: Sammelhinweis auf doppelt protokollierte Telegramme (siehe einlesen.markiere_doppel)."""
+    doppel = [t for t in telegramme if t.doppel_von]
+    if not doppel:
+        return []
+    erstes = doppel[0]
+    anzahl = f"{len(doppel)} Telegramm{'e' if len(doppel) != 1 else ''}"
+    return [
+        Befund(
+            "A4",
+            HINWEIS,
+            f"{anzahl} doppelt im Mitschnitt protokolliert (gleiche Empfangszeit bis auf die "
+            f"letzte Stelle, Richtung und Inhalt), z. B. #{erstes.nummer} = #{erstes.doppel_von} "
+            "– geprüft wird nur das erste",
+            erstes.nummer,
+        )
+    ]
+
+
 def pruefe_lesbarkeit(telegramme: list[Telegramm]) -> list[Befund]:
     """A1: Jedes Telegramm ist wohlgeformtes XML."""
     return [

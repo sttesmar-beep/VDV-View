@@ -33,11 +33,18 @@ Die Zuordnung zu älteren Versionen wird beim Umsetzen jeder Regel in der jeweil
 | A1 | Jedes XML-Dokument ist wohlgeformt und im angegebenen Zeichensatz lesbar | Fehler | alle | umgesetzt (mit Test) |
 | A2 | Jedes Dokument ist gültig gegen das XSD der erkannten Version | Fehler | alle | umgesetzt (mit Test) |
 | A3 | Prüfvermerke des Überwachungswerkzeugs werden übernommen und mit A2 abgeglichen | Hinweis | alle | umgesetzt (mit Test) |
+| A4 | Doppelt protokollierte Telegramme (gleiche Zeit wie im Mitschnitt mit allen Nachkommastellen, gleiche Richtung, gleicher Dienst, byte-gleicher Inhalt) werden nur einmal geprüft; Sammelhinweis | Hinweis | alle | umgesetzt (mit Test) |
 
 Meldungen von A2 werden ins Deutsche übersetzt (`meldungen.py`); die Originalmeldung des
 XML-Prüfers steht als Tooltip daneben. Prüfvermerke (A3) werden ebenso verständlich angezeigt
 („Zeile 6: In „StatusAntwort“ fehlt das Pflicht-Unterelement DatenVersionID.“), Original als
 Tooltip. Die Event-Liste ist ISO-8859-1, ihre Prüfvermerke aber UTF-8 – Umlaute werden repariert.
+A4: Das zweite und jedes weitere Exemplar bleibt in der Telegrammliste sichtbar („Doppel von #…“),
+löst aber keine Befunde aus und zählt nicht in Fahrten, Abfahrten, Kommunikation und Zeitleiste.
+Reines XML ohne Zeitangabe gilt nie als doppelt. Gegenprobe: im MITBUS-Mitschnitt (CSV) 5 von 14547
+Telegrammen doppelt (gleiche Zeit bis auf die Nanosekunde, gleicher Inhalt) – vermutlich doppelt
+protokolliert, nicht doppelt gesendet (ein zweiter Versand hätte eine andere Empfangszeit); die drei
+anderen echten Mitschnitte ohne Doppel.
 
 ## Stufe b – Regeln der Schrift (Pflichtfelder, erlaubte Werte)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |

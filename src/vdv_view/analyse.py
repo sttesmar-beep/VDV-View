@@ -24,7 +24,14 @@ from vdv_view.dfi import (
     pruefe_ursache_doppelt,
     sammle_abfahrten,
 )
-from vdv_view.einlesen import Eingabe, EinleseFehler, Telegramm, lies_eingabe, nummeriere
+from vdv_view.einlesen import (
+    Eingabe,
+    EinleseFehler,
+    Telegramm,
+    lies_eingabe,
+    markiere_doppel,
+    nummeriere,
+)
 from vdv_view.fahrten import Fahrt, ordne_befunde, sammle_fahrten
 from vdv_view.fahrtregeln import pruefe_fahrtregeln
 from vdv_view.haltestellen import halt_ids, namen_aus_mitschnitt, namen_info
@@ -41,6 +48,7 @@ from vdv_view.pruefung import (
     Befund,
     BefundGruppe,
     gruppiere,
+    pruefe_doppel,
     pruefe_fachregeln,
     pruefe_lesbarkeit,
     pruefe_plausibilitaet,
@@ -136,10 +144,16 @@ class Analyse:
         zeiten = [t.zeit for t in self.telegramme if t.zeit is not None]
         return (min(zeiten), max(zeiten)) if zeiten else None
 
+    @cached_property
+    def geprueft(self) -> list[Telegramm]:
+        """Telegramme ohne doppelt protokollierte (A4) – Grundlage aller Prüfungen und Zählungen."""
+        return [t for t in self.telegramme if not t.doppel_von]
+
     @property
     def gueltige_telegramme(self) -> int:
+        """Schemagültige unter den geprüften Telegrammen."""
         mit_fehler = {b.telegramm for b in self.befunde if b.regel in ("A1", "A2")}
-        return len(self.telegramme) - len(mit_fehler)
+        return len(self.geprueft) - len(mit_fehler)
 
     @property
     def linien(self) -> list[LinienQuote]:
@@ -161,19 +175,16 @@ class Analyse:
     @cached_property
     def kommunikation(self) -> Kommunikation:
         """Abo-Ablauf je Dienst und Art (dieselbe Paarung wie D1)."""
-        return kommunikation(self.telegramme)
+        return kommunikation(self.geprueft)
 
     @cached_property
     def zeitleiste(self) -> Zeitleiste | None:
         """Telegramme je Dienst, Befunde und Neustarts über die Zeit (nur mit Empfangszeiten)."""
         zeit = {t.nummer: t.zeit for t in self.telegramme}
-        ereignisse = [
-            Ereignis(t.zeit, t.dienst or "–", t.nummer) for t in self.telegramme if t.zeit
-        ]
+        ereignisse = [Ereignis(t.zeit, t.dienst or "–", t.nummer) for t in self.geprueft if t.zeit]
         befunde = [(z, b) for b in self.befunde if (z := zeit.get(b.telegramm)) is not None]
         starts = [
-            (n.zeit, f"Neustart {n.dienst} um {ortszeit(n.zeit)}")
-            for n in neustarts(self.telegramme)
+            (n.zeit, f"Neustart {n.dienst} um {ortszeit(n.zeit)}") for n in neustarts(self.geprueft)
         ]
         return baue_zeitleiste(ereignisse, befunde, starts)
 
@@ -191,7 +202,7 @@ class Analyse:
     @cached_property
     def anzeiger(self) -> list[Anzeiger]:
         """DFI-Übersicht je Anzeiger (auch abonnierte ohne Abfahrten)."""
-        return anzeiger_uebersicht(self.abfahrten, self.telegramme, self.befunde, self.namen)
+        return anzeiger_uebersicht(self.abfahrten, self.geprueft, self.befunde, self.namen)
 
     def fahrt(self, index: int) -> Fahrt | None:
         """Fahrt nach Position in der (sortierten) Fahrtenliste, ab 1."""
@@ -226,6 +237,8 @@ def analysiere(
     if not eingaben:
         raise EinleseFehler("; ".join(hinweise) or "Keine Eingabe.")
     telegramme = nummeriere(eingaben)
+    markiere_doppel(telegramme)
+    alle, telegramme = telegramme, [t for t in telegramme if not t.doppel_von]  # A4
     for eingabe in eingaben:
         hinweise += [f"{eingabe.name}: {h}" for h in eingabe.hinweise]
     ergebnis = erkenne_version(telegramme, verzeichnis, version)
@@ -241,7 +254,8 @@ def analysiere(
         )
     a1 = pruefe_lesbarkeit(telegramme)
     a2 = pruefe_schema(telegramme, verzeichnis, ergebnis.version)
-    befunde = a1 + a2 + pruefe_vermerke(telegramme, a2) + pruefe_fachregeln(telegramme)
+    befunde = pruefe_doppel(alle) + a1 + a2 + pruefe_vermerke(telegramme, a2)
+    befunde += pruefe_fachregeln(telegramme)
     befunde += pruefe_plausibilitaet(telegramme)
     befunde += pruefe_kommunikation(telegramme)
     aus_mitschnitt = namen_aus_mitschnitt(telegramme)
@@ -259,7 +273,7 @@ def analysiere(
         kennung=secrets.token_urlsafe(8),
         rohdaten=rohdaten,
         eingaben=eingaben,
-        telegramme=telegramme,
+        telegramme=alle,
         version=ergebnis,
         befunde=befunde,
         fahrten=fahrten,
@@ -272,7 +286,7 @@ def analysiere(
     log.info(
         "Analyse %s: %d Telegramme, Version %s, %d Befunde, %d Fahrten in %.1f s",
         analyse.kennung,
-        len(telegramme),
+        len(alle),
         ergebnis.version or "–",
         len(befunde),
         len(analyse.fahrten),

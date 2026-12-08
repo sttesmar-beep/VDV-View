@@ -50,6 +50,9 @@ class Telegramm:
     vermerk: str = ""  # Prüfvermerk des Überwachungswerkzeugs
     vermerk_version: str = ""
     formatiert: bool = False  # einzeiliges XML wurde für die Anzeige formatiert
+    zeit_roh: str = ""  # Zeit wie im Mitschnitt (alle Nachkommastellen), leer bei reinem XML
+    richtung: str = ""  # Richtung bzw. Anfrage/Antwort laut Mitschnitt
+    doppel_von: int = 0  # Nummer des gleichen, zuerst protokollierten Telegramms (A4), sonst 0
 
     @property
     def art(self) -> str:
@@ -196,6 +199,8 @@ def _aus_eventliste(name: str, text: str) -> tuple[list[Telegramm], list[str]]:
                 xml=rumpf,
                 zeit=lies_zeit(kopf.get("TIME", "")),
                 dienst=pfad[1].upper() if len(pfad) > 1 else "",
+                zeit_roh=kopf.get("TIME", ""),
+                richtung=kopf.get("MESSAGE_REQUEST_OR_REPLY", ""),
             )
         )
     # Prüfvermerke dem Telegramm mit gleichem Inhalt zuordnen. Das Werkzeug gibt das XML
@@ -263,6 +268,8 @@ def _aus_csv(name: str, text: str) -> tuple[list[Telegramm], list[str]]:
                 xml=inhalt,
                 zeit=lies_zeit(spalten[0]),
                 dienst=spalten[3].strip().upper(),
+                zeit_roh=spalten[0].strip(),
+                richtung=spalten[4].strip(),
             )
         )
     hinweise = [f"{ohne_xml} Zeile(n) ohne XML übersprungen."] if ohne_xml else []
@@ -331,3 +338,17 @@ def nummeriere(eingaben: list[Eingabe]) -> list[Telegramm]:
     for nummer, telegramm in enumerate(alle, start=1):
         telegramm.nummer = nummer
     return alle
+
+
+def markiere_doppel(telegramme: list[Telegramm]) -> None:
+    """A4: Gleiche Zeit (wie im Mitschnitt, alle Nachkommastellen), Richtung, Dienst und Inhalt =
+    dasselbe Ereignis doppelt protokolliert. Spätere bekommen `doppel_von`; ohne Zeit nie doppel."""
+    erste: dict[tuple[str, str, str, str], int] = {}
+    for t in telegramme:
+        if not t.zeit_roh:
+            continue
+        schluessel = (t.zeit_roh, t.richtung, t.dienst, t.xml)
+        if schluessel in erste:
+            t.doppel_von = erste[schluessel]
+        else:
+            erste[schluessel] = t.nummer
