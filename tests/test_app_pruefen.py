@@ -68,12 +68,19 @@ def test_unlesbare_eingabe_behaelt_text(client: TestClient) -> None:
 
 
 def test_zu_grosse_datei(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(app_modul, "MAX_DATEI_BYTES", 100)
-    seite = client.post(
-        "/pruefen", files=[("dateien", ("gross.xml", b"<A>" + b"x" * 200 + b"</A>", "text/xml"))]
-    )
+    monkeypatch.setattr(
+        app_modul, "MAX_DATEI_BYTES", 1024 * 1024
+    )  # klein, damit der Test schnell ist
+    inhalt = b"<A>" + b"x" * (1024 * 1024) + b"</A>"
+    seite = client.post("/pruefen", files=[("dateien", ("gross.xml", inhalt, "text/xml"))])
     assert seite.status_code == 413
-    assert "größer als 50 MB" in seite.text
+    assert "gross.xml ist größer als 1 MB" in seite.text  # Meldung folgt der Grenze
+
+
+def test_grenze_300_mb_je_datei(client: TestClient) -> None:
+    """Wunsch des Auftraggebers: Mitschnitte bis 300 MB (Speicher ca. 15-fache Dateigröße)."""
+    assert app_modul.MAX_DATEI_BYTES == 300 * 1024 * 1024
+    assert "höchstens 300 MB je Datei" in client.get("/").text
 
 
 def test_version_wechseln_und_telegramm_ansehen(

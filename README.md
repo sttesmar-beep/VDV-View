@@ -39,7 +39,7 @@ uv run python -m vdv_view.quellen
 ```
 
 ## Bedienen
-Auf der Startseite einen oder mehrere Mitschnitte hochladen (höchstens 20 Dateien, je 50 MB)
+Auf der Startseite einen oder mehrere Mitschnitte hochladen (höchstens 20 Dateien, je 300 MB; beim Prüfen braucht das Programm etwa das 15-Fache der Dateigröße an Arbeitsspeicher)
 oder Telegramme in das Textfeld einfügen, dann **Prüfen**. Erkannt werden:
 
 | Format | Erkennung |

@@ -19,7 +19,7 @@ FORMAT_CSV = "CSV-Export"
 FORMAT_XML = "XML"
 
 _KOPFZEILE = re.compile(r"^ ([A-Z][A-Z_]*)=(.*)$")
-# Größtes Feld einer CSV-Zeile (ein Telegramm); Uploads sind ohnehin auf 50 MB begrenzt
+# Größtes Feld einer CSV-Zeile (ein Telegramm); Uploads sind ohnehin auf 300 MB begrenzt
 CSV_FELD_MAX = 64 * 1024 * 1024
 # XML beginnt mit Deklaration, Kommentar oder einem Elementnamen
 _XML_ANFANG = re.compile(r"<[?!A-Za-z_]")

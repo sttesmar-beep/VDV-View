@@ -35,7 +35,7 @@ PAKET_ORDNER = Path(__file__).parent
 # Test-Anzeiger: Zeit als Unix-Sekunden (Regler), Zeilen wie bei echten Anzeigern begrenzt
 ZEIT_MAX = 4_102_444_800  # 2100-01-01
 ZEILEN_MAX = 40
-MAX_DATEI_BYTES = 50 * 1024 * 1024
+MAX_DATEI_BYTES = 300 * 1024 * 1024  # Speicher beim Prüfen etwa das 15-Fache der Dateigröße
 MAX_DATEIEN = 20
 vorlagen = Jinja2Templates(directory=PAKET_ORDNER / "vorlagen")
 
@@ -108,7 +108,9 @@ def erstelle_app(
                 daten = await eintrag.read(MAX_DATEI_BYTES + 1)
                 if len(daten) > MAX_DATEI_BYTES:
                     return startseite_zeigen(
-                        request, f"{eintrag.filename} ist größer als 50 MB.", status=413
+                        request,
+                        f"{eintrag.filename} ist größer als {MAX_DATEI_BYTES // (1024 * 1024)} MB.",
+                        status=413,
                     )
                 rohdaten.append((eintrag.filename, daten))
         text = formular.get("text")
