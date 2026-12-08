@@ -24,6 +24,7 @@ E4_WARNUNG = timedelta(minutes=15)
 DFI_REGELN = ("E1", "E2", "E3", "E4", "E6")
 
 # Test-Anzeiger: bis zu dieser Restzeit Countdown („3 min“), danach Uhrzeit.
+TAFEL_FARBEN = 10  # Farben, die Tafelzeile und Meldung verbinden (stil.css: .farbe-0 … .farbe-9)
 COUNTDOWN = timedelta(minutes=15)
 
 # Meldungsarten einer Abfahrt (2.x: AZBFahrtLoeschen; 3.x: AZBMeldungsart)
@@ -383,6 +384,12 @@ class TafelZeile:
     nummer: int = 0  # Position der Abfahrt in der Abfahrtenliste (verbindet Zeile und Meldung)
     meldung: DfiMeldung | None = None  # Meldung, aus der die Zeile stammt
     verlauf: tuple[DfiMeldung, ...] = ()  # frühere bis T bekannte Meldungen, neueste zuerst
+    position: int = 0  # Platz auf der Tafel (1 = oberste Zeile); Nummer an Zeile und Meldung
+
+    @property
+    def farbe(self) -> int:
+        """Farbe der Zeile (0 … TAFEL_FARBEN-1): Nachbarn nie gleich, danach wiederholt."""
+        return (self.position - 1) % TAFEL_FARBEN
 
 
 def _doppel_schluessel(zeile: TafelZeile) -> tuple[str, str, datetime | None]:
@@ -486,7 +493,8 @@ def tafel(abfahrten: list[DfiAbfahrt], azb_id: str, zeitpunkt: datetime, zeilen:
         anzahl[_doppel_schluessel(zeile)] = anzahl.get(_doppel_schluessel(zeile), 0) + 1
     sichtbar = [replace(z, doppelt=anzahl[_doppel_schluessel(z)] > 1) for z in sichtbar]
     sichtbar.sort(key=lambda z: (z.zeit, z.linie, z.ziel, z.fahrt))
-    return Tafel(azb_id, zeitpunkt, sichtbar[:zeilen], max(0, len(sichtbar) - zeilen))
+    oben = [replace(z, position=platz) for platz, z in enumerate(sichtbar[:zeilen], 1)]
+    return Tafel(azb_id, zeitpunkt, oben, max(0, len(sichtbar) - zeilen))
 
 
 def zeitraum_anzeiger(abfahrten: list[DfiAbfahrt], azb_id: str) -> tuple[datetime, datetime] | None:
@@ -530,10 +538,25 @@ class MeldungsTeil:
 class Ausschnitt:
     """Die Meldung hinter einer Tafelzeile, dazu ihre früheren Meldungen bis T."""
 
-    nummer: int  # wie TafelZeile.nummer
-    fahrt: str
+    zeile: TafelZeile
     meldung: MeldungsTeil
     verlauf: list[MeldungsTeil]
+
+    @property
+    def nummer(self) -> int:
+        return self.zeile.nummer
+
+    @property
+    def fahrt(self) -> str:
+        return self.zeile.fahrt
+
+    @property
+    def position(self) -> int:
+        return self.zeile.position
+
+    @property
+    def farbe(self) -> int:
+        return self.zeile.farbe
 
     @property
     def telegramm(self) -> int:
@@ -586,8 +609,7 @@ def ausschnitte(
     """Je Tafelzeile die Meldung dahinter, mit Verlauf und Befunden (gleiche Reihenfolge)."""
     return [
         Ausschnitt(
-            nummer=zeile.nummer,
-            fahrt=zeile.fahrt,
+            zeile=zeile,
             meldung=_teil(zeile.meldung, telegramme, befunde),
             verlauf=[_teil(m, telegramme, befunde) for m in zeile.verlauf],
         )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -154,22 +155,51 @@ def test_test_anzeiger_im_browser(laufende_app: str) -> None:
         sync_api.expect(knopf).to_have_attribute("aria-pressed", "false", timeout=5000)
         assert regler.evaluate("(e) => e.value === e.max")
 
-        # Klick auf Tafelzeile markiert die Meldung darunter (und umgekehrt), bleibt beim Nachladen
-        zeile = tafel.locator("tbody tr").first
+        # Tafel links (bleibt beim Blättern stehen), Meldungen rechts daneben, zugeklappt
+        bereich = tafel.locator(".tafelbereich")
+        links = tafel.locator(".tafel").bounding_box()
+        rechts = tafel.locator(".tafelmeldungen").bounding_box()
+        assert links and rechts and rechts["x"] >= links["x"] + links["width"]
+        assert tafel.locator(".tafel").evaluate("(e) => getComputedStyle(e).position") == "sticky"
+        meldungen = tafel.locator("details.tafelmeldung")
+        sync_api.expect(meldungen).to_have_count(2)
+        sync_api.expect(tafel.locator("details.tafelmeldung[open]")).to_have_count(0)
+
+        # Überfahren mit der Maus hebt das Gegenstück hervor (beide Richtungen)
+        zeilen = tafel.locator("tbody tr")
+        zeilen.nth(1).hover()
+        nummer = zeilen.nth(1).get_attribute("data-abfahrt")
+        sync_api.expect(tafel.locator(f"details[data-abfahrt='{nummer}']")).to_have_class(
+            re.compile(r"\bberuehrt\b")
+        )
+        meldungen.first.locator("summary").hover()
+        sync_api.expect(zeilen.first).to_have_class(re.compile(r"\bberuehrt\b"))
+        sync_api.expect(tafel.locator(".beruehrt")).to_have_count(2)
+
+        # Klick auf Tafelzeile markiert und öffnet die Meldung, der Rest wird blass
+        zeile = zeilen.first
         zeile.click()
-        meldung = tafel.locator("article.tafelmeldung.gewaehlt")
+        meldung = tafel.locator("details.tafelmeldung.gewaehlt")
         sync_api.expect(meldung).to_have_count(1)
+        sync_api.expect(meldung).to_have_attribute("open", "")
         assert meldung.get_attribute("data-abfahrt") == zeile.get_attribute("data-abfahrt")
         sync_api.expect(zeile).to_have_attribute("aria-selected", "true")
+        sync_api.expect(bereich).to_have_class(re.compile(r"\bmit-auswahl\b"))
+        blass = zeilen.nth(1).evaluate("(e) => Number(getComputedStyle(e).opacity)")
+        assert blass < 1
         regler.evaluate(
             "(e) => { e.value = Number(e.max) - 60; e.dispatchEvent(new Event('input')); }"
         )
         sync_api.expect(tafel.locator("tbody tr.gewaehlt")).to_have_count(1)
+        sync_api.expect(tafel.locator("details.tafelmeldung[open]")).to_have_count(1)
         seite.screenshot(path=SCREENSHOT_ORDNER / "test-anzeiger-meldungen.png", full_page=True)
-        kopf = tafel.locator("article.tafelmeldung header").first
-        kopf.click()  # Klick auf die markierte Meldung hebt die Markierung auf
+        kopf = tafel.locator("details.tafelmeldung > summary").first
+        kopf.click()  # Klick auf die markierte Meldung hebt die Markierung auf und klappt zu
         sync_api.expect(tafel.locator(".gewaehlt")).to_have_count(0)
-        kopf.click()  # umgekehrte Richtung: Meldung markiert die Tafelzeile
+        sync_api.expect(tafel.locator("details.tafelmeldung[open]")).to_have_count(0)
+        sync_api.expect(tafel.locator(".mit-auswahl")).to_have_count(0)
+        kopf.press("Enter")  # umgekehrte Richtung, per Tastatur: Meldung markiert die Tafelzeile
         sync_api.expect(tafel.locator("tbody tr.gewaehlt")).to_have_count(1)
+        sync_api.expect(tafel.locator("details.tafelmeldung[open]")).to_have_count(1)
         browser.close()
     assert fehler == []

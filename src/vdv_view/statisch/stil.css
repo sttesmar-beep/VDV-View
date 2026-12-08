@@ -180,20 +180,13 @@ section.rmv .knopf { margin-right: 0.75rem; }
 .tafel .ausfall .tafel-zeit { color: #ff7b72; }
 .tafel-leer, .tafel-fuss { color: #8b919b; margin: 0.6rem 0 0; }
 .tafel .doppelt td { background: rgba(255, 123, 114, 0.12); }
-.tafel .doppelt td:first-child { box-shadow: inset 3px 0 0 #ff7b72; }
 .tafel-doppelt { color: #ff7b72 !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 
 /* Meldungen unter der Tafel; Tafelzeile und Meldung werden gemeinsam markiert */
 .tafel-tabelle tr[data-abfahrt] { cursor: pointer; }
-.tafel-tabelle tr[data-abfahrt]:hover td { background: rgba(255, 176, 0, 0.08); }
 .tafel-tabelle tr[data-abfahrt]:focus-visible { outline: 2px solid #ffd36a; outline-offset: -2px; }
-.tafel-tabelle tr.gewaehlt td { background: rgba(255, 211, 106, 0.22); }
-.tafel-tabelle tr.gewaehlt td:first-child { box-shadow: inset 4px 0 0 #ffd36a; }
-.tafelmeldungen { margin-top: 1.5rem; max-width: 70rem; }
-.tafelmeldungen h2 { font-size: 1.05rem; }
-.tafelmeldung { border: 1px solid #d6dae1; border-radius: 8px; background: #fff; margin: 0.6rem 0;
-  padding: 0.5rem 0.75rem; cursor: pointer; scroll-margin: 1rem; }
-.tafelmeldung.gewaehlt { border-color: #d4a106; box-shadow: 0 0 0 3px #ffe9a8; background: #fffbea; }
+.tafelmeldungen { min-width: 0; }
+.tafelmeldungen h2 { font-size: 1.05rem; margin-top: 0; }
 .tafelmeldung header { display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; align-items: center; font-size: 0.9rem; }
 .tafel-fahrt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; margin-left: auto; }
 .tafelbefunde { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.88rem; }
@@ -203,3 +196,46 @@ section.rmv .knopf { margin-right: 0.75rem; }
 .tafelverlauf summary { cursor: pointer; color: var(--gedaempft); }
 .tafelverlauf .frueher { opacity: 0.75; margin: 0.4rem 0 0 0.75rem; border-left: 3px solid #d6dae1; padding-left: 0.6rem; }
 #statustabelle { margin-top: 1.25rem; }
+
+/* Zuordnung Tafelzeile ↔ Meldung: Nummer im Kreis gleicher Farbe (dfi.TAFEL_FARBEN = 10),
+   Tafel links stehend, Meldungen rechts zugeklappt; Überfahren hebt hervor, Klick wählt aus */
+.farbe-0 { --farbe: #e69f00; }
+.farbe-1 { --farbe: #56b4e9; }
+.farbe-2 { --farbe: #3fb950; }
+.farbe-3 { --farbe: #f0e442; }
+.farbe-4 { --farbe: #5b8def; }
+.farbe-5 { --farbe: #ff6a3d; }
+.farbe-6 { --farbe: #e377c2; }
+.farbe-7 { --farbe: #a98bf0; }
+.farbe-8 { --farbe: #c8a06a; }
+.farbe-9 { --farbe: #2ec4c4; }
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tafelbereich { display: grid; grid-template-columns: minmax(26rem, 36rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.tafelbereich .tafel { position: sticky; top: 0.75rem; max-width: none; max-height: calc(100vh - 1.5rem); overflow: auto; }
+@media (max-width: 1100px) {
+  .tafelbereich { grid-template-columns: minmax(0, 1fr); }
+  .tafelbereich .tafel { position: static; max-height: none; max-width: 52rem; }
+}
+.tafel-tabelle .tafel-nr { width: 1.9rem; padding-left: 0.55rem; padding-right: 0; box-shadow: inset 4px 0 0 var(--farbe); }
+.tafel-tabelle th.tafel-nr { box-shadow: none; }
+.tafel-nummer { display: inline-flex; align-items: center; justify-content: center; min-width: 1.45rem; height: 1.45rem;
+  padding: 0 0.25rem; border-radius: 999px; background: var(--farbe); color: #111; font-size: 0.8rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; }
+.tafel-tabelle tr.beruehrt td { background: color-mix(in srgb, var(--farbe) 16%, transparent); }
+.tafel-tabelle tr.gewaehlt td { background: color-mix(in srgb, var(--farbe) 26%, transparent); }
+.tafel-tabelle tr.gewaehlt { outline: 3px solid var(--farbe); outline-offset: -3px; }
+.tafelmeldung { border: 2px solid var(--farbe); border-left-width: 8px; border-radius: 8px; background: #fff;
+  margin: 0 0 0.6rem; padding: 0.4rem 0.75rem; scroll-margin: 1rem; }
+.tafelmeldung > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
+.tafelmeldung > summary::-webkit-details-marker { display: none; }
+.tafelmeldung > summary::before { content: "▸"; color: var(--gedaempft); width: 0.8rem; }
+.tafelmeldung[open] > summary::before { content: "▾"; }
+.tafelkopie { --tafel-schrift: #ffb000; display: inline-flex; align-items: center; gap: 0.6rem; background: #121417;
+  color: var(--tafel-schrift); border-radius: 6px; padding: 0.2rem 0.65rem 0.2rem 0.3rem; font-weight: 600;
+  font-variant-numeric: tabular-nums; }
+.tafelkopie .tafel-ziel small { color: #8b919b; }
+.tafelmeldung-info { display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; align-items: center; font-size: 0.9rem; flex: 1 1 16rem; }
+.tafelmeldung.beruehrt { box-shadow: 0 0 0 2px var(--farbe); }
+.tafelmeldung.gewaehlt { box-shadow: 0 0 0 4px var(--farbe); background: #fffbea; }
+.mit-auswahl tr[data-abfahrt]:not(.gewaehlt), .mit-auswahl .tafelmeldung:not(.gewaehlt) { opacity: 0.4; }
+.mit-auswahl tr[data-abfahrt].beruehrt:not(.gewaehlt), .mit-auswahl .tafelmeldung.beruehrt:not(.gewaehlt) { opacity: 0.8; }

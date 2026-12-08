@@ -24,16 +24,24 @@
     const antwort = await fetch(`${form.dataset.tafel}?${abfrage}`);
     if (antwort.ok && nummer === anfrage) {
       tafel.innerHTML = await antwort.text();
+      beruehrt = null;
       markiere(gewaehlt, false);
     }
   }
 
-  // Tafelzeile und Meldung mit gleicher data-abfahrt gehören zusammen
+  // Tafelzeile und Meldung mit gleicher data-abfahrt gehören zusammen (gleiche Nummer und Farbe).
+  // Die gewählte Meldung ist aufgeklappt, alle anderen zu; der Rest wird blass.
+  const paar = (abfahrt) => tafel.querySelectorAll(`[data-abfahrt="${CSS.escape(abfahrt)}"]`);
+
   function markiere(abfahrt, blaettern) {
     tafel.querySelectorAll(".gewaehlt").forEach((e) => e.classList.remove("gewaehlt"));
     tafel.querySelectorAll("tr[data-abfahrt]").forEach((e) => e.setAttribute("aria-selected", "false"));
-    if (abfahrt === null) return;
-    const teile = tafel.querySelectorAll(`[data-abfahrt="${CSS.escape(abfahrt)}"]`);
+    tafel.querySelectorAll("details.tafelmeldung").forEach((e) => {
+      e.open = e.dataset.abfahrt === abfahrt;
+    });
+    const teile = abfahrt === null ? [] : paar(abfahrt);
+    const bereich = tafel.querySelector(".tafelbereich");
+    if (bereich) bereich.classList.toggle("mit-auswahl", teile.length > 0);
     teile.forEach((e) => {
       e.classList.add("gewaehlt");
       if (e.tagName === "TR") e.setAttribute("aria-selected", "true");
@@ -41,24 +49,44 @@
       if (verlauf) verlauf.open = true;
     });
     if (blaettern) {
-      const meldung = tafel.querySelector(`article[data-abfahrt="${CSS.escape(abfahrt)}"]`);
+      const meldung = tafel.querySelector(`details[data-abfahrt="${CSS.escape(abfahrt)}"]`);
       if (meldung) meldung.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }
 
-  function waehle(ziel) {
+  // Auswahl per Klick auf die Tafelzeile oder den Kopf der Meldung (nicht auf XML, Links, Verlauf)
+  function waehle(ziel, ereignis) {
     const element = ziel.closest("[data-abfahrt]");
-    if (!element || ziel.closest("a, summary")) return;
+    if (!element || ziel.closest("a")) return;
+    if (element.tagName === "DETAILS") {
+      const kopf = ziel.closest("summary");
+      if (!kopf || kopf.parentElement !== element) return;
+      ereignis.preventDefault(); // Auf- und Zuklappen folgt der Auswahl
+    }
     const abfahrt = element.dataset.abfahrt;
     gewaehlt = gewaehlt === abfahrt ? null : abfahrt;
     markiere(gewaehlt, element.tagName === "TR");
   }
 
-  tafel.addEventListener("click", (ereignis) => waehle(ereignis.target));
+  // Überfahren mit der Maus hebt das Gegenstück hervor
+  let beruehrt = null;
+  function beruehre(abfahrt) {
+    if (abfahrt === beruehrt) return;
+    beruehrt = abfahrt;
+    tafel.querySelectorAll(".beruehrt").forEach((e) => e.classList.remove("beruehrt"));
+    if (abfahrt !== null) paar(abfahrt).forEach((e) => e.classList.add("beruehrt"));
+  }
+
+  tafel.addEventListener("click", (ereignis) => waehle(ereignis.target, ereignis));
+  tafel.addEventListener("mouseover", (ereignis) => {
+    const element = ereignis.target.closest("tr[data-abfahrt], details.tafelmeldung");
+    beruehre(element ? element.dataset.abfahrt : null);
+  });
+  tafel.addEventListener("mouseleave", () => beruehre(null));
   tafel.addEventListener("keydown", (ereignis) => {
     if ((ereignis.key === "Enter" || ereignis.key === " ") && ereignis.target.matches("tr[data-abfahrt]")) {
       ereignis.preventDefault();
-      waehle(ereignis.target);
+      waehle(ereignis.target, ereignis);
     }
   });
 

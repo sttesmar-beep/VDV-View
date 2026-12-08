@@ -265,7 +265,8 @@ def test_tafelseite_zeigt_doppelt(client: TestClient) -> None:
     )
     zeitpunkt = int(um("09:45").timestamp())
     teil = client.get(f"{ort}/anzeiger/11/tafel", params={"zeit": zeitpunkt}).text
-    assert teil.count('class="doppelt"') == 2 and teil.count(">doppelt<") == 2
+    assert teil.count(' doppelt"') == 2  # beide Tafelzeilen markiert
+    assert teil.count(">doppelt<") == 4  # Tafel und Kopf der Meldung
 
 
 # --- Meldungen unter der Tafel: Ausschnitt, Verlauf, Befunde -----------------------------------
@@ -330,7 +331,7 @@ def test_tafelseite_zeigt_meldungen_unter_der_tafel(client: TestClient) -> None:
     teil = client.get(
         f"{ort}/anzeiger/11/tafel", params={"zeit": int(um("09:45").timestamp())}
     ).text
-    assert teil.count('class="tafelmeldung"') == 2
+    assert teil.count('<details class="tafelmeldung') == 2
     assert teil.count("data-abfahrt=") == 4  # je Abfahrt Tafelzeile + Meldung
     assert f'href="{ort}/telegramm/2#z' in teil
     assert "&lt;Süd&gt; &amp; &#39;x&#39;" in teil  # Tafelzeile: Text maskiert
@@ -352,3 +353,56 @@ def test_befund_einer_frueheren_meldung_steht_an_der_abfahrt() -> None:
     )
     neu = next(a for a in liste if a.fahrt == "9#X#800677")
     assert neu.befunde == [] and [b.regel for b in neu.alle_befunde] == ["E6"]
+
+
+# --- Zuordnung Tafelzeile ↔ Meldung: Nummer, Farbe, Kopf in Tafel-Optik ------------------------
+
+
+def test_tafelzeilen_tragen_position_und_farbe_im_kreis() -> None:
+    from vdv_view.dfi import TAFEL_FARBEN
+
+    dokumente = [
+        antwort(lage(zst="09:00", fahrt=f"{i}#L{i}", linie=f"L{i:02d}", ab=(f"10:{i:02d}", None)))
+        for i in range(TAFEL_FARBEN + 2)
+    ]
+    t = zeige(*dokumente, uhr="09:30", zeilen=TAFEL_FARBEN + 2)
+    assert [z.position for z in t.zeilen] == list(range(1, TAFEL_FARBEN + 3))
+    farben = [z.farbe for z in t.zeilen]
+    assert farben[:TAFEL_FARBEN] == list(range(TAFEL_FARBEN))  # Nachbarn nie gleich
+    assert farben[TAFEL_FARBEN:] == [0, 1]  # danach wiederholt; die Nummer bleibt eindeutig
+
+
+def test_ausschnitt_kennt_seine_tafelzeile() -> None:
+    from vdv_view.dfi import ausschnitte
+
+    analyse = pruefe(
+        antwort(lage(zst="09:00", fahrt="2#L2", linie="L2", ab=("10:20", None))),
+        antwort(lage(zst="09:00", fahrt="1#L1", linie="L1", ab=("10:00", "10:03"))),
+    )
+    t = tafel(analyse.abfahrten, "11", um("09:30"))
+    liste = ausschnitte(t, analyse.telegramme, analyse.befunde)
+    assert [(a.position, a.zeile.linie, a.farbe) for a in liste] == [(1, "L1", 0), (2, "L2", 1)]
+    assert [a.zeile for a in liste] == t.zeilen
+
+
+def test_tafelseite_ordnet_zeile_und_meldung_sichtbar_zu(client: TestClient) -> None:
+    ort = _hochladen(
+        client,
+        antwort(lage(zst="09:00", fahrt="1#L1", linie="L1", ab=("10:00", "10:03"))),
+        antwort(lage(zst="09:00", fahrt="2#L2", linie="L2", ab=("10:20", None), ziel="Süd")),
+    )
+    teil = client.get(
+        f"{ort}/anzeiger/11/tafel", params={"zeit": int(um("09:50").timestamp())}
+    ).text
+    # Tafel und Meldungen nebeneinander in einem gemeinsamen Bereich
+    assert teil.lstrip().startswith('<div class="tafelbereich">')
+    # Nummer im farbigen Kreis an Tafelzeile und Meldung, gleiche Farbe
+    assert teil.count('<span class="tafel-nummer farbe-0">1</span>') == 2
+    assert teil.count('<span class="tafel-nummer farbe-1">2</span>') == 2
+    assert teil.count('class="farbe-0"') == 1 and 'class="tafelmeldung farbe-0"' in teil
+    # Meldungen zugeklappt; Kopf zeigt die Tafelzeile so, wie sie auf der Tafel steht
+    assert teil.count('<details class="tafelmeldung') == 2 and " open" not in teil
+    kopf = teil.split('<details class="tafelmeldung farbe-0"')[1].split("</summary>")[0]
+    assert "L1" in kopf and "13 min" in kopf and "+3" in kopf and "1#L1" in kopf
+    kopf = teil.split('<details class="tafelmeldung farbe-1"')[1].split("</summary>")[0]
+    assert "Süd" in kopf and "10:20" in kopf
