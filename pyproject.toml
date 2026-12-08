@@ -20,7 +20,7 @@ vdv-view-quellen = "vdv_view.quellen:main"
 [dependency-groups]
 dev = [
     "ruff>=0.8,<1",
-    "mypy>=1.13,<2",
+    "mypy>=1.13,<3",
     "pytest>=8.3,<10",
     "httpx>=0.27,<1",
     "playwright>=1.49,<2",
