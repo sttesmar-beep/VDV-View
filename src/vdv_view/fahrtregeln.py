@@ -15,7 +15,7 @@ from lxml import etree
 
 from vdv_view.einlesen import Telegramm
 from vdv_view.fahrten import Fahrt
-from vdv_view.perlenschnur import baue_perlenschnur
+from vdv_view.perlenschnur import Halt, baue_perlenschnur
 from vdv_view.pruefung import FEHLER, HINWEIS, WARNUNG, Befund
 from vdv_view.sollfahrten import SollFahrt
 
@@ -107,12 +107,10 @@ def _pruefe_kennzeichen(fahrt: Fahrt) -> list[Befund]:
     return befunde
 
 
-def _pruefe_real(
-    fahrt: Fahrt, telegramme: list[Telegramm], namen: Mapping[str, str]
-) -> list[Befund]:
+def _pruefe_real(halte: list[Halt]) -> list[Befund]:
     """C7: Eine Zeit mit Status Real ändert sich später nicht (Komplettfahrt: Hinweis)."""
     befunde = []
-    for halt in baue_perlenschnur(fahrt, telegramme, namen).halte:
+    for halt in halte:
         name = halt.name or halt.halt_id
         for art, wort in (("an", "Ankunft"), ("ab", "Abfahrt")):
             real: datetime | None = None
@@ -133,15 +131,11 @@ def _pruefe_real(
 
 
 def _pruefe_bis_zum_ende(
-    fahrt: Fahrt,
-    telegramme: list[Telegramm],
-    mitschnitt_ende: datetime | None,
-    namen: Mapping[str, str],
+    fahrt: Fahrt, halte: list[Halt], mitschnitt_ende: datetime | None
 ) -> list[Befund]:
     """C8: Eine gemeldete Fahrt wird bis zum Ende gemeldet (Hinweis)."""
     if mitschnitt_ende is None or fahrt.letzte is None or not fahrt.ist_fahrten:
         return []
-    halte = baue_perlenschnur(fahrt, telegramme, namen).halte
     if not halte:
         return []
     ende = halte[-1].soll_an or halte[-1].soll_ab
@@ -164,12 +158,9 @@ C11_ERLEDIGT = ("Real", "Geschaetzt")
 C14_ERFOLGT = C11_ERLEDIGT  # Zeiten erreichter Halte; PrognoseMoeglich betrifft sie nicht
 
 
-def _pruefe_vorbei_ohne_real(
-    fahrt: Fahrt, telegramme: list[Telegramm], namen: Mapping[str, str]
-) -> list[Befund]:
+def _pruefe_vorbei_ohne_real(halte: list[Halt]) -> list[Befund]:
     """C11: Ein Halt vor dem letzten Halt mit Real-Zeit ist selbst Real oder Geschaetzt gemeldet
     worden (Hinweis) – sonst übersprungen, Ortung verpasst oder nicht nachgemeldet."""
-    halte = baue_perlenschnur(fahrt, telegramme, namen).halte
 
     def erledigt(nummer: int) -> bool:
         return any(
@@ -223,15 +214,13 @@ def _pruefe_prognose_moeglich(fahrt: Fahrt) -> list[Befund]:
     return [Befund("C14", HINWEIS, text, *treffer[0])]
 
 
-def _pruefe_steig(
-    fahrt: Fahrt, telegramme: list[Telegramm], namen: Mapping[str, str], soll: SollFahrt | None
-) -> list[Befund]:
+def _pruefe_steig(fahrt: Fahrt, halte: list[Halt]) -> list[Befund]:
     """C13: Steigwechsel zwischen zwei Meldungen (Hinweis), Steig fehlt in einer Komplettfahrt nach
     einer Meldung mit Steig (Warnung), gemeldeter Steig anders als der Soll-Steig aus REF-AUS
     (Hinweis, je Wert einmal). Teilmeldungen ohne Steig lassen den alten gelten (`Halt.steige`).
     """
     befunde = []
-    for halt in baue_perlenschnur(fahrt, telegramme, namen, soll).halte:
+    for halt in halte:
         name = halt.name or halt.halt_id
         abweichend: set[str] = set()
         vorher = ""
@@ -295,17 +284,22 @@ def pruefe_fahrtregeln(
     namen: Mapping[str, str] | None = None,
     sollfahrten: Mapping[str, SollFahrt] | None = None,
 ) -> list[Befund]:
-    """C4–C9, C11, C13 und C14 für alle Fahrten (Meldungen in zeitlicher Reihenfolge)."""
+    """C4–C9, C11, C13 und C14 für alle Fahrten (Meldungen in zeitlicher Reihenfolge).
+
+    Die Perlenschnur (Halte mit Meldungen) wird je Fahrt einmal gebaut und von C7, C8, C11 und C13
+    gemeinsam genutzt; Befunde sind ihr hier noch nicht zugeordnet.
+    """
     namen = namen or {}
     sollfahrten = sollfahrten or {}
     befunde: list[Befund] = []
     for fahrt in fahrten:
         befunde += _pruefe_start_ende(fahrt)
         befunde += _pruefe_kennzeichen(fahrt)
-        befunde += _pruefe_real(fahrt, telegramme, namen)
-        befunde += _pruefe_bis_zum_ende(fahrt, telegramme, mitschnitt_ende, namen)
-        befunde += _pruefe_vorbei_ohne_real(fahrt, telegramme, namen)
-        befunde += _pruefe_steig(fahrt, telegramme, namen, sollfahrten.get(fahrt.schluessel))
+        halte = baue_perlenschnur(fahrt, telegramme, namen, sollfahrten.get(fahrt.schluessel)).halte
+        befunde += _pruefe_real(halte)
+        befunde += _pruefe_bis_zum_ende(fahrt, halte, mitschnitt_ende)
+        befunde += _pruefe_vorbei_ohne_real(halte)
+        befunde += _pruefe_steig(fahrt, halte)
         befunde += _pruefe_prognose_moeglich(fahrt)
     befunde += _pruefe_doppelte_fahrten(fahrten)
     return befunde
