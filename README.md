@@ -105,8 +105,17 @@ gestrichelte Linie = Neustart des Partners (`StartDienstZst`). Klick auf eine S�
 Telegramm des Abschnitts. Beim Test-Anzeiger zeigt ein Streifen unter dem Regler die Meldungen je
 Minute (farbig mit Befund); Klick stellt den Regler auf diese Minute.
 Ereignisse des Überwachungswerkzeugs ohne XML (CSV-Export: `SUBSCRIPTION_FAILURE`, `SYSTEM_LOG`,
-`CONNECTION_ERROR`, `CONTENT_ERROR` …) stehen in einer eigenen Zeile „Werkzeug“ (rot = Fehler) und als
-Tabelle unter „Kommunikation“; in Excel im Blatt „Werkzeug“ (Text bis 2000 Zeichen).
+`CONNECTION_ERROR`, `CONTENT_ERROR` …) stehen in einer eigenen Zeile „Werkzeug“ (rot = Fehler); Abo-Störungen
+zusätzlich als senkrechte Linie.
+
+**Meldungen des Überwachungswerkzeugs** (Abschnitt im Prüfergebnis): Texte ins Deutsche übersetzt (Original
+im Tooltip), gleiche Meldungen zusammengefasst und gruppiert: „Abo und Verbindung“ (Abo-Ereignisse eines
+Dienstes mit weniger als 2 min Abstand = eine Störung), Zuordnungsfehler der Datendrehscheibe je Linie
+(fehlender Halt bzw. Linienname, mit Links auf die betroffenen Fahrten), Inhaltsfehler (Schemaprüfung des
+Werkzeugs). Daraus die Befunde W1 (Zuordnungsfehler, je Fahrt am Halt der Perlenschnur), W2 (Abo-Störung)
+und W3 (Inhaltsfehler), siehe `docs/pruefregeln.md`. In Excel die Blätter „Werkzeug Übersicht“ (eine Zeile
+je zusammengefasster Meldung) und „Werkzeug“ (jedes Ereignis mit Gruppe, deutschem Text und Original, Text
+bis 2000 Zeichen).
 
 **Soll-Ist mit REF-AUS** (wenn der Mitschnitt REF-AUS enthält): fehlende und nie gemeldete Fahrten,
 abweichende Halte und Sollzeiten (Regel C10). In der Perlenschnur steht am Halt der Steig aus AUS,

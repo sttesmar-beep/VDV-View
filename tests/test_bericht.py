@@ -20,7 +20,7 @@ QUELLEN = Path(__file__).resolve().parent.parent / "src" / "vdv_view"
 def test_jede_regel_im_code_steht_im_katalog() -> None:
     im_code = set()
     for datei in QUELLEN.glob("*.py"):
-        im_code |= set(re.findall(r'"([A-E][0-9]{1,2})"', datei.read_text(encoding="utf-8")))
+        im_code |= set(re.findall(r'"([A-EW][0-9]{1,2})"', datei.read_text(encoding="utf-8")))
     assert im_code, "keine Regelnummern gefunden"
     assert sorted(im_code - set(katalog())) == []
 

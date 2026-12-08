@@ -285,7 +285,11 @@ button.klein { font-size: 0.8em; padding: 0.1em 0.4em; }
 /* Steigwechsel auf der Tafel (E8): alter Steig gestrichen, neuer hervorgehoben */
 .zeitleiste .saeule.werkzeug { fill: #94a3b8; }
 .werkzeug-fehler td:nth-child(2) { color: var(--fehler, #b91c1c); font-weight: 650; }
-.werkzeug-text { max-width: 48rem; overflow-wrap: anywhere; font-size: 0.85em; }
+.werkzeug-text { max-width: 56rem; overflow-wrap: anywhere; }
+.werkzeug-gruppe th { text-align: left; background: #eef2f7; padding-top: 0.5rem; }
+.werkzeug-einzeln { font-size: 0.85em; margin-top: 0.3rem; }
+.werkzeug-einzeln td:not(:last-child) { white-space: nowrap; }
+.werkzeug details summary { cursor: pointer; color: var(--gedaempft, #6b7280); font-size: 0.85em; }
 .haltsteig { margin-left: 0.4rem; white-space: nowrap; }
 .haltsteig del { color: var(--gedaempft, #6b7280); }
 .haltsteig ins { text-decoration: none; font-weight: 700; background: #fde68a; border-radius: 3px;

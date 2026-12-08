@@ -23,9 +23,12 @@ TAG = "2026-01-15"
 FREMD = "Timeout connecting to [/partner.example:80] – 'x' \"y\" 50% & <b>; Ümlaut"
 
 
-def werkzeug_zeile(uhrzeit: str, art: str, text: str = "", richtung: str = "INCOMING") -> str:
+def werkzeug_zeile(
+    uhrzeit: str, art: str, text: str = "", richtung: str = "INCOMING", dienst: str = "AUS"
+) -> str:
     inhalt = text.replace('"', '""')
-    return f'{TAG}T{uhrzeit}:00.123456789Z,{art},System A,AUS,{richtung},{len(text)},"{inhalt}"\n'
+    zeile = f"{TAG}T{uhrzeit}:00.123456789Z,{art},System A,{dienst},{richtung},{len(text)}"
+    return f'{zeile},"{inhalt}"\n'
 
 
 def daten() -> bytes:
@@ -103,28 +106,53 @@ def test_excel_blatt_werkzeug() -> None:
     inhalt = daten() + werkzeug_zeile("09:08", "MAPPING_ERROR", "=SUMME(A1:A2)").encode("utf-8")
     analyse = analysiere([("m.csv", inhalt)], SchemaVerzeichnis(Path("/nicht/da")))
     mappe = load_workbook(BytesIO(erzeuge_excel(analyse)))
-    assert mappe.sheetnames[-1] == "Werkzeug"
+    assert mappe.sheetnames[-2:] == ["Werkzeug Übersicht", "Werkzeug"]
     zeilen = list(mappe["Werkzeug"].iter_rows(values_only=True))
     assert zeilen[0] == (
         "Zeit",
         "Ereignis",
         "Fehler",
+        "Gruppe",
+        "Zusammenfassung",
+        "Meldung",
         "System",
         "Dienst",
         "Richtung",
-        "Text",
+        "Original",
         "Quelle",
         "Zeile",
         "Zeit im Mitschnitt",
     )
     assert len(zeilen) == 6
-    zeit, art, fehler, system, dienst, richtung, text, quelle, zeile, roh = zeilen[3]
-    assert (zeit.strftime("%H:%M:%S"), art, fehler) == ("10:05:00", "CONNECTION_ERROR", "ja")
-    assert (system, dienst, richtung, text) == ("System A", "AUS", "OUTGOING", FREMD)
-    assert (quelle, zeile, roh) == ("m.csv", 4, f"{TAG}T09:05:00.123456789Z")
-    assert zeilen[2][2] is None  # SYSTEM_LOG ist kein Fehler
-    assert zeilen[5][6] == "=SUMME(A1:A2)"  # Text bleibt Text, keine Formel
-    assert mappe["Werkzeug"]["G6"].data_type == "s"
+    zeit, art, fehler, gruppe, zusammen, meldung, system, dienst, richtung, original = zeilen[3][
+        :10
+    ]
+    assert (zeit.strftime("%H:%M:%S"), art, fehler) == ("10:05:00", "Verbindungsfehler", "ja")
+    assert (gruppe, meldung, original) == ("Abo und Verbindung", FREMD, FREMD)
+    assert zusammen == f"AUS: Verbindungsfehler 1×, Abo-Status 1× – {FREMD}"  # > 2 min nach 09:00
+    assert (system, dienst, richtung) == ("System A", "AUS", "OUTGOING")
+    assert zeilen[3][10:] == ("m.csv", 4, f"{TAG}T09:05:00.123456789Z")
+    assert zeilen[2][2] is None  # Systemprotokoll ist kein Fehler
+    assert zeilen[4][5] is None and zeilen[4][9] == "<#*#*><###T>S<(((>"  # unlesbar: nur Original
+    assert zeilen[5][3:6] == ("Sonstige", "=SUMME(A1:A2)", "=SUMME(A1:A2)")  # nicht verloren
+    assert zeilen[5][9] == "=SUMME(A1:A2)"  # Text bleibt Text, keine Formel
+    assert mappe["Werkzeug"]["J6"].data_type == "s"
+    uebersicht = list(mappe["Werkzeug Übersicht"].iter_rows(values_only=True))
+    assert uebersicht[0] == (
+        "Gruppe",
+        "Art",
+        "Meldung",
+        "Anzahl",
+        "Fehler",
+        "Erste",
+        "Letzte",
+        "Fahrten",
+    )
+    assert [(z[0], z[1], z[3], z[4]) for z in uebersicht[1:]] == [
+        ("Abo und Verbindung", "Abo-Störung", 2, "ja"),
+        ("Abo und Verbindung", "Abo-Störung", 2, "ja"),
+        ("Sonstige", "Zuordnungsfehler", 1, "ja"),
+    ]
 
 
 def test_excel_ohne_werkzeug_ereignisse_kein_blatt() -> None:

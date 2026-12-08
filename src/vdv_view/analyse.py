@@ -58,6 +58,15 @@ from vdv_view.pruefung import (
 )
 from vdv_view.schemas import SchemaVerzeichnis, VersionsErgebnis, erkenne_version
 from vdv_view.sollfahrten import SollFahrt, pruefe_soll_ist, sammle_sollfahrten
+from vdv_view.werkzeug import (
+    WerkzeugGruppe,
+    fasse_zusammen,
+    ist_stoerung,
+    pruefe_werkzeug,
+    sortiere,
+    stoerung_text,
+    stoerungen,
+)
 from vdv_view.zeitleiste import Ereignis, Zeitleiste, baue_zeitleiste
 
 log = logging.getLogger(__name__)
@@ -131,10 +140,12 @@ class Analyse:
     @cached_property
     def werkzeug(self) -> list[Werkzeugereignis]:
         """Ereignisse des Überwachungswerkzeugs ohne XML, zeitlich sortiert (ohne Zeit zuletzt)."""
-        alle = [w for e in self.eingaben for w in e.werkzeug]
-        return sorted(
-            alle, key=lambda w: (w.zeit is None, w.zeit.timestamp() if w.zeit else 0.0, w.position)
-        )
+        return sortiere([w for e in self.eingaben for w in e.werkzeug])
+
+    @cached_property
+    def werkzeug_gruppen(self) -> list[WerkzeugGruppe]:
+        """Abo-Störungen, Zuordnungsfehler je Linie, Inhaltsfehler – zusammengefasst."""
+        return fasse_zusammen(self.werkzeug, self.fahrten, self.namen)
 
     @property
     def gruppen(self) -> list[BefundGruppe]:
@@ -197,6 +208,11 @@ class Analyse:
         befunde = [(z, b) for b in self.befunde if (z := zeit.get(b.telegramm)) is not None]
         starts = [
             (n.zeit, f"Neustart {n.dienst} um {ortszeit(n.zeit)}") for n in neustarts(self.geprueft)
+        ]
+        starts += [
+            (g[0].zeit, stoerung_text(g))
+            for g in stoerungen(self.werkzeug)
+            if ist_stoerung(g) and g[0].zeit
         ]
         werkzeug = [(w.zeit, w.art, w.fehler) for w in self.werkzeug if w.zeit]
         return baue_zeitleiste(ereignisse, befunde, starts, werkzeug=werkzeug)
@@ -284,6 +300,9 @@ def analysiere(
     )
     abfahrten = sammle_abfahrten(telegramme)
     befunde += pruefe_dfi(abfahrten, max(zeiten) if zeiten else None)
+    befunde += pruefe_werkzeug(
+        sortiere([w for e in eingaben for w in e.werkzeug]), telegramme, fahrten, namen, a2
+    )
     befunde += pruefe_ursache_doppelt(befunde, telegramme, neustarts(telegramme))
     ordne_befunde(fahrten, befunde)
     zaehle_zustaende(fahrten, telegramme)

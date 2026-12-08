@@ -70,7 +70,7 @@
 </table>
 
 {% if analyse.zeitleiste %}
-<h2 id="zeitleiste-titel">Zeitleiste <span class="gedaempft">– Telegramme je {{ analyse.zeitleiste.minuten }} min und Dienst (Ortszeit), darunter Befunde in Schwerefarbe{% if analyse.zeitleiste.werkzeug %} und Ereignisse des Werkzeugs (rot = Fehler){% endif %}; senkrechte Linie = Neustart des Partners; Klick öffnet das Telegramm</span></h2>
+<h2 id="zeitleiste-titel">Zeitleiste <span class="gedaempft">– Telegramme je {{ analyse.zeitleiste.minuten }} min und Dienst (Ortszeit), darunter Befunde in Schwerefarbe{% if analyse.zeitleiste.werkzeug %} und Ereignisse des Werkzeugs (rot = Fehler){% endif %}; senkrechte Linie = Neustart des Partners oder Abo-Störung; Klick öffnet das Telegramm</span></h2>
 {% with z = analyse.zeitleiste, kennung = analyse.kennung %}{% include "_zeitleiste.html" %}{% endwith %}
 {% endif %}
 
@@ -180,18 +180,32 @@
 {% endif %}
 
 {% if analyse.werkzeug %}
-<h2 id="werkzeug">Ereignisse des Überwachungswerkzeugs <span class="gedaempft">({{ analyse.werkzeug|length }}) – Zeilen ohne VDV-XML (Statusmeldungen, Verbindungs- und Inhaltsfehler, Logs); Text gekürzt</span></h2>
-<table class="liste sortierbar" id="werkzeugtabelle">
-  <thead><tr><th>Zeit</th><th>Ereignis</th><th>System</th><th>Dienst</th><th>Richtung</th><th>Text</th></tr></thead>
+<h2 id="werkzeug">Meldungen des Überwachungswerkzeugs <span class="gedaempft">({{ analyse.werkzeug|length }}) – Zeilen ohne VDV-XML, übersetzt und zusammengefasst: Abo-Störungen, Zuordnungsfehler der Datendrehscheibe je Linie, Inhaltsfehler; Original im Tooltip, Einzelmeldungen aufklappbar</span></h2>
+<table class="liste werkzeug" id="werkzeugtabelle">
+  <thead><tr><th>Art</th><th>Meldung</th><th class="zahl">Anzahl</th><th>Zeitraum</th><th>Fahrten</th></tr></thead>
+  {% for g in analyse.werkzeug_gruppen %}
   <tbody>
-  {% for w in analyse.werkzeug %}
-  <tr{{ ' class="werkzeug-fehler"'|safe if w.fehler }}>
-    <td data-wert="{{ w.zeit_roh }}">{{ w.zeit|ortszeit('%d.%m. %H:%M:%S') if w.zeit else '–' }}</td>
-    <td>{{ w.art }}</td><td>{{ w.system }}</td><td>{{ w.dienst }}</td><td>{{ w.richtung }}</td>
-    <td class="werkzeug-text" title="{{ w.text[:500] }}">{{ w.text|truncate(200) if w.text else '–' }}</td>
+  <tr class="werkzeug-gruppe"><th colspan="5">{{ g.titel }} <span class="gedaempft">({{ g.anzahl }})</span></th></tr>
+  {% for z in g.zeilen %}
+  <tr{{ ' class="werkzeug-fehler"'|safe if z.fehler }}>
+    <td>{{ z.art }}</td>
+    <td class="werkzeug-text">{{ z.text|truncate(300) }}
+      <details><summary>{{ z.anzahl }} Einzelmeldung{{ 'en' if z.anzahl != 1 }}</summary>
+      <table class="liste werkzeug-einzeln"><tbody>
+      {% for e in z.ereignisse[:200] %}{% set deutsch = e|werkzeug_deutsch %}
+        <tr><td>{{ e.zeit|ortszeit('%d.%m. %H:%M:%S') if e.zeit else '–' }}</td><td title="{{ e.art }}">{{ e.art|werkzeug_art }}</td><td>{{ e.system }}</td><td>{{ e.dienst }} {{ e.richtung }}</td>
+        <td{% if deutsch and deutsch != e.text %} class="mit-original" title="Original: {{ e.text[:500] }}"{% endif %}>{{ (deutsch or e.text or '–')|truncate(300) }}</td></tr>
+      {% endfor %}
+      {% if z.anzahl > 200 %}<tr><td colspan="5" class="gedaempft">… {{ z.anzahl - 200 }} weitere (alle im Excel-Blatt „Werkzeug“)</td></tr>{% endif %}
+      </tbody></table></details>
+    </td>
+    <td class="zahl">{{ z.anzahl }}</td>
+    <td>{% if z.erste %}{{ z.erste|ortszeit('%d.%m. %H:%M:%S') }}{% if z.letzte != z.erste %} – {{ z.letzte|ortszeit('%d.%m. %H:%M:%S') }}{% endif %}{% else %}–{% endif %}</td>
+    <td>{% for f, nr in z.fahrten[:12] %}{% if nr %}<a href="/analyse/{{ analyse.kennung }}/fahrt/{{ nr }}">{{ f }}</a>{% else %}{{ f }}{% endif %}{{ ', ' if not loop.last }}{% else %}–{% endfor %}{% if z.fahrten|length > 12 %} … ({{ z.fahrten|length }}){% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>
+  {% endfor %}
 </table>
 {% endif %}
 

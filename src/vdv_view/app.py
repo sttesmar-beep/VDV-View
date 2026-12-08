@@ -29,6 +29,7 @@ from vdv_view.quittungen import GANZE_REGEL, VERMERK_MAX, Quittungen, quittungsd
 from vdv_view.rmv import Abgleich, Abruf, RmvFehler, gleiche_ab, https_abruf, lies_zugang
 from vdv_view.schemas import VERSIONEN, SchemaVerzeichnis
 from vdv_view.vergleich import vergleiche
+from vdv_view.werkzeug import art_name, uebersetze
 from vdv_view.zeitleiste import anzeiger_zeitleiste
 
 PAKET_ORDNER = Path(__file__).parent
@@ -46,6 +47,8 @@ def _ortszeit(wert: datetime | None, muster: str = "%d.%m.%Y %H:%M:%S") -> str:
 
 
 vorlagen.env.filters["ortszeit"] = _ortszeit
+vorlagen.env.filters["werkzeug_art"] = art_name
+vorlagen.env.filters["werkzeug_deutsch"] = uebersetze
 vorlagen.env.globals["vermerk_lesbar"] = vermerk_lesbar
 
 

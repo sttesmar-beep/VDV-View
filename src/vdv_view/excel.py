@@ -22,6 +22,7 @@ from vdv_view.dfi import befunde_je_meldung
 from vdv_view.fahrten import Fahrt
 from vdv_view.perlenschnur import ZUSTAENDE, baue_perlenschnur
 from vdv_view.quittungen import Quittungen
+from vdv_view.werkzeug import art_name, uebersetze
 
 ZEITFORMAT = "DD.MM.YYYY HH:MM:SS"
 PERLENNAMEN = {
@@ -447,8 +448,34 @@ def _kommunikation(blatt: Worksheet, analyse: Analyse) -> None:
     _filter(blatt)
 
 
+def _werkzeug_uebersicht(blatt: Worksheet, analyse: Analyse) -> None:
+    """Je zusammengefasster Meldung eine Zeile (wie die Tabelle im Prüfergebnis)."""
+    blatt.title = "Werkzeug Übersicht"
+    _tabelle(
+        blatt,
+        ["Gruppe", "Art", "Meldung", "Anzahl", "Fehler", "Erste", "Letzte", "Fahrten"],
+        [24, 18, 90, 8, 8, 20, 20, 60],
+    )
+    for gruppe in analyse.werkzeug_gruppen:
+        for z in gruppe.zeilen:
+            _zeile(
+                blatt,
+                [
+                    gruppe.titel,
+                    z.art,
+                    z.text,
+                    z.anzahl,
+                    "ja" if z.fehler else None,
+                    _ortszeit(z.erste),
+                    _ortszeit(z.letzte),
+                    ", ".join(f for f, _ in z.fahrten) or None,
+                ],
+            )
+    _filter(blatt)
+
+
 def _werkzeug(blatt: Worksheet, analyse: Analyse) -> None:
-    """Ereignisse des Überwachungswerkzeugs ohne XML (wie die Tabelle im Prüfergebnis)."""
+    """Jede Meldung des Überwachungswerkzeugs, übersetzt, mit Gruppe und Zusammenfassung."""
     blatt.title = "Werkzeug"
     _tabelle(
         blatt,
@@ -456,23 +483,35 @@ def _werkzeug(blatt: Worksheet, analyse: Analyse) -> None:
             "Zeit",
             "Ereignis",
             "Fehler",
+            "Gruppe",
+            "Zusammenfassung",
+            "Meldung",
             "System",
             "Dienst",
             "Richtung",
-            "Text",
+            "Original",
             "Quelle",
             "Zeile",
             "Zeit im Mitschnitt",
         ],
-        [20, 26, 8, 24, 8, 12, 100, 20, 8, 32],
+        [20, 22, 8, 22, 60, 80, 24, 8, 12, 60, 20, 8, 32],
     )
+    zugehoerig: dict[int, list[tuple[str, str]]] = {}
+    for gruppe in analyse.werkzeug_gruppen:
+        for z in gruppe.zeilen:
+            for e in z.ereignisse:
+                zugehoerig.setdefault(id(e), []).append((gruppe.titel, z.text))
     for w in analyse.werkzeug:
+        teile = zugehoerig.get(id(w), [])
         _zeile(
             blatt,
             [
                 _ortszeit(w.zeit),
-                w.art,
+                art_name(w.art),
                 "ja" if w.fehler else None,
+                " | ".join(dict.fromkeys(g for g, _ in teile)) or None,
+                " | ".join(dict.fromkeys(t for _, t in teile)) or None,
+                uebersetze(w) or None,
                 w.system,
                 w.dienst,
                 w.richtung,
@@ -501,6 +540,7 @@ def erzeuge_excel(analyse: Analyse, quittungen: Quittungen | None = None) -> byt
     if analyse.kommunikation.zeilen:
         _kommunikation(mappe.create_sheet(), analyse)
     if analyse.werkzeug:
+        _werkzeug_uebersicht(mappe.create_sheet(), analyse)
         _werkzeug(mappe.create_sheet(), analyse)
     puffer = BytesIO()
     mappe.save(puffer)

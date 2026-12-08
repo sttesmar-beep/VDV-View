@@ -216,3 +216,27 @@ MITBUS 1 Warnung D2 (Abruf nach 198 s); DFI: Sammelhinweis D1 (78 DatenBereitAnf
 Mitschnitt), 2 Hinweise D1 (Abo-Antworten über 5 s), D2 1 Hinweis + 1 Warnung (203 s), D4 1 Lücke
 (203 s bei Takt 60 s) und 1 Neustart des DFI-Systems (StartDienstZst 13:49:04Z, 14:49 Ortszeit) –
 die Fahrtkennungen, die E6 als doppelt meldet, tauchen ab 14:54 auf.
+
+## Stufe w – Meldungen des Überwachungswerkzeugs (Datendrehscheibe)
+Nur mit CSV-Export: Zeilen ohne VDV-XML (Ereignisart nicht EXTERNAL_MSG/DATA_REPLY_MSG). Kein
+VDV-Kapitel – die Meldungen stammen vom Werkzeug selbst; sie zeigen Fehler, die in der Drehscheibe
+behoben werden können oder die der Datenlieferant verursacht.
+
+| Nr | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|
+| W1 | Zuordnungsfehler (`MAPPING_ERROR`): Halt oder Linienname der Lieferung ist in der Drehscheibe nicht zugeordnet; je genannter Fahrt ein Befund, an deren letzter Meldung davor (bei Halten am IstHalt) | Werkzeug | Warnung | alle | umgesetzt (mit Test) |
+| W2 | Abo-Störung: Abo-Fehler, Verbindungsfehler, Zeitüberschreitung, Neustart des Dienstes oder gekündigte Abos; Ereignisse mit höchstens 2 min Abstand = eine Störung | Werkzeug | Warnung | alle | umgesetzt (mit Test) |
+| W3 | Inhaltsfehler laut Schemaprüfung des Werkzeugs (`CONTENT_ERROR`); Verweis, wenn unsere Schemaprüfung (A2) dasselbe Telegramm meldet | Werkzeug | Hinweis | alle | umgesetzt (mit Test) |
+
+Umsetzung (`werkzeug.py`): Die Texte werden übersetzt (Original im Tooltip). Der Befund hängt am
+letzten Telegramm vor der Meldung (W1: an der letzten Meldung der genannten Fahrt; im echten
+Mitschnitt kommt der Zuordnungsfehler höchstens 0,22 s nach ihr). Die Übersicht „Meldungen des
+Überwachungswerkzeugs“ fasst gleiche Meldungen je Linie (über die genannte Fahrt bzw. den
+Liniennamen) zusammen und bündelt Abo-Ereignisse zu Störungen; diese stehen auch als senkrechte Linie
+in der Zeitleiste.
+Gegenprobe mit echten Mitschnitten (08.12.2026): RTV2-Mitschnitt (1622 Fahrten) 17 × W1 (ein Halt,
+17 Fahrten, alle am Halt der Perlenschnur), 3 × W2; 73 Werkzeug-Ereignisse → 7 Zeilen in 5 Gruppen.
+DFI-Mitschnitt 213 × W1 (Liniennamen) und 1 × W2 (13:05–15:04 UTC, 2023 Ereignisse → 30 Zeilen).
+MITBUS-Mitschnitt 73 × W3 in einer Zeile. RMS-RBL 3 × W2 (2 × AUS, 1 × AUSREF). Mitschnitte ohne
+Werkzeug-Ereignisse: keine W-Befunde. Zuordnungsfehler mit unbekanntem Textmuster landen in der Gruppe
+„Sonstige“ (kein W1), unlesbare Abo-Status-Texte zeigen das Original.
