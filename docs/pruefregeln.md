@@ -102,6 +102,7 @@ Eine Abfahrt ist eine Fahrt an einem Anzeiger: AZBID + FahrtBezeichner + Betrieb
 | E5 | Abfahrt verschwindet vor ihrer Zeit ohne Löschmeldung: `VerfallZst` liegt vor der maßgeblichen Zeit und bis dahin kommt keine neuere Meldung | 6.3.8.1, 6.3.8.2 | Hinweis | 2.x | umgesetzt (mit Test); eng gefasst, siehe unten |
 | E6 | Dieselbe Abfahrt (Linie, Ziel, Planzeit) steht nicht mit zwei Fahrtkennungen gleichzeitig am Anzeiger | 6.3.8.3.1 | Warnung | 2.x | umgesetzt (mit Test) |
 | E7 | Häufen sich E6-Warnungen nach einem Neustart des Partners (D4), wird der Neustart als vermutliche Ursache genannt (Sammelhinweis) | 453 5.1.8, 6.3.8.3.1 | Hinweis | 2.x | umgesetzt (mit Test) |
+| E8 | Steig (`HaltepositionsText`) einer Abfahrt wechselt zwischen zwei Meldungen; fehlt er nach einer Meldung mit Steig, eigene Warnung | 6.3.8.3.1 | Hinweis (Wechsel), Warnung (fehlt plötzlich) | 2.x | umgesetzt (mit Test); ohne Soll-Steig, siehe unten |
 
 Umsetzung E1–E4 (`dfi.py`): E4 vergleicht die maßgebliche Prognose (Abfahrt, sonst Ankunft)
 aufeinanderfolgender Meldungen derselben Abfahrt; Prognosen nach vorn (mehr Verspätung) sind erlaubt.
@@ -126,6 +127,10 @@ mindestens 3 und mindestens 80 % aller E6-Warnungen des Dienstes liegen; der Bef
 StatusAntwort mit dem neuen Wert. Gegenprobe: 176 von 176 E6-Warnungen (69 Anzeiger) nach dem
 Neustart um 14:49:04 Ortszeit, die erste nach 5 min; ohne Neustart, mit nur 2 Warnungen oder wenn die
 meisten schon vorher auftreten, kein Hinweis.
+E8 vergleicht den Steig aufeinanderfolgender Meldungen derselben Abfahrt (Löschmeldungen zählen nicht).
+Ein erst nachgereichter Steig (vorher leer) ist kein Wechsel. Ohne Soll-Steig (`AZBFahrplan`) lässt
+sich nur ein Wechsel zwischen Meldungen erkennen, nicht eine Abweichung vom Fahrplan. Gegenprobe:
+im echten DFI-Mitschnitt 727 Abfahrten, 0 mit Steigwechsel; `AZBFahrplan` kommt dort nicht vor.
 
 ### Test-Anzeiger (keine Prüfregel, Darstellung)
 Je Anzeiger zeigt eine nachgebaute Tafel den Stand zu einer wählbaren Zeit T (`dfi.tafel`, Kapitel
@@ -140,6 +145,8 @@ Je Anzeiger zeigt eine nachgebaute Tafel den Stand zu einer wählbaren Zeit T (`
   „3 min“), danach Uhrzeit in Ortszeit. Abweichung Prognose − Plan in Minuten („+3“).
 - Zeiten mit und ohne Zeitzone werden nicht verglichen (Meldung bleibt unberücksichtigt).
 - Löschmeldungen lösen keine Regeln E1–E4 aus.
+- Der Steig stammt aus der bis T gültigen Meldung. Wurde vorher ein anderer Steig gemeldet, steht
+  der alte durchgestrichen davor (E8); fehlt der Steig plötzlich, steht „?“ als neuer Steig.
 - Zeilen derselben Abfahrt (Linie, Ziel, Planzeit) mit verschiedener Fahrtkennung sind als
   „doppelt“ markiert – dieselbe Erkennung wie E6.
 - Unter der Tafel steht je Zeile die Meldung, aus der sie stammt (XML-Ausschnitt mit den Zeilen-

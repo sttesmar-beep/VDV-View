@@ -170,7 +170,7 @@ section.rmv .knopf { margin-right: 0.75rem; }
 .tafel-linie span { display: inline-block; min-width: 2.6rem; text-align: center; font-weight: 700;
   border: 1px solid var(--tafel-schrift); border-radius: 4px; padding: 0 0.3rem; }
 .tafel-ziel small { color: #8b919b; font-size: 0.75rem; }
-.tafel-steig { text-align: center; }
+.tafel-steig { text-align: center; white-space: nowrap; }
 .tafel-zeit { text-align: right; white-space: nowrap; font-weight: 650; }
 .tafel-punkt { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%;
   margin-right: 0.45rem; vertical-align: middle; }
@@ -281,3 +281,8 @@ section.rmv .knopf { margin-right: 0.75rem; }
 .quittungsform { display: inline; }
 details.quittieren form { display: flex; flex-direction: column; gap: 0.3em; margin-top: 0.3em; }
 button.klein { font-size: 0.8em; padding: 0.1em 0.4em; }
+
+/* Steigwechsel auf der Tafel (E8): alter Steig gestrichen, neuer hervorgehoben */
+.tafel-steig del { color: #8b919b; }
+.tafel-steig ins { text-decoration: none; font-weight: 700; color: #111; background: var(--tafel-schrift, #ffb000);
+  border-radius: 3px; padding: 0 0.25rem; }

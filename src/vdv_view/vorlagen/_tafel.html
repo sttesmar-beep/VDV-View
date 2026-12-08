@@ -4,7 +4,7 @@
 {% macro felder(z, tag) %}
 <{{ tag }} class="tafel-linie"><span>{{ z.linie }}</span></{{ tag }}>
 <{{ tag }} class="tafel-ziel">{{ z.ziel }}{% if z.ankunft %} <small>Ankunft</small>{% endif %}{% if z.doppelt %} <small class="tafel-doppelt">doppelt</small>{% endif %}</{{ tag }}>
-<{{ tag }} class="tafel-steig">{{ z.steig }}</{{ tag }}>
+<{{ tag }} class="tafel-steig{{ ' steigwechsel' if z.steig_alt }}">{% if z.steig_alt %}<del title="Steig vorher">{{ z.steig_alt }}</del> <ins title="Steig neu">{{ z.steig or '?' }}</ins>{% else %}{{ z.steig }}{% endif %}</{{ tag }}>
 <{{ tag }} class="tafel-zeit"><span class="tafel-punkt {{ 'prognose' if z.prognose else 'plan' }}" title="{{ 'Prognose' if z.prognose else 'Planzeit' }}" aria-label="{{ 'Prognose' if z.prognose else 'Planzeit' }}"></span>{{ z.anzeige }}{% if z.verspaetung %} <small class="tafel-versp">{{ z.verspaetung }}</small>{% endif %}</{{ tag }}>
 {% endmacro %}
 <div class="tafelbereich">

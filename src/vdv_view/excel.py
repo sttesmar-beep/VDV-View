@@ -350,6 +350,7 @@ def _abfahrten(blatt: Worksheet, analyse: Analyse) -> None:
             "Linie",
             "Ziel",
             "Steig",
+            "Steig zuletzt",
             "HaltID",
             "Haltestelle",
             "Fahrt",
@@ -364,7 +365,7 @@ def _abfahrten(blatt: Worksheet, analyse: Analyse) -> None:
             "Letzte Meldung",
             "Befunde",
         ],
-        [16, 8, 30, 7, 12, 30, 30, 12, 8, 10, 20, 20, 8, 9, 20, 20, 80],
+        [16, 8, 30, 7, 7, 12, 30, 30, 12, 8, 10, 20, 20, 8, 9, 20, 20, 80],
     )
     je_meldung = befunde_je_meldung(analyse.befunde)
     for a in sorted(analyse.abfahrten, key=lambda a: (a.azb_id, a.betriebstag, a.fahrt, a.hst_seq)):
@@ -377,6 +378,7 @@ def _abfahrten(blatt: Worksheet, analyse: Analyse) -> None:
                 a.linie,
                 a.ziel,
                 a.steig,
+                a.steig_zuletzt,
                 a.halt_id,
                 analyse.namen.get(a.halt_id),
                 a.fahrt,

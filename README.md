@@ -74,6 +74,8 @@ sie nach oben.
 wählst du die Uhrzeit im Mitschnitt; „Abspielen“ lässt die Zeit im Zeitraffer laufen (1 Sekunde =
 1 Minute). Regeln der Tafel: `docs/pruefregeln.md`, Abschnitt „Test-Anzeiger“. Dieselbe
 Abfahrt mit zwei Fahrtkennungen ist rot als „doppelt“ markiert (Regel E6).
+Ein Steigwechsel steht als ~~alter~~ **neuer** Steig auf der Tafel (Regel E8); die Excel-Datei hat im
+Blatt „Abfahrten“ die Spalten „Steig“ (erste Meldung) und „Steig zuletzt“.
 Rechts neben der Tafel (sie bleibt beim Blättern stehen) stehen zugeklappt die VDV-Meldungen, aus
 denen sie gebaut ist. Tafelzeile und Meldung tragen dieselbe Nummer im Kreis derselben Farbe; der Kopf
 der Meldung zeigt die Zeile so, wie sie auf der Tafel steht. Überfahren mit der Maus hebt das

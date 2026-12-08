@@ -23,7 +23,7 @@ from vdv_view.pruefung import FEHLER, HINWEIS, SCHWEREN, WARNUNG, Befund
 E4_HINWEIS = timedelta(minutes=5)
 E4_WARNUNG = timedelta(minutes=15)
 
-DFI_REGELN = ("E1", "E2", "E3", "E4", "E5", "E6", "E7")
+DFI_REGELN = ("E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8")
 
 # Test-Anzeiger: bis zu dieser Restzeit Countdown („3 min“), danach Uhrzeit.
 TAFEL_FARBEN = 10  # Farben, die Tafelzeile und Meldung verbinden (stil.css: .farbe-0 … .farbe-9)
@@ -79,6 +79,7 @@ class DfiMeldung:
     verfall: datetime | None = None
     art: str = FAHRPLANLAGE
     faellt_aus: bool = False
+    steig: str = ""  # HaltepositionsText dieser Meldung
 
     @property
     def gueltig_ab(self) -> datetime | None:
@@ -102,8 +103,14 @@ class DfiAbfahrt:
     linie: str
     ziel: str
     halt_id: str
-    steig: str
+    steig: str  # Steig der ersten Meldung
     meldungen: list[DfiMeldung] = field(default_factory=list)
+
+    @property
+    def steig_zuletzt(self) -> str:
+        """Steig der letzten Meldung, die keine Löschung ist."""
+        gemeldet = [m for m in self.meldungen if m.art != LOESCHEN]
+        return gemeldet[-1].steig if gemeldet else self.steig
 
 
 @dataclass
@@ -148,6 +155,7 @@ def _meldung(telegramm: Telegramm, lage: etree._Element) -> DfiMeldung:
         faellt_aus=art == AUSFALL
         or _text(lage, "AbfahrtFaelltAus") == "true"
         or (_text(lage, "AnkunftFaelltAus") == "true" and not _text(lage, "AbfahrtszeitAZBPlan")),
+        steig=_text(lage, "HaltepositionsText"),
     )
 
 
@@ -320,6 +328,37 @@ def _pruefe_folge(abfahrt: DfiAbfahrt, vorher: DfiMeldung, m: DfiMeldung) -> lis
     return befunde
 
 
+def _pruefe_steig(abfahrt: DfiAbfahrt, vorher: DfiMeldung, m: DfiMeldung) -> list[Befund]:
+    """E8: Steigwechsel (Hinweis); Steig fehlt nach einer Meldung mit Steig (Warnung).
+
+    Ohne Soll-Steig (AZBFahrplan) nur zwischen zwei Meldungen; ein nachgereichter Steig zählt nicht.
+    """
+    if not vorher.steig or vorher.steig == m.steig:
+        return []
+    gemeldet = f"gemeldet {ortszeit(m.gueltig_ab)}" if m.gueltig_ab else "ohne Zeit"
+    plan = m.plan_ab or m.plan_an or vorher.plan_ab or vorher.plan_an
+    wo = f"{_name(abfahrt)}, Plan {_uhrzeit(plan)}"
+    if m.steig:
+        return [
+            Befund(
+                "E8",
+                HINWEIS,
+                f"Steigwechsel {vorher.steig} → {m.steig} ({gemeldet}) – {wo}",
+                m.telegramm,
+                m.zeile,
+            )
+        ]
+    return [
+        Befund(
+            "E8",
+            WARNUNG,
+            f"Steig fehlt plötzlich, zuvor {vorher.steig} ({gemeldet}) – {wo}",
+            m.telegramm,
+            m.zeile,
+        )
+    ]
+
+
 def _anzeigezeit(
     m: DfiMeldung,
 ) -> tuple[bool, datetime | None, datetime | None, datetime | None]:
@@ -471,6 +510,7 @@ def pruefe_dfi(abfahrten: list[DfiAbfahrt], ende: datetime | None = None) -> lis
             befunde += _pruefe_meldung(abfahrt, meldung)
             if vorher is not None:
                 befunde += _pruefe_folge(abfahrt, vorher, meldung)
+                befunde += _pruefe_steig(abfahrt, vorher, meldung)
             vorher = meldung
     befunde += _pruefe_doppelte(abfahrten)
     return sorted(befunde, key=lambda b: (b.telegramm, b.zeile, b.regel))
@@ -496,6 +536,7 @@ class TafelZeile:
     meldung: DfiMeldung | None = None  # Meldung, aus der die Zeile stammt
     verlauf: tuple[DfiMeldung, ...] = ()  # frühere bis T bekannte Meldungen, neueste zuerst
     position: int = 0  # Platz auf der Tafel (1 = oberste Zeile); Nummer an Zeile und Meldung
+    steig_alt: str = ""  # zuletzt anders gemeldeter Steig (Wechsel), sonst leer
 
     @property
     def farbe(self) -> int:
@@ -552,7 +593,7 @@ def _tafelzeile(abfahrt: DfiAbfahrt, m: DfiMeldung, zeitpunkt: datetime) -> Tafe
     return TafelZeile(
         linie=abfahrt.linie,
         ziel=abfahrt.ziel,
-        steig=abfahrt.steig,
+        steig=m.steig,
         zeit=zeit,
         anzeige=anzeige,
         verspaetung=verspaetung,
@@ -580,7 +621,15 @@ def _sichtbare_zeile(
     zeile = _tafelzeile(abfahrt, bekannt[-1], zeitpunkt)
     if zeile is None:
         return None
-    return replace(zeile, nummer=nummer, meldung=bekannt[-1], verlauf=tuple(reversed(bekannt[:-1])))
+    frueher = [m.steig for m in bekannt[:-1] if m.art != LOESCHEN and m.steig]
+    alt = next((s for s in reversed(frueher) if s != zeile.steig), "")
+    return replace(
+        zeile,
+        nummer=nummer,
+        meldung=bekannt[-1],
+        verlauf=tuple(reversed(bekannt[:-1])),
+        steig_alt=alt,
+    )
 
 
 def tafel(abfahrten: list[DfiAbfahrt], azb_id: str, zeitpunkt: datetime, zeilen: int = 8) -> Tafel:
