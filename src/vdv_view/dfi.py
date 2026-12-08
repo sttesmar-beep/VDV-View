@@ -7,12 +7,14 @@ Abfahrt (E2, E4).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 from lxml import etree
 
 from vdv_view.einlesen import Telegramm, lies_zeit
+from vdv_view.fahrten import zeilenbereich
 from vdv_view.pruefung import FEHLER, HINWEIS, SCHWEREN, WARNUNG, Befund
 
 # E4: Prognose springt zwischen zwei Meldungen zurück – ab hier Hinweis bzw. Warnung.
@@ -70,6 +72,7 @@ class DfiMeldung:
     prognose_ab: datetime | None
     zeile: int
     zst: datetime | None = None
+    zeile_ende: int = 0  # letzte Zeile des Elements im Telegramm
     verfall: datetime | None = None
     art: str = FAHRPLANLAGE
     faellt_aus: bool = False
@@ -134,6 +137,7 @@ def _meldung(telegramm: Telegramm, lage: etree._Element) -> DfiMeldung:
         prognose_an=_zeit(lage, "AnkunftszeitAZBPrognose"),
         prognose_ab=_zeit(lage, "AbfahrtszeitAZBPrognose"),
         zeile=_zeile(lage),
+        zeile_ende=zeilenbereich(lage)[1],
         zst=lies_zeit(lage.get("Zst", "")),
         verfall=lies_zeit(lage.get("VerfallZst", "")),
         art=art,
@@ -376,6 +380,9 @@ class TafelZeile:
     plan: datetime | None = None
     fahrt: str = ""
     doppelt: bool = False  # dieselbe Abfahrt steht mit anderer Fahrtkennung nochmals da
+    nummer: int = 0  # Position der Abfahrt in der Abfahrtenliste (verbindet Zeile und Meldung)
+    meldung: DfiMeldung | None = None  # Meldung, aus der die Zeile stammt
+    verlauf: tuple[DfiMeldung, ...] = ()  # frühere bis T bekannte Meldungen, neueste zuerst
 
 
 def _doppel_schluessel(zeile: TafelZeile) -> tuple[str, str, datetime | None]:
@@ -441,7 +448,9 @@ def _tafelzeile(abfahrt: DfiAbfahrt, m: DfiMeldung, zeitpunkt: datetime) -> Tafe
     )
 
 
-def _sichtbare_zeile(abfahrt: DfiAbfahrt, zeitpunkt: datetime) -> TafelZeile | None:
+def _sichtbare_zeile(
+    abfahrt: DfiAbfahrt, zeitpunkt: datetime, nummer: int = 0
+) -> TafelZeile | None:
     """Zeile der Abfahrt zur Zeit T aus der letzten bis T bekannten Meldung, sonst None."""
     bekannt = [
         m
@@ -450,7 +459,12 @@ def _sichtbare_zeile(abfahrt: DfiAbfahrt, zeitpunkt: datetime) -> TafelZeile | N
         and _vergleichbar(m.gueltig_ab, zeitpunkt)
         and m.gueltig_ab <= zeitpunkt
     ]
-    return _tafelzeile(abfahrt, bekannt[-1], zeitpunkt) if bekannt else None
+    if not bekannt:
+        return None
+    zeile = _tafelzeile(abfahrt, bekannt[-1], zeitpunkt)
+    if zeile is None:
+        return None
+    return replace(zeile, nummer=nummer, meldung=bekannt[-1], verlauf=tuple(reversed(bekannt[:-1])))
 
 
 def tafel(abfahrten: list[DfiAbfahrt], azb_id: str, zeitpunkt: datetime, zeilen: int = 8) -> Tafel:
@@ -463,8 +477,9 @@ def tafel(abfahrten: list[DfiAbfahrt], azb_id: str, zeitpunkt: datetime, zeilen:
     """
     sichtbar = [
         zeile
-        for abfahrt in abfahrten
-        if abfahrt.azb_id == azb_id and (zeile := _sichtbare_zeile(abfahrt, zeitpunkt)) is not None
+        for nummer, abfahrt in enumerate(abfahrten)
+        if abfahrt.azb_id == azb_id
+        and (zeile := _sichtbare_zeile(abfahrt, zeitpunkt, nummer)) is not None
     ]
     anzahl: dict[tuple[str, str, datetime | None], int] = {}
     for zeile in sichtbar:
@@ -484,3 +499,98 @@ def zeitraum_anzeiger(abfahrten: list[DfiAbfahrt], azb_id: str) -> tuple[datetim
         if m.gueltig_ab is not None and m.gueltig_ab.tzinfo is not None
     ]
     return (min(zeiten), max(zeiten)) if zeiten else None
+
+
+# Felder, die bestimmen, was der Anzeiger zeigt – im Ausschnitt hervorgehoben
+_WICHTIG = re.compile(
+    r"<(?:[\w.-]+:)?(?:AnkunftszeitAZBPlan|AnkunftszeitAZBPrognose|AbfahrtszeitAZBPlan"
+    r"|AbfahrtszeitAZBPrognose|FahrtStatus|AbfahrtFaelltAus|AnkunftFaelltAus|AZBMeldungsart)[\s>]"
+    r"|VerfallZst="
+)
+
+
+@dataclass(frozen=True)
+class AusschnittZeile:
+    nr: int  # Zeilennummer im Telegramm
+    text: str
+    wichtig: bool
+
+
+@dataclass(frozen=True)
+class MeldungsTeil:
+    """Eine Meldung (AZBFahrplanlage) als Ausschnitt aus ihrem Telegramm."""
+
+    telegramm: int
+    empfang: datetime | None
+    zeilen: list[AusschnittZeile]
+    befunde: list[Befund]
+
+
+@dataclass(frozen=True)
+class Ausschnitt:
+    """Die Meldung hinter einer Tafelzeile, dazu ihre früheren Meldungen bis T."""
+
+    nummer: int  # wie TafelZeile.nummer
+    fahrt: str
+    meldung: MeldungsTeil
+    verlauf: list[MeldungsTeil]
+
+    @property
+    def telegramm(self) -> int:
+        return self.meldung.telegramm
+
+    @property
+    def zeilen(self) -> list[AusschnittZeile]:
+        return self.meldung.zeilen
+
+    @property
+    def befunde(self) -> list[Befund]:
+        return self.meldung.befunde
+
+    @property
+    def alle_befunde(self) -> list[Befund]:
+        """Befunde dieser und der früheren Meldungen der Abfahrt bis T (z. B. E6 an der ersten)."""
+        return self.meldung.befunde + [b for m in self.verlauf for b in m.befunde]
+
+
+def _teil(m: DfiMeldung, telegramme: list[Telegramm], befunde: list[Befund]) -> MeldungsTeil:
+    zeilen: list[AusschnittZeile] = []
+    if 1 <= m.telegramm <= len(telegramme) and m.zeile:
+        text = telegramme[m.telegramm - 1].xml.splitlines()
+        ende = min(max(m.zeile, m.zeile_ende), len(text))
+        # schließende Tags bis einschließlich des eigenen mitnehmen (stehen auf eigenen Zeilen)
+        schluss = "AZBFahrtLoeschen>" if m.art == LOESCHEN else "AZBFahrplanlage>"
+        while (
+            schluss not in text[ende - 1]
+            and ende < len(text)
+            and text[ende].lstrip().startswith("</")
+        ):
+            ende += 1
+        for nr in range(m.zeile, ende + 1):
+            zeilen.append(AusschnittZeile(nr, text[nr - 1], bool(_WICHTIG.search(text[nr - 1]))))
+    return MeldungsTeil(
+        telegramm=m.telegramm,
+        empfang=m.gueltig_ab,
+        zeilen=zeilen,
+        befunde=[
+            b
+            for b in befunde
+            if b.telegramm == m.telegramm and b.zeile == m.zeile and b.regel in DFI_REGELN
+        ],
+    )
+
+
+def ausschnitte(
+    stand: Tafel, telegramme: list[Telegramm], befunde: list[Befund]
+) -> list[Ausschnitt]:
+    """Je Tafelzeile die Meldung dahinter, mit Verlauf und Befunden (gleiche Reihenfolge)."""
+    return [
+        Ausschnitt(
+            nummer=zeile.nummer,
+            fahrt=zeile.fahrt,
+            meldung=_teil(zeile.meldung, telegramme, befunde),
+            verlauf=[_teil(m, telegramme, befunde) for m in zeile.verlauf],
+        )
+        for zeile in stand.zeilen
+        if zeile.meldung is not None
+    ]

@@ -28,7 +28,7 @@ Punkt neben der Zeit: gefüllt = Prognose, hohl = Planzeit; kleine Zahl = Abweic
 <p class="hinweis">Für diesen Anzeiger enthält der Mitschnitt keine Abfahrten (stumm).</p>
 {% endif %}
 
-<div class="tafel" id="tafel" aria-live="polite">
+<div id="tafel">
 {% include "_tafel.html" %}
 </div>
 <script src="{{ url_for('statisch', path='anzeiger.js') }}" defer></script>

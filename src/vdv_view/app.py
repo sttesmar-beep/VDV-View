@@ -15,7 +15,7 @@ from starlette.datastructures import UploadFile
 
 from vdv_view import __version__
 from vdv_view.analyse import Ablage, Analyse, analysiere
-from vdv_view.dfi import COUNTDOWN, tafel, zeitraum_anzeiger
+from vdv_view.dfi import COUNTDOWN, ausschnitte, tafel, zeitraum_anzeiger
 from vdv_view.einlesen import EinleseFehler
 from vdv_view.excel import dateiname, erzeuge_excel
 from vdv_view.konfiguration import Konfiguration, lade_konfiguration
@@ -208,7 +208,15 @@ def erstelle_app(
     ) -> HTMLResponse:
         analyse = anzeiger_analyse(kennung, azb_id)
         stand = tafel(analyse.abfahrten, azb_id, datetime.fromtimestamp(zeit, UTC), zeilen)
-        return vorlagen.TemplateResponse(request, "_tafel.html", {"t": stand})
+        return vorlagen.TemplateResponse(
+            request,
+            "_tafel.html",
+            {
+                "t": stand,
+                "kennung": kennung,
+                "meldungen": ausschnitte(stand, analyse.telegramme, analyse.befunde),
+            },
+        )
 
     @app.get("/analyse/{kennung}/anzeiger/{azb_id:path}", response_class=HTMLResponse)
     def anzeiger_zeigen(
@@ -228,6 +236,7 @@ def erstelle_app(
             zeitpunkt = zeitraum[0]
         else:
             zeitpunkt = datetime.now(UTC)
+        stand = tafel(analyse.abfahrten, azb_id, zeitpunkt, zeilen)
         return vorlagen.TemplateResponse(
             request,
             "anzeiger.html",
@@ -235,7 +244,9 @@ def erstelle_app(
                 "version": __version__,
                 "analyse": analyse,
                 "anzeiger": next(a for a in analyse.anzeiger if a.azb_id == azb_id),
-                "t": tafel(analyse.abfahrten, azb_id, zeitpunkt, zeilen),
+                "t": stand,
+                "kennung": kennung,
+                "meldungen": ausschnitte(stand, analyse.telegramme, analyse.befunde),
                 "zeitraum": [int(z.timestamp()) for z in zeitraum] if zeitraum else None,
                 "zeit": int(zeitpunkt.timestamp()),
                 "zeilen": zeilen,

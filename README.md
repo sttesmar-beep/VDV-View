@@ -70,6 +70,8 @@ sie nach oben.
 wählst du die Uhrzeit im Mitschnitt; „Abspielen“ lässt die Zeit im Zeitraffer laufen (1 Sekunde =
 1 Minute). Regeln der Tafel: `docs/pruefregeln.md`, Abschnitt „Test-Anzeiger“. Dieselbe
 Abfahrt mit zwei Fahrtkennungen ist rot als „doppelt“ markiert (Regel E6).
+Unter der Tafel stehen die VDV-Meldungen, aus denen sie gebaut ist; ein Klick auf eine Tafelzeile
+markiert die passende Meldung (und umgekehrt) und klappt die früheren Meldungen dieser Abfahrt auf.
 
 **Bei RMV nachsehen** (auf der Seite einer Fahrt) fragt die RMV-Fahrgastinformation ab und zeigt je
 Halt, was Fahrgäste dort sehen: Echtzeit (Prognose oder vom RMV korrigiert), Abweichung zur letzten

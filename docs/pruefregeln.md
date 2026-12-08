@@ -124,6 +124,10 @@ Je Anzeiger zeigt eine nachgebaute Tafel den Stand zu einer wählbaren Zeit T (`
 - Löschmeldungen lösen keine Regeln E1–E4 aus.
 - Zeilen derselben Abfahrt (Linie, Ziel, Planzeit) mit verschiedener Fahrtkennung sind als
   „doppelt“ markiert – dieselbe Erkennung wie E6.
+- Unter der Tafel steht je Zeile die Meldung, aus der sie stammt (XML-Ausschnitt mit den Zeilen-
+  nummern des Telegramms; Felder, die die Anzeige bestimmen, hervorgehoben), dazu die früheren
+  Meldungen der Abfahrt bis T und alle Befunde E1–E6 dieser Meldungen. Klick auf Tafelzeile oder
+  Meldung markiert beide.
 
 ## Stufe d – Kommunikation (Abonnement-Ablauf)
 | Nr | Regel | Kapitel | Schwere | Ab | Status |

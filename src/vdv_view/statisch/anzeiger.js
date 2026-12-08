@@ -8,6 +8,7 @@
   const ausgabe = document.getElementById("tafelzeit");
   const knopf = document.getElementById("abspielen");
   const tafel = document.getElementById("tafel");
+  let gewaehlt = null; // Nummer der markierten Abfahrt (bleibt beim Nachladen erhalten)
   form.querySelectorAll(".ohne-js").forEach((e) => { e.hidden = true; });
   let laufend = null;
   let anfrage = 0;
@@ -21,8 +22,45 @@
     const abfrage = new URLSearchParams({ zeit: regler.value, zeilen: zeilen.value });
     history.replaceState(null, "", `?${abfrage}`);
     const antwort = await fetch(`${form.dataset.tafel}?${abfrage}`);
-    if (antwort.ok && nummer === anfrage) tafel.innerHTML = await antwort.text();
+    if (antwort.ok && nummer === anfrage) {
+      tafel.innerHTML = await antwort.text();
+      markiere(gewaehlt, false);
+    }
   }
+
+  // Tafelzeile und Meldung mit gleicher data-abfahrt gehören zusammen
+  function markiere(abfahrt, blaettern) {
+    tafel.querySelectorAll(".gewaehlt").forEach((e) => e.classList.remove("gewaehlt"));
+    tafel.querySelectorAll("tr[data-abfahrt]").forEach((e) => e.setAttribute("aria-selected", "false"));
+    if (abfahrt === null) return;
+    const teile = tafel.querySelectorAll(`[data-abfahrt="${CSS.escape(abfahrt)}"]`);
+    teile.forEach((e) => {
+      e.classList.add("gewaehlt");
+      if (e.tagName === "TR") e.setAttribute("aria-selected", "true");
+      const verlauf = e.querySelector("details.tafelverlauf");
+      if (verlauf) verlauf.open = true;
+    });
+    if (blaettern) {
+      const meldung = tafel.querySelector(`article[data-abfahrt="${CSS.escape(abfahrt)}"]`);
+      if (meldung) meldung.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
+
+  function waehle(ziel) {
+    const element = ziel.closest("[data-abfahrt]");
+    if (!element || ziel.closest("a, summary")) return;
+    const abfahrt = element.dataset.abfahrt;
+    gewaehlt = gewaehlt === abfahrt ? null : abfahrt;
+    markiere(gewaehlt, element.tagName === "TR");
+  }
+
+  tafel.addEventListener("click", (ereignis) => waehle(ereignis.target));
+  tafel.addEventListener("keydown", (ereignis) => {
+    if ((ereignis.key === "Enter" || ereignis.key === " ") && ereignis.target.matches("tr[data-abfahrt]")) {
+      ereignis.preventDefault();
+      waehle(ereignis.target);
+    }
+  });
 
   function anhalten() {
     clearInterval(laufend);

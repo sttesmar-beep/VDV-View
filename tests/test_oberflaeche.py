@@ -152,5 +152,23 @@ def test_test_anzeiger_im_browser(laufende_app: str) -> None:
         sync_api.expect(tafel.locator("tbody tr")).to_have_count(2, timeout=5000)
         sync_api.expect(knopf).to_have_attribute("aria-pressed", "false", timeout=5000)
         assert regler.evaluate("(e) => e.value === e.max")
+
+        # Klick auf Tafelzeile markiert die Meldung darunter (und umgekehrt), bleibt beim Nachladen
+        zeile = tafel.locator("tbody tr").first
+        zeile.click()
+        meldung = tafel.locator("article.tafelmeldung.gewaehlt")
+        sync_api.expect(meldung).to_have_count(1)
+        assert meldung.get_attribute("data-abfahrt") == zeile.get_attribute("data-abfahrt")
+        sync_api.expect(zeile).to_have_attribute("aria-selected", "true")
+        regler.evaluate(
+            "(e) => { e.value = Number(e.max) - 60; e.dispatchEvent(new Event('input')); }"
+        )
+        sync_api.expect(tafel.locator("tbody tr.gewaehlt")).to_have_count(1)
+        seite.screenshot(path=SCREENSHOT_ORDNER / "test-anzeiger-meldungen.png", full_page=True)
+        kopf = tafel.locator("article.tafelmeldung header").first
+        kopf.click()  # Klick auf die markierte Meldung hebt die Markierung auf
+        sync_api.expect(tafel.locator(".gewaehlt")).to_have_count(0)
+        kopf.click()  # umgekehrte Richtung: Meldung markiert die Tafelzeile
+        sync_api.expect(tafel.locator("tbody tr.gewaehlt")).to_have_count(1)
         browser.close()
     assert fehler == []

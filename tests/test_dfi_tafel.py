@@ -266,3 +266,89 @@ def test_tafelseite_zeigt_doppelt(client: TestClient) -> None:
     zeitpunkt = int(um("09:45").timestamp())
     teil = client.get(f"{ort}/anzeiger/11/tafel", params={"zeit": zeitpunkt}).text
     assert teil.count('class="doppelt"') == 2 and teil.count(">doppelt<") == 2
+
+
+# --- Meldungen unter der Tafel: Ausschnitt, Verlauf, Befunde -----------------------------------
+
+
+def test_ausschnitte_je_tafelzeile_mit_verlauf_und_befunden() -> None:
+    from vdv_view.dfi import ausschnitte
+
+    analyse = pruefe(
+        antwort(lage(zst="09:00", fahrt="9#X#800666", ab=("10:00", "10:01"), verfall="10:30")),
+        antwort(lage(zst="09:20", fahrt="9#X#800666", ab=("10:00", "10:03"))),
+        antwort(lage(zst="09:30", fahrt="9#X#800677", ab=("10:00", "10:05"))),
+        antwort(lage(zst="09:50", fahrt="9#X#800666", ab=("10:00", "10:04"))),  # nach T
+    )
+    t = tafel(analyse.abfahrten, "11", um("09:45"))
+    liste = ausschnitte(t, analyse.telegramme, analyse.befunde)
+    assert [(a.fahrt, a.telegramm) for a in liste] == [("9#X#800666", 2), ("9#X#800677", 3)]
+    assert [a.nummer for a in liste] == [z.nummer for z in t.zeilen]
+
+    alt, neu = liste
+    # Ausschnitt = genau das AZBFahrplanlage-Element mit Zeilennummern wie im Telegramm
+    assert alt.zeilen[0].text.lstrip().startswith("<AZBFahrplanlage")
+    assert alt.zeilen[-1].text.rstrip().endswith("</AZBFahrplanlage>")
+    telegramm = analyse.telegramm(2)
+    assert telegramm is not None
+    assert all(telegramm.xml.splitlines()[z.nr - 1] == z.text for z in alt.zeilen)
+    wichtig = [z.text.strip() for z in alt.zeilen if z.wichtig]
+    assert any("<AbfahrtszeitAZBPrognose>" in w for w in wichtig)
+    assert any("<FahrtStatus>" in w for w in wichtig)
+    assert not any("<LinienText>" in w for w in wichtig)
+
+    # Verlauf: frühere Meldungen derselben Abfahrt bis T, neueste zuerst; spätere fehlen
+    assert [v.telegramm for v in alt.verlauf] == [1]
+    assert neu.verlauf == []
+    # Befunde an der Meldung: E6 an der neuen Kennung
+    assert [b.regel for b in neu.befunde] == ["E6"] and alt.befunde == []
+
+
+def test_ausschnitt_markiert_verfall_und_ausfall() -> None:
+    from vdv_view.dfi import ausschnitte
+
+    xml = lage(
+        zst="09:00",
+        verfall="10:30",
+        ab=("10:00", "10:05"),
+        extra="<AbfahrtFaelltAus>true</AbfahrtFaelltAus>",
+    )
+    analyse = pruefe(antwort(xml))
+    (a,) = ausschnitte(
+        tafel(analyse.abfahrten, "11", um("09:30")), analyse.telegramme, analyse.befunde
+    )
+    wichtig = " ".join(z.text for z in a.zeilen if z.wichtig)
+    assert "VerfallZst=" in wichtig and "<AbfahrtFaelltAus>" in wichtig
+
+
+def test_tafelseite_zeigt_meldungen_unter_der_tafel(client: TestClient) -> None:
+    ort = _hochladen(
+        client,
+        antwort(lage(zst="09:00", fahrt="9#X#800666", ab=("10:00", "10:01"), ziel="<Süd> & 'x'")),
+        antwort(lage(zst="09:30", fahrt="9#X#800677", ab=("10:00", "10:02"), ziel="<Süd> & 'x'")),
+    )
+    teil = client.get(
+        f"{ort}/anzeiger/11/tafel", params={"zeit": int(um("09:45").timestamp())}
+    ).text
+    assert teil.count('class="tafelmeldung"') == 2
+    assert teil.count("data-abfahrt=") == 4  # je Abfahrt Tafelzeile + Meldung
+    assert f'href="{ort}/telegramm/2#z' in teil
+    assert "&lt;Süd&gt; &amp; &#39;x&#39;" in teil  # Tafelzeile: Text maskiert
+    assert "&amp;lt;Süd&amp;gt; &amp;amp;" in teil  # Ausschnitt: XML-Quelltext maskiert
+    assert "<Süd>" not in teil
+    assert 'class="marke-schwere warnung"' in teil and "E6" in teil
+
+
+def test_befund_einer_frueheren_meldung_steht_an_der_abfahrt() -> None:
+    from vdv_view.dfi import ausschnitte
+
+    analyse = pruefe(
+        antwort(lage(zst="09:00", fahrt="9#X#800666", ab=("10:00", "10:01"))),
+        antwort(lage(zst="09:30", fahrt="9#X#800677", ab=("10:00", "10:02"))),  # E6 hier
+        antwort(lage(zst="09:40", fahrt="9#X#800677", ab=("10:00", "10:03"))),
+    )
+    liste = ausschnitte(
+        tafel(analyse.abfahrten, "11", um("09:45")), analyse.telegramme, analyse.befunde
+    )
+    neu = next(a for a in liste if a.fahrt == "9#X#800677")
+    assert neu.befunde == [] and [b.regel for b in neu.alle_befunde] == ["E6"]

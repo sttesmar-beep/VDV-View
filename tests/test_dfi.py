@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from fastapi.testclient import TestClient
 
@@ -41,7 +42,7 @@ def lage(
         f"<AZBID>{azb}</AZBID>",
         f"<FahrtID><FahrtBezeichner>{fahrt}</FahrtBezeichner><Betriebstag>{TAG}</Betriebstag></FahrtID>",
         f"<HstSeqZaehler>3</HstSeqZaehler><LinienID>{linie}</LinienID><LinienText>{linie}</LinienText>",
-        f"<RichtungsID>1</RichtungsID><RichtungsText>{ziel.replace('&', '&amp;')}</RichtungsText>",
+        f"<RichtungsID>1</RichtungsID><RichtungsText>{escape(ziel)}</RichtungsText>",
         f"<FahrtStatus>{status}</FahrtStatus>",
     ]
     for name, (plan, prognose) in (("Ankunftszeit", an), ("Abfahrtszeit", ab)):

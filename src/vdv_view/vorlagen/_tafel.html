@@ -1,11 +1,12 @@
-{# Teilansicht: die Tafel eines Anzeigers zu einem Zeitpunkt (auch per fetch nachgeladen) #}
+{# Teilansicht: Tafel eines Anzeigers zu einem Zeitpunkt und die Meldungen dahinter (per fetch nachgeladen) #}
+<div class="tafel">
 <div class="tafel-kopf"><span>Anzeiger {{ t.azb_id }}</span><span class="tafel-uhr">{{ t.uhrzeit }}</span></div>
 {% if t.zeilen %}
 <table class="tafel-tabelle">
   <thead><tr><th>Linie</th><th>Ziel</th><th>Steig</th><th class="tafel-zeit">Abfahrt</th></tr></thead>
   <tbody>
   {% for z in t.zeilen %}
-  <tr{% if z.faellt_aus or z.doppelt %} class="{{ 'ausfall' if z.faellt_aus }}{{ ' ' if z.faellt_aus and z.doppelt }}{{ 'doppelt' if z.doppelt }}"{% endif %}{% if z.doppelt %} title="Dieselbe Abfahrt steht mit anderer Fahrtkennung nochmals da ({{ z.fahrt }})"{% endif %}>
+  <tr data-abfahrt="{{ z.nummer }}" tabindex="0" aria-controls="m{{ z.nummer }}"{% if z.faellt_aus or z.doppelt %} class="{{ 'ausfall' if z.faellt_aus }}{{ ' ' if z.faellt_aus and z.doppelt }}{{ 'doppelt' if z.doppelt }}"{% endif %}{% if z.doppelt %} title="Dieselbe Abfahrt steht mit anderer Fahrtkennung nochmals da ({{ z.fahrt }})"{% endif %}>
     <td class="tafel-linie"><span>{{ z.linie }}</span></td>
     <td class="tafel-ziel">{{ z.ziel }}{% if z.ankunft %} <small>Ankunft</small>{% endif %}{% if z.doppelt %} <small class="tafel-doppelt">doppelt</small>{% endif %}</td>
     <td class="tafel-steig">{{ z.steig }}</td>
@@ -18,3 +19,34 @@
 <p class="tafel-leer">Keine Abfahrten</p>
 {% endif %}
 {% if t.weitere %}<p class="tafel-fuss">{{ t.weitere }} weitere Abfahrt{{ 'en' if t.weitere != 1 }}</p>{% endif %}
+</div>
+
+{% macro teil(m, kennung) %}
+<pre class="xml tafelxml"><code>{% for z in m.zeilen %}<span{{ ' class="wichtig"'|safe if z.wichtig }}><span class="nr">{{ z.nr }}</span>{{ z.text }}</span>{% endfor %}</code></pre>
+{% endmacro %}
+{% macro kopf(m, kennung) %}
+<a href="/analyse/{{ kennung }}/telegramm/{{ m.telegramm }}#z{{ m.zeilen[0].nr if m.zeilen else 1 }}">Telegramm #{{ m.telegramm }}</a>
+<span class="gedaempft">empfangen {{ m.empfang|ortszeit('%H:%M:%S') if m.empfang else '–' }}</span>
+{% for b in m.befunde %}<span class="marke-schwere {{ b.schwere|lower }}" title="{{ b.text }}">{{ b.regel }}</span> {% endfor %}
+{% endmacro %}
+
+{% if meldungen %}
+<section class="tafelmeldungen" aria-label="VDV-Meldungen hinter der Tafel">
+<h2>VDV-Meldungen <span class="gedaempft">– je Tafelzeile die Meldung, aus der sie stammt; Klick auf eine Zeile der Tafel markiert sie hier (und umgekehrt); hervorgehoben sind die Felder, die die Anzeige bestimmen</span></h2>
+{% for a in meldungen %}
+<article class="tafelmeldung" id="m{{ a.nummer }}" data-abfahrt="{{ a.nummer }}">
+  <header>{{ kopf(a.meldung, kennung) }} <span class="tafel-fahrt">{{ a.fahrt }}</span></header>
+  {% if a.alle_befunde %}<ul class="tafelbefunde">{% for b in a.alle_befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: {{ b.text }}</li>{% endfor %}</ul>{% endif %}
+  {{ teil(a.meldung, kennung) }}
+  {% if a.verlauf %}
+  <details class="tafelverlauf">
+    <summary>Frühere Meldungen dieser Abfahrt ({{ a.verlauf|length }})</summary>
+    {% for m in a.verlauf %}
+    <div class="frueher"><header>{{ kopf(m, kennung) }}</header>{{ teil(m, kennung) }}</div>
+    {% endfor %}
+  </details>
+  {% endif %}
+</article>
+{% endfor %}
+</section>
+{% endif %}
