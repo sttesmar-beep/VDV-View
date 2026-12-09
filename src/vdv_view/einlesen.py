@@ -53,6 +53,9 @@ class Telegramm:
     zeit_roh: str = ""  # Zeit wie im Mitschnitt (alle Nachkommastellen), leer bei reinem XML
     richtung: str = ""  # Richtung bzw. Anfrage/Antwort laut Mitschnitt
     doppel_von: int = 0  # Nummer des gleichen, zuerst protokollierten Telegramms (A4), sonst 0
+    system: str = (
+        ""  # Lieferant laut Mitschnitt (CSV: Spalte System, Event-Liste: SATELLITE_SYSTEM)
+    )
 
     @property
     def art(self) -> str:
@@ -228,6 +231,7 @@ def _aus_eventliste(name: str, text: str) -> tuple[list[Telegramm], list[str]]:
                 dienst=pfad[1].upper() if len(pfad) > 1 else "",
                 zeit_roh=kopf.get("TIME", ""),
                 richtung=kopf.get("MESSAGE_REQUEST_OR_REPLY", ""),
+                system=kopf.get("SATELLITE_SYSTEM", "").strip(),
             )
         )
     # Prüfvermerke dem Telegramm mit gleichem Inhalt zuordnen. Das Werkzeug gibt das XML
@@ -313,6 +317,7 @@ def _aus_csv(name: str, text: str) -> tuple[list[Telegramm], list[str], list[Wer
                 dienst=spalten[3].strip().upper(),
                 zeit_roh=spalten[0].strip(),
                 richtung=spalten[4].strip(),
+                system=spalten[2].strip(),
             )
         )
     hinweise = [f"{ohne_xml} Zeile(n) ohne XML übersprungen."] if ohne_xml else []

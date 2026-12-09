@@ -31,6 +31,7 @@ from vdv_view.schemas import VERSIONEN, SchemaVerzeichnis
 from vdv_view.vergleich import vergleiche
 from vdv_view.werkzeug import art_name, uebersetze
 from vdv_view.zeitleiste import anzeiger_zeitleiste
+from vdv_view.zhv import zhv_datei
 
 PAKET_ORDNER = Path(__file__).parent
 # Test-Anzeiger: Zeit als Unix-Sekunden (Regler), Zeilen wie bei echten Anzeigern begrenzt
@@ -94,9 +95,16 @@ def erstelle_app(
         return startseite_zeigen(request)
 
     def pruefe_mit_liste(rohdaten: list[tuple[str, bytes]], version: str) -> Analyse:
-        """Prüfung mit der Haltestellenliste, falls eine eingerichtet ist (sonst ohne)."""
+        """Prüfung mit Haltestellenliste und ZHV, falls eingerichtet (sonst ohne)."""
         liste = lade_liste()
-        analyse = analysiere(rohdaten, verzeichnis(), version, liste.namen if liste else None)
+        zhv = zhv_datei()
+        analyse = analysiere(
+            rohdaten,
+            verzeichnis(),
+            version,
+            liste.namen if liste else None,
+            zhv if zhv.exists() else None,
+        )
         if liste is not None and liste.hinweis:
             analyse.hinweise.append(liste.hinweis)
         return analyse

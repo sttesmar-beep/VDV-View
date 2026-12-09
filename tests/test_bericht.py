@@ -108,3 +108,10 @@ def test_ausschnitt_mit_selbstschliessendem_letzten_kind() -> None:
     b, e = t.wurzel[0], t.wurzel[1]
     zeilen = t.xml.splitlines()
     assert _ende(b, zeilen) == 5 and _ende(e, zeilen) == 6 and _ende(t.wurzel, zeilen) == 7
+
+
+def test_kapitel_ohne_vdv_bezug_bleibt_wie_es_ist() -> None:
+    regeln = katalog()
+    assert regeln["H1"].kapitel == "ZHV"
+    assert regeln["W1"].kapitel == "Werkzeug"
+    assert regeln["W2"].kapitel == "Werkzeug, 5.1"

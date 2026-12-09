@@ -585,7 +585,9 @@ def pruefe_werkzeug(
                 ort = _w1_ort(e, fahrt, kennung if art == "Halt" else "", anker, zeit_je)
                 if ort:
                     text = f"{was} in der Datendrehscheibe nicht zugeordnet – {W1_URSACHE}"
-                    befunde.append(Befund("W1", WARNUNG, text, *ort))
+                    befunde.append(
+                        Befund("W1", WARNUNG, text, *ort, objekt_typ=art, objekt=kennung)
+                    )
     for stoerung in bewerte_stoerungen(ereignisse, telegramme):
         telegramm = anker.davor(stoerung.ereignisse[0].zeit, stoerung.dienst)
         if not stoerung.fehler or telegramm is None:

@@ -36,6 +36,8 @@ class Befund:
     telegramm: int  # Nummer des Telegramms
     zeile: int = 0  # Zeile im Telegramm (bei Schemafehlern)
     original: str = ""  # Originalmeldung des XML-Prüfers (englisch), falls übersetzt
+    objekt_typ: str = ""  # „Halt“ oder „Linie“, wenn der Befund ein Stammdaten-Objekt betrifft
+    objekt: str = ""  # HaltID bzw. Linienname – für „Probleme je Objekt“
 
 
 @dataclass(frozen=True)

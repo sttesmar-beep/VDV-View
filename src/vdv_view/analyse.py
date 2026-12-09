@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import cached_property
+from pathlib import Path
 
 from vdv_view.dfi import (
     Anzeiger,
@@ -69,6 +70,7 @@ from vdv_view.werkzeug import (
     sortiere,
 )
 from vdv_view.zeitleiste import Ereignis, Zeitleiste, baue_zeitleiste
+from vdv_view.zhv import haltestelle, lade_zhv, pruefe_zhv, zhv_info
 
 log = logging.getLogger(__name__)
 
@@ -133,6 +135,39 @@ def linien_quoten(fahrten: list[Fahrt]) -> list[LinienQuote]:
 
 
 @dataclass
+class ObjektProblem:
+    """Ein Halt bzw. eine Linie mit allen Befunden einer Regel (Zeile von „Probleme je Objekt“)."""
+
+    quelle: str  # Lieferant laut Mitschnitt
+    regel: str
+    schwere: str
+    typ: str  # Halt, Linie
+    objekt: str
+    name: str
+    befunde: list[Befund]
+    fahrt_seiten: list[tuple[Fahrt, int]]  # (Fahrt, Fahrtseite), nach Seite sortiert
+    erste: datetime | None
+    letzte: datetime | None
+
+    @property
+    def anzahl(self) -> int:
+        return len(self.befunde)
+
+    @property
+    def fahrten(self) -> int:
+        return len(self.fahrt_seiten)
+
+    @property
+    def texte(self) -> list[str]:
+        """Verschiedene Befundtexte, höchstens 5 (meist ist es einer)."""
+        return list(dict.fromkeys(b.text for b in self.befunde))[:5]
+
+    @property
+    def linien(self) -> tuple[str, ...]:
+        return tuple(sorted({f.linie for f, _ in self.fahrt_seiten if f.linie}, key=_natuerlich))
+
+
+@dataclass
 class Analyse:
     """Ergebnis einer Prüfung."""
 
@@ -151,6 +186,9 @@ class Analyse:
     namen_info: str = ""
     # REF-AUS: Soll-Fahrten nach Schlüssel (Fahrt|Betriebstag), wie Fahrt.schluessel
     sollfahrten: dict[str, SollFahrt] = field(default_factory=dict, repr=False)
+    # ZHV: Ergebnis in einem Satz und Haltestellennamen der ZHV (DHID → Name) für die Objekttabelle
+    zhv_info: str = ""
+    zhv_namen: dict[str, str] = field(default_factory=dict, repr=False)
 
     @cached_property
     def werkzeug(self) -> list[Werkzeugereignis]:
@@ -285,6 +323,43 @@ class Analyse:
             return self.fahrten[index - 1]
         return None
 
+    @cached_property
+    def objekt_probleme(self) -> list[ObjektProblem]:
+        """Befunde zu Halten und Linien je Quelle, Regel und Objekt (wie ein Problemregister)."""
+        je_objekt: dict[tuple[str, str, str, str, str], list[Befund]] = {}
+        for befund in self.befunde:
+            if not befund.objekt:
+                continue
+            telegramm = self.telegramm(befund.telegramm)
+            quelle = telegramm.system if telegramm else ""
+            schluessel = (quelle, befund.regel, befund.schwere, befund.objekt_typ, befund.objekt)
+            je_objekt.setdefault(schluessel, []).append(befund)
+        ergebnis = []
+        for (quelle, regel, schwere, typ, objekt), befunde in je_objekt.items():
+            seiten: dict[int, tuple[Fahrt, int]] = {}
+            for befund in befunde:
+                if (eintrag := self.fahrt_seite.get(id(befund))) is not None:
+                    seiten.setdefault(eintrag[1], eintrag)
+            zeiten = [t.zeit for b in befunde if (t := self.telegramm(b.telegramm)) and t.zeit]
+            ergebnis.append(
+                ObjektProblem(
+                    quelle=quelle,
+                    regel=regel,
+                    schwere=schwere,
+                    typ=typ,
+                    objekt=objekt,
+                    name=self.namen.get(objekt) or self.zhv_namen.get(objekt, ""),
+                    befunde=befunde,
+                    fahrt_seiten=[seiten[n] for n in sorted(seiten)],
+                    erste=min(zeiten, default=None),
+                    letzte=max(zeiten, default=None),
+                )
+            )
+        ergebnis.sort(
+            key=lambda z: (SCHWEREN.index(z.schwere), -z.fahrten, -z.anzahl, z.regel, z.objekt)
+        )
+        return ergebnis
+
     def telegramm(self, nummer: int) -> Telegramm | None:
         if 1 <= nummer <= len(self.telegramme):
             return self.telegramme[nummer - 1]
@@ -296,10 +371,12 @@ def analysiere(
     verzeichnis: SchemaVerzeichnis,
     version: str = "",
     liste: Mapping[str, str] | None = None,
+    zhv: Path | None = None,
 ) -> Analyse:
     """Führt alle Schritte aus. Wirft EinleseFehler, wenn nichts lesbar ist.
 
     `liste`: Haltestellennamen (HaltID → Name) für Halte, die im Mitschnitt keinen Namen haben.
+    `zhv`: Datei des zentralen Haltestellenverzeichnisses für H1–H3 (ohne: nicht geprüft).
     """
     beginn = time.perf_counter()
     eingaben: list[Eingabe] = []
@@ -346,6 +423,10 @@ def analysiere(
     befunde += pruefe_soll_ist(
         fahrten, sollfahrten, min(zeiten) if zeiten else None, max(zeiten) if zeiten else None
     )
+    halte = halt_ids(telegramme)
+    zhv_daten = lade_zhv(zhv, halte) if zhv is not None else None
+    h_befunde = pruefe_zhv(fahrten, zhv_daten, namen)
+    befunde += h_befunde
     abfahrten = sammle_abfahrten(telegramme)
     befunde += pruefe_dfi(abfahrten, max(zeiten) if zeiten else None)
     befunde += pruefe_werkzeug(
@@ -367,8 +448,14 @@ def analysiere(
         hinweise=hinweise,
         abfahrten=abfahrten,
         namen=namen,
-        namen_info=namen_info(halt_ids(telegramme), aus_mitschnitt, liste or {}),
+        namen_info=namen_info(halte, aus_mitschnitt, liste or {}),
         sollfahrten=sollfahrten,
+        zhv_info=zhv_info(zhv_daten, halte, h_befunde),
+        zhv_namen={
+            b.objekt: zhv_daten.eintraege[station].name
+            for b in h_befunde
+            if zhv_daten and (station := haltestelle(b.objekt)) in zhv_daten.eintraege
+        },
     )
     log.info(
         "Analyse %s: %d Telegramme, Version %s, %d Befunde, %d Fahrten in %.1f s",

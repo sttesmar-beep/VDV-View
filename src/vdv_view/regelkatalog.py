@@ -32,6 +32,8 @@ def _kapitel(wert: str, schrift: str) -> str:
         return ""
     if wert.startswith(("453", "454")):
         return f"VDV {wert.replace(' ', ', Kap. ', 1)}"
+    if not wert[0].isdigit():  # „Werkzeug“, „ZHV“: keine VDV-Kapitel
+        return wert
     return f"{schrift}, Kap. {wert}"
 
 

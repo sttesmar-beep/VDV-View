@@ -31,6 +31,7 @@
     </form>
   </td></tr>
   {% if analyse.namen_info %}<tr><th scope="row">Haltestellennamen</th><td>{{ analyse.namen_info }}</td></tr>{% endif %}
+  {% if analyse.zhv_info %}<tr><th scope="row">Haltestellenverzeichnis</th><td>{{ analyse.zhv_info }}</td></tr>{% endif %}
   <tr><th scope="row">Dauer</th><td>{{ '%.1f'|format(analyse.dauer_sekunden) }} s</td></tr>
 </table>
 {% if andere %}
@@ -73,6 +74,31 @@
 {% if analyse.zeitleiste %}
 <h2 id="zeitleiste-titel">Zeitleiste <span class="gedaempft">– Telegramme je {{ analyse.zeitleiste.minuten }} min und Dienst (Ortszeit), darunter Befunde in Schwerefarbe{% if analyse.zeitleiste.werkzeug %} und Ereignisse des Werkzeugs (rot = Fehler){% endif %}; senkrechte Linie = Neustart des Partners oder Abo-Störung; Klick öffnet das Telegramm</span></h2>
 {% with z = analyse.zeitleiste, kennung = analyse.kennung %}{% include "_zeitleiste.html" %}{% endwith %}
+{% endif %}
+
+{% if analyse.objekt_probleme %}
+<h2 id="objekte">Probleme je Objekt <span class="gedaempft">({{ analyse.objekt_probleme|length }}) – Halte und Linien mit Befunden (ZHV H1–H3, Zuordnungsfehler W1, Halt nicht in der Soll-Fahrt C10), je Quelle, Regel und Objekt</span></h2>
+<table class="liste objekte" id="objekttabelle">
+  <thead><tr><th>Quelle</th><th>Regel</th><th>Typ</th><th>Objekt</th><th class="zahl">Fahrten</th><th class="zahl">Befunde</th><th>Linien</th><th>Zeitraum</th></tr></thead>
+  <tbody>
+  {% for z in analyse.objekt_probleme %}
+  <tr>
+    <td>{{ z.quelle or '–' }}</td>
+    <td><span class="marke-schwere {{ z.schwere|lower }}" title="{{ z.schwere }}">{{ z.regel }}</span></td>
+    <td>{{ z.typ }}</td>
+    <td><code>{{ z.objekt }}</code>{% if z.name %}<br><span class="gedaempft">{{ z.name }}</span>{% endif %}
+      <details><summary>{{ z.befunde[0].text|truncate(80) }}</summary>
+      {% for text in z.texte %}<p>{{ text }}</p>{% endfor %}
+      <p class="gedaempft">{% for b in z.befunde[:50] %}{% set fs = analyse.fahrt_seite.get(b|id_von) %}{% if fs %}<a href="/analyse/{{ analyse.kennung }}/fahrt/{{ fs[1] }}">{{ fs[0].fahrt }}</a> {% endif %}(<a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a>){{ ', ' if not loop.last }}{% endfor %}{% if z.anzahl > 50 %} … {{ z.anzahl - 50 }} weitere{% endif %}</p>
+      </details></td>
+    <td class="zahl">{{ z.fahrten }}</td>
+    <td class="zahl">{{ z.anzahl }}</td>
+    <td>{{ z.linien|join(', ') or '–' }}</td>
+    <td>{% if z.erste %}{{ z.erste|ortszeit('%d.%m. %H:%M') }}{% if z.letzte != z.erste %} – {{ z.letzte|ortszeit('%d.%m. %H:%M') }}{% endif %}{% else %}–{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
 {% endif %}
 
 <h2 id="befunde">Befunde</h2>

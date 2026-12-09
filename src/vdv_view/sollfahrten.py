@@ -144,7 +144,17 @@ def _pruefe_halte(fahrt: Fahrt, soll: SollFahrt) -> list[Befund]:
                         f"{_wer(halt_id, name)} nicht in der Soll-Fahrt (REF-AUS) – "
                         f"Fahrt {fahrt.fahrt}"
                     )
-                    befunde.append(Befund("C10", WARNUNG, text, nummer, _zeile(halt)))
+                    befunde.append(
+                        Befund(
+                            "C10",
+                            WARNUNG,
+                            text,
+                            nummer,
+                            _zeile(halt),
+                            objekt_typ="Halt",
+                            objekt=halt_id,
+                        )
+                    )
                 continue
             for art, feld in (("Abfahrt", "Abfahrtszeit"), ("Ankunft", "Ankunftszeit")):
                 element = halt.find("{*}" + feld)

@@ -91,6 +91,18 @@ Kopfzeile; bei mehr Spalten werden die Spalten `HaltID` (oder `DHID`) und `Name`
 Mitschnitt gesendeter Name geht vor. Im Prüfergebnis steht, wie viele Namen woher kommen; Anzeiger
 heißen wie ihre Haltestelle.
 
+**Haltestellenverzeichnis (ZHV)**: Liegt der CSV-Export der ZHV unter `%LOCALAPPDATA%\VDV-View\zhv.csv`
+(oder Pfad in `VDV_VIEW_ZHV`), prüft VDV-View jede DHID der Ist-Fahrten (Regeln H1–H3): nicht in der
+ZHV (oft nur der Steig, z. B. `:1:2` statt `:1:1`), laut ZHV außer Betrieb, Ersatzhalt („(Ersatz)“ im
+Namen). Solche Halte können nachgelagerte Systeme oft nicht umschlüsseln. Gelesen werden nur die
+Zeilen der Haltestellen im Mitschnitt (gut 1 s für die ganze ZHV). Im Prüfergebnis steht unter
+„Haltestellenverzeichnis“, wie viele DHIDs geprüft wurden. Die ZHV gehört wie alle echten Daten nicht
+ins Repository.
+
+**Probleme je Objekt** (im Prüfergebnis über den Befunden): Befunde zu Halten und Linien (H1–H3,
+Zuordnungsfehler W1, Halt nicht in der Soll-Fahrt C10) je Quelle (Lieferant laut Mitschnitt), Regel und
+Objekt – mit Anzahl Fahrten und Befunde, Linien und Zeitraum; aufgeklappt der Text und die Fahrten.
+
 **Bei RMV nachsehen** (auf der Seite einer Fahrt) fragt die RMV-Fahrgastinformation ab und zeigt je
 Halt, was Fahrgäste dort sehen: Echtzeit (Prognose oder vom RMV korrigiert), Abweichung zur letzten
 ITCS-Prognose, Steig, Ausfall. Voraussetzungen: Mitschnitt mit DHIDs als HaltID (z. B.

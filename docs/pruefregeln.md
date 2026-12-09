@@ -234,6 +234,31 @@ Mitschnitt), 2 Hinweise D1 (Abo-Antworten über 5 s), D2 1 Hinweis + 1 Warnung (
 (203 s bei Takt 60 s) und 1 Neustart des DFI-Systems (StartDienstZst 13:49:04Z, 14:49 Ortszeit) –
 die Fahrtkennungen, die E6 als doppelt meldet, tauchen ab 14:54 auf.
 
+## Stufe h – Halte gegen das Haltestellenverzeichnis (ZHV)
+Nur, wenn eine ZHV-Datei eingerichtet ist (`zhv.py`, siehe README). Geprüft werden die HaltIDs der
+Ist-Fahrten, die wie eine DHID aussehen (`de:…`); Mitschnitte mit anderen HaltIDs werden nicht geprüft
+(steht so im Prüfergebnis). Je Fahrt und Halt ein Befund am ersten IstHalt.
+
+| Nr | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|
+| H1 | Halt (DHID) steht nicht in der ZHV; genannt wird, ob die Haltestelle bekannt ist und welche Steige sie hat | ZHV | Warnung | alle | umgesetzt (mit Test) |
+| H2 | Halt laut ZHV außer Betrieb: `LastOperationDate` der Haltestelle liegt vor dem Betriebstag (31.12.1999 gilt als „ohne Datum“) | ZHV | Hinweis | alle | umgesetzt (mit Test) |
+| H3 | Ersatzhalt: „(Ersatz)“ im Namen von Steig, Bereich oder Haltestelle – Umleitung oder Baustelle | ZHV | Hinweis | alle | umgesetzt (mit Test) |
+
+Anlass: RTCockpit meldete für den Lieferanten DBRM seit 30.10. Umschlüsselungsfehler an einem Halt,
+obwohl die VDV-Daten stimmig sind; die Fahrten führen über den Ersatzhalt Kirberg Wassergasse
+(`…:99:99`). „Betrieb bis 11.12.“ ist kein Merkmal für befristete Halte (69 235 Zeilen der ZHV vom
+11.11. tragen dieses Datum) und wird deshalb nicht geprüft.
+Gegenprobe ZHV vom 11.11.: DBRM 9.12. (1625 DHIDs) 13 × nicht in der ZHV (9 nur Steig unbekannt,
+4 Haltestellen), 2 außer Betrieb, 1 Ersatzhalt (20 Fahrten LM33); Transdev Alpina 7.12. 30 von 251
+nicht in der ZHV (u. a. Kreisschlüssel 06435 statt 06436 für Bad Soden); Frieda Gass 9.12. 1 nicht
+in der ZHV, 2 Ersatzhalte (Hungen Am Grenzwall, Linie 363); RMS-RBL 8.12. (216 DHIDs) ohne Befund;
+RTV2 und DFI ohne DHIDs, nicht geprüft.
+
+„Probleme je Objekt“ fasst alle Befunde mit Objekt (H1–H3, W1, C10 „Halt nicht in der Soll-Fahrt“)
+je Quelle, Regel und Objekt zusammen; Quelle ist der Lieferant laut Mitschnitt (CSV-Spalte System,
+Event-Liste `SATELLITE_SYSTEM`).
+
 ## Stufe w – Meldungen des Überwachungswerkzeugs (Datendrehscheibe)
 Nur mit CSV-Export: Zeilen ohne VDV-XML (Ereignisart nicht EXTERNAL_MSG/DATA_REPLY_MSG). Kein
 VDV-Kapitel – die Meldungen stammen vom Werkzeug selbst; sie zeigen Fehler, die in der Drehscheibe

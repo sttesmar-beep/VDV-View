@@ -22,6 +22,8 @@ def umgelenkte_ordner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
     monkeypatch.setenv(UMGEBUNG_DATEN, str(tmp_path / "mitschnitte"))
     monkeypatch.setenv(UMGEBUNG_QUELLEN, str(tmp_path / "quellen"))
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "appdata"))
+    for name in ("VDV_VIEW_HALTESTELLEN", "VDV_VIEW_ZHV", "VDV_VIEW_QUITTUNGEN"):
+        monkeypatch.delenv(name, raising=False)  # sonst griffe ein Test auf echte Dateien zu
     yield tmp_path
 
 
