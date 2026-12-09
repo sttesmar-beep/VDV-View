@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from vdv_view.pruefung import Befund
+from vdv_view.pruefung import Befund, BefundGruppe
 from vdv_view.vergleich import muster
 
 log = logging.getLogger(__name__)
@@ -86,13 +86,28 @@ class Quittungen:
     def alle(self) -> list[Quittung]:
         return sorted(self._liste, key=lambda q: (q.regel, q.muster))
 
-    def zu(self, befund: Befund) -> Quittung | None:
-        """Passende Quittung; eine für genau dieses Muster geht der für die ganze Regel vor."""
-        schluessel = muster(befund.text)
+    def zu(self, befund: Befund, gruppe: str = "") -> Quittung | None:
+        """Passende Quittung: für genau diesen Befundtext, sonst für den Text seiner Gruppe (z. B.
+        „Linie 363: …“, siehe pruefung.gruppentext), sonst für die ganze Regel."""
         passend = [q for q in self._liste if q.regel == befund.regel]
+        for text in (befund.text, gruppe):
+            schluessel = muster(text) if text else None
+            for q in passend:
+                if q.muster == schluessel:
+                    return q
+        return next((q for q in passend if q.ganze_regel), None)
+
+    def zu_gruppe(self, gruppe: BefundGruppe) -> Quittung | None:
+        """Quittung einer Befundgruppe: für ihren Text, für die ganze Regel oder – bei Gruppen je
+        Linie – wenn jeder einzelne Befund quittiert ist (dann die erste dieser Quittungen)."""
+        passend = [q for q in self._liste if q.regel == gruppe.regel]
+        schluessel = muster(gruppe.text)
         for q in passend:
             if q.muster == schluessel:
                 return q
+        einzeln = [self.zu(b) for b in gruppe.befunde]
+        if all(einzeln):
+            return einzeln[0]
         return next((q for q in passend if q.ganze_regel), None)
 
     def quittiere(self, regel: str, text: str, vermerk: str) -> Quittung:

@@ -137,3 +137,17 @@ def test_halte_und_sollzeiten(tmp_path: Path) -> None:
 def test_ohne_ref_aus_kein_befund(tmp_path: Path) -> None:
     analyse = pruefe(("08:55", ist_fahrt(halte=IST)), tmp_path=tmp_path)
     assert c10(analyse) == []
+
+
+def test_c9_schweigt_wenn_beide_fahrten_eine_soll_fahrt_haben(tmp_path: Path) -> None:
+    # gleiche Linie, gleicher Start, gleiche Startzeit – aber jede Ist-Fahrt hat ihre Soll-Fahrt
+    beide = ref(soll_fahrt("1#L1", STANDARD), soll_fahrt("2#L1", STANDARD))
+    zeilen = [
+        ("08:50", ist_fahrt(fahrt="1#L1", halte=IST)),
+        ("08:51", ist_fahrt(fahrt="2#L1", halte=IST)),
+    ]
+    analyse = pruefe(("02:00", beide), *zeilen, tmp_path=tmp_path)
+    assert [b for b in analyse.befunde if b.regel == "C9"] == []
+    # Gegenprobe: nur eine hat eine Soll-Fahrt – C9 bleibt (dazu C10 für die andere)
+    eine = pruefe(("02:00", ref(soll_fahrt("1#L1", STANDARD))), *zeilen, tmp_path=tmp_path)
+    assert sorted(b.regel for b in eine.befunde if b.regel in ("C9", "C10")) == ["C10", "C9", "C9"]

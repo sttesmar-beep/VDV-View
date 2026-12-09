@@ -297,3 +297,11 @@ button.klein { font-size: 0.8em; padding: 0.1em 0.4em; }
 .tafel-steig del { color: #8b919b; }
 .tafel-steig ins { text-decoration: none; font-weight: 700; color: #111; background: var(--tafel-schrift, #ffb000);
   border-radius: 3px; padding: 0 0.25rem; }
+/* Befundliste: eine aufklappbare Zeile je Regel */
+details.regelblock { border: 1px solid var(--linie); border-radius: 6px; margin: 0.4rem 0; background: var(--flaeche); }
+details.regelblock > summary { cursor: pointer; padding: 0.5rem 0.75rem; }
+details.regelblock[open] > summary { border-bottom: 1px solid var(--linie); }
+details.regelblock > table { margin: 0; }
+.schwerewahl label { margin-right: 0.6rem; }
+.einzelbefunde { font-size: 0.85em; margin-top: 0.25rem; }
+.einzelbefunde ul { margin: 0.3rem 0 0; padding-left: 1.2rem; max-height: 24rem; overflow-y: auto; }

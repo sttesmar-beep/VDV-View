@@ -128,10 +128,16 @@ Befundmuster, ob es weg, neu oder geblieben ist. Befunde gelten als gleich, wenn
 übereinstimmen; Uhrzeiten, Datumsangaben und Sekundenwerte im Text zählen nicht. Es bleiben die letzten
 5 Prüfungen im Speicher.
 
+**Befundliste**: eine aufklappbare Zeile je Regel (schwerste zuerst) mit Kurzbeschreibung und Anzahl;
+darin die Befundgruppen. C9 und fahrtbezogene C10-Befunde sind je Linie zusammengefasst
+(„Linie 363: …“), die Einzelbefunde mit Telegramm und Perlenschnur aufklappbar. Filter über der Liste:
+Suche (Text, Linie, Fahrt, Halt), Regel, Schwere, „Quittierte ausblenden“; die Einstellung und die
+aufgeklappten Regeln bleiben für die Sitzung erhalten.
+
 **Quittieren** (Spalte „Quittung“ der Befundtabelle): einen bekannten Mangel mit Vermerk markieren,
 z. B. „gemeldet an Hersteller am 08.12., Ticket 4711“, wahlweise für alle Befunde der Regel. Die Zeile
 erscheint dann grau, auch in späteren Prüfungen (gleiche Regel, gleicher Text ohne Uhrzeiten); „aufheben“
-nimmt die Quittung zurück. Die Excel-Datei zeigt sie in den Spalten „Quittiert“ und „Quittiert am“.
+nimmt die Quittung zurück. Eine Quittung für eine Liniengruppe gilt für alle ihre Befunde. Die Excel-Datei zeigt sie in den Spalten „Quittiert“ und „Quittiert am“.
 Ablage: `%LOCALAPPDATA%\VDV-View\quittungen.json` oder `VDV_VIEW_QUITTUNGEN`. Eine unlesbare
 Datei wird vor dem nächsten Speichern als `quittungen.json.kaputt-<Zeit>` aufgehoben.
 

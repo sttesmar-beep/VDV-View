@@ -251,8 +251,13 @@ def _pruefe_steig(fahrt: Fahrt, halte: list[Halt]) -> list[Befund]:
     return befunde
 
 
-def _pruefe_doppelte_fahrten(fahrten: list[Fahrt]) -> list[Befund]:
-    """C9: Je Soll-Fahrt höchstens eine Ist-Fahrt – ersatzweise über Linie, Start und Startzeit."""
+def _pruefe_doppelte_fahrten(
+    fahrten: list[Fahrt], sollfahrten: Mapping[str, SollFahrt]
+) -> list[Befund]:
+    """C9: Je Soll-Fahrt höchstens eine Ist-Fahrt – ersatzweise über Linie, Start und Startzeit.
+
+    Hat jede der Ist-Fahrten ihre eigene Soll-Fahrt in REF-AUS, ist es keine Doppelung.
+    """
     gruppen: dict[tuple[str, str, str], list[tuple[Fahrt, int, etree._Element]]] = defaultdict(list)
     for fahrt in fahrten:
         for nummer, ist_fahrt in fahrt.ist_fahrten:
@@ -265,7 +270,7 @@ def _pruefe_doppelte_fahrten(fahrten: list[Fahrt]) -> list[Befund]:
     befunde = []
     for (linie, start, zeit), eintraege in sorted(gruppen.items()):
         kennungen = sorted({f.fahrt for f, _, _ in eintraege})
-        if len(kennungen) < 2:
+        if len(kennungen) < 2 or all(f.schluessel in sollfahrten for f, _, _ in eintraege):
             continue
         for fahrt, nummer, element in eintraege:
             andere = ", ".join(k for k in kennungen if k != fahrt.fahrt)
@@ -301,5 +306,5 @@ def pruefe_fahrtregeln(
         befunde += _pruefe_vorbei_ohne_real(halte)
         befunde += _pruefe_steig(fahrt, halte)
         befunde += _pruefe_prognose_moeglich(fahrt)
-    befunde += _pruefe_doppelte_fahrten(fahrten)
+    befunde += _pruefe_doppelte_fahrten(fahrten, sollfahrten)
     return befunde

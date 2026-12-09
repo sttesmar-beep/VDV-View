@@ -49,6 +49,7 @@ def _ortszeit(wert: datetime | None, muster: str = "%d.%m.%Y %H:%M:%S") -> str:
 vorlagen.env.filters["ortszeit"] = _ortszeit
 vorlagen.env.filters["werkzeug_art"] = art_name
 vorlagen.env.filters["werkzeug_deutsch"] = uebersetze
+vorlagen.env.filters["id_von"] = id  # Schlüssel für Analyse.fahrt_seite
 vorlagen.env.globals["vermerk_lesbar"] = vermerk_lesbar
 
 

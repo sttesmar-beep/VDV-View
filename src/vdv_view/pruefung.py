@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -428,11 +429,50 @@ def pruefe_plausibilitaet(telegramme: list[Telegramm]) -> list[Befund]:
     return befunde
 
 
-def gruppiere(befunde: list[Befund]) -> list[BefundGruppe]:
-    """Gruppen nach Schwere, Regel und Text; häufigste zuerst."""
+# Befunde, deren Text je eine Fahrt nennt, werden je Linie zu einer Gruppe: Regel → (Muster, Text)
+JE_LINIE: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
+    "C9": (
+        (
+            re.compile(r"^Gleicher Start wie Fahrt "),
+            "gleicher Start wie eine andere Fahrt – zwei Ist-Fahrten für eine Soll-Fahrt "
+            "(oder Verstärker)?",
+        ),
+    ),
+    "C10": (
+        (
+            re.compile(r"^Ist-Fahrt .* fehlt in REF-AUS"),
+            "Ist-Fahrt fehlt in REF-AUS – keine Soll-Fahrt",
+        ),
+        (re.compile(r"^Sollzeit weicht von REF-AUS ab"), "Sollzeit weicht von REF-AUS ab"),
+        (
+            re.compile(r" nicht in der Soll-Fahrt \(REF-AUS\)"),
+            "Halt nicht in der Soll-Fahrt (REF-AUS)",
+        ),
+        (re.compile(r" aus REF-AUS nie gemeldet"), "Halt aus REF-AUS nie gemeldet"),
+    ),
+}
+
+
+def gruppentext(befund: Befund, linie: str | None) -> str:
+    """Text der Befundgruppe: je Linie zusammengefasst (siehe JE_LINIE) oder der Befundtext."""
+    if linie is not None:
+        for regex, text in JE_LINIE.get(befund.regel, ()):
+            if regex.search(befund.text):
+                return f"Linie {linie or '–'}: {text}"
+    return befund.text
+
+
+def gruppiere(befunde: list[Befund], linien: Mapping[int, str] | None = None) -> list[BefundGruppe]:
+    """Gruppen nach Schwere, Regel und Text; häufigste zuerst.
+
+    `linien` ordnet Befunden (über `id`) die Linie ihrer Fahrt zu; Befunde aus JE_LINIE werden damit
+    je Linie zusammengefasst, ihre eigenen Texte bleiben an den Einzelbefunden.
+    """
+    linien = linien or {}
     gruppen: dict[tuple[str, str, str], list[Befund]] = defaultdict(list)
     for befund in befunde:
-        gruppen[(befund.schwere, befund.regel, befund.text)].append(befund)
+        text = gruppentext(befund, linien.get(id(befund)))
+        gruppen[(befund.schwere, befund.regel, text)].append(befund)
     ergebnis = [
         BefundGruppe(regel, schwere, text, tuple(liste))
         for (schwere, regel, text), liste in gruppen.items()

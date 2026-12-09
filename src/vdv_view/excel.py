@@ -19,8 +19,8 @@ from openpyxl.worksheet.worksheet import Worksheet
 from vdv_view import __version__
 from vdv_view.analyse import Analyse
 from vdv_view.dfi import befunde_je_meldung
-from vdv_view.fahrten import Fahrt
 from vdv_view.perlenschnur import ZUSTAENDE, baue_perlenschnur
+from vdv_view.pruefung import gruppentext
 from vdv_view.quittungen import Quittungen
 from vdv_view.werkzeug import art_name, uebersetze
 
@@ -109,10 +109,6 @@ def _uebersicht(blatt: Worksheet, analyse: Analyse) -> None:
     blatt.column_dimensions["B"].width = 90
 
 
-def _fahrt_je_befund(analyse: Analyse) -> dict[int, Fahrt]:
-    return {id(b): f for f in analyse.fahrten for b in f.befunde}
-
-
 def _befunde(blatt: Worksheet, analyse: Analyse, quittungen: Quittungen | None) -> None:
     blatt.title = "Befunde"
     _tabelle(
@@ -133,11 +129,12 @@ def _befunde(blatt: Worksheet, analyse: Analyse, quittungen: Quittungen | None) 
         ],
         [10, 7, 90, 11, 20, 7, 8, 22, 12, 60, 40, 12],
     )
-    fahrt_von = _fahrt_je_befund(analyse)
+    fahrt_von = analyse.fahrt_je_befund
     for befund in analyse.befunde:
         telegramm = analyse.telegramm(befund.telegramm)
         fahrt = fahrt_von.get(id(befund))
-        quittung = quittungen.zu(befund) if quittungen else None
+        gruppe = gruppentext(befund, fahrt.linie if fahrt else None)
+        quittung = quittungen.zu(befund, gruppe) if quittungen else None
         _zeile(
             blatt,
             [

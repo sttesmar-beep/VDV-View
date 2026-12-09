@@ -52,8 +52,13 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         with seite.expect_download() as herunterladen:
             seite.click("text=Als Excel herunterladen")
         assert herunterladen.value.suggested_filename.endswith(".xlsx")
-        # Arten, Befunde, Kommunikation, Status, Linien, Fahrten
-        assert seite.locator(".liste").count() == 6
+        # Arten, Kommunikation, Status, Linien, Fahrten – dazu je Regel eine Befundtabelle
+        regeln = seite.locator("#befundliste details.regelblock")
+        assert regeln.count() >= 1 and seite.locator("#befundfilter").is_visible()
+        assert seite.locator(".liste").count() == 5 + regeln.count()
+        assert not regeln.first.locator("table").is_visible()  # zugeklappt
+        regeln.first.locator("> summary").click()
+        assert regeln.first.locator("table").is_visible()
         seite.screenshot(path=SCREENSHOT_ORDNER / "pruefergebnis.png", full_page=True)
 
         # Fahrten nach roten Perlen sortieren (absteigend): Fahrt 3#L1 mit B3-Fehler zuerst
@@ -91,6 +96,26 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         seite.click("#fahrtenfilter button[type=reset]")
         sync_api.expect(zeilen).to_have_count(6)  # Zurücksetzen wirkt nach dem Ereignis
 
+        # Befundfilter: Regel wählen, Schwere abwählen, Suche ohne Treffer, zurücksetzen
+        bloecke = seite.locator("#befundliste details.regelblock:visible")
+        alle = bloecke.count()
+        assert alle >= 2
+        seite.select_option("#befundfilter select[name=regel]", "B3")
+        sync_api.expect(bloecke).to_have_count(1)
+        assert (
+            bloecke.first.get_attribute("data-regel") == "B3"
+            and bloecke.first.get_attribute("open") is not None
+        )  # gewählte Regel klappt auf
+        seite.select_option("#befundfilter select[name=regel]", "")
+        seite.uncheck("#befundfilter input[name=schwere][value=Fehler]")
+        assert seite.locator("#befundliste details[data-regel=B3]").is_hidden()
+        seite.fill("#befundfilter input[name=suche]", "gibt es nicht")
+        sync_api.expect(bloecke).to_have_count(0)
+        assert seite.locator("#kein-befund").is_visible()
+        assert seite.locator("#befundzahl").inner_text().startswith("0 von ")
+        seite.click("#befundfilter button[type=reset]")
+        sync_api.expect(bloecke).to_have_count(alle)
+
         # Perlenschnur einer Fahrt öffnen (Fahrt mit Folgemeldung und Ist-Zeiten)
         seite.locator("#fahrtentabelle a").first.click()
         seite.wait_for_url("**/fahrt/**")
@@ -99,8 +124,9 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         seite.screenshot(path=SCREENSHOT_ORDNER / "perlenschnur.png", full_page=True)
         seite.go_back()
 
-        # Telegramm mit Befund öffnen
-        seite.locator(".befunde a").first.click()
+        # Telegramm mit Befund öffnen (Regel aufklappen)
+        seite.locator("#befundliste details.regelblock > summary").first.click()
+        seite.locator(".befunde a:visible").first.click()
         seite.wait_for_url("**/telegramm/**")
         assert "Telegramm #" in seite.locator("h1").inner_text()
         seite.screenshot(path=SCREENSHOT_ORDNER / "telegramm.png", full_page=True)

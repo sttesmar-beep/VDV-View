@@ -252,3 +252,29 @@ def test_c11_gegenprobe_frueher_real_und_ohne_real(tmp_path: Path) -> None:
         tmp_path=tmp_path,
     )
     assert _c11(analyse) == []
+
+
+def test_c9_je_linie_eine_gruppe(tmp_path: Path) -> None:
+    analyse = pruefe(
+        ("09:00", ist_fahrt(fahrt="402#50S", linie="50S")),
+        ("09:01", ist_fahrt(fahrt="403#50S", linie="50S")),
+        ("09:02", ist_fahrt(fahrt="404#50S", linie="50S", start=("A", "11:00", "C", "11:20"))),
+        ("09:03", ist_fahrt(fahrt="405#50S", linie="50S", start=("A", "11:00", "C", "11:20"))),
+        ("09:04", ist_fahrt(fahrt="9#L9", linie="L9", start=("B", "12:00", "C", "12:20"))),
+        tmp_path=tmp_path,
+    )
+    c9 = [g for g in analyse.gruppen if g.regel == "C9"]
+    assert [(g.text, g.anzahl) for g in c9] == [
+        (
+            "Linie 50S: gleicher Start wie eine andere Fahrt – zwei Ist-Fahrten für eine "
+            "Soll-Fahrt (oder Verstärker)?",
+            4,
+        )
+    ]
+    # die Einzelbefunde behalten ihren Text mit der Fahrt
+    assert sorted(b.text.split(":")[0] for b in c9[0].befunde) == [
+        "Gleicher Start wie Fahrt 402#50S",
+        "Gleicher Start wie Fahrt 403#50S",
+        "Gleicher Start wie Fahrt 404#50S",
+        "Gleicher Start wie Fahrt 405#50S",
+    ]

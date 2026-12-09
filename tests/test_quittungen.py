@@ -13,7 +13,7 @@ from openpyxl import load_workbook
 from tests.test_dfi import antwort, lage
 from vdv_view.app import erstelle_app
 from vdv_view.konfiguration import lade_konfiguration
-from vdv_view.pruefung import WARNUNG, Befund
+from vdv_view.pruefung import WARNUNG, Befund, BefundGruppe
 from vdv_view.quittungen import (
     GANZE_REGEL,
     UMGEBUNG_QUITTUNGEN,
@@ -88,14 +88,14 @@ def test_quittung_in_oberflaeche_und_excel(datei: Path) -> None:
         "#befunde"
     )
     seite = client.get(ort).text
-    assert 'class="quittiert"' in seite and "gemeldet 08.12." in seite
-    assert "1 quittiert" in seite
+    assert 'class="befundgruppe quittiert"' in seite and "gemeldet 08.12." in seite
+    assert "1 Gruppe quittiert" in seite
     mappe = load_workbook(BytesIO(client.get(f"{ort}/excel").content))
     zeilen = list(mappe["Befunde"].iter_rows(values_only=True))
     spalte = list(zeilen[0]).index("Quittiert")
     assert [z[spalte] for z in zeilen[1:] if z[1] == "E4"] == ["gemeldet 08.12."]
     client.post(f"{ort}/quittung/aufheben", data={"regel": "E4", "text": GANZE_REGEL})
-    assert 'class="quittiert"' not in client.get(ort).text
+    assert "befundgruppe quittiert" not in client.get(ort).text
 
 
 def test_quittung_ohne_vermerk_abgelehnt(datei: Path) -> None:
@@ -106,3 +106,23 @@ def test_quittung_ohne_vermerk_abgelehnt(datei: Path) -> None:
     )
     assert antwort_seite.status_code == 422
     assert not datei.exists()
+
+
+def test_quittung_fuer_gruppe_je_linie(datei: Path) -> None:
+    a = Befund("C9", WARNUNG, "Gleicher Start wie Fahrt 2#363: Linie 363 um 10:00", 1)
+    b = Befund("C9", WARNUNG, "Gleicher Start wie Fahrt 1#363: Linie 363 um 10:00", 2)
+    gruppe = BefundGruppe("C9", WARNUNG, "Linie 363: gleicher Start wie eine andere Fahrt", (a, b))
+    q = Quittungen(datei)
+    assert q.zu_gruppe(gruppe) is None
+    q.quittiere("C9", a.text, "nur eine Fahrt")  # einzelne Fahrt: Gruppe noch nicht quittiert
+    assert q.zu_gruppe(gruppe) is None
+    q.quittiere("C9", b.text, "die andere auch")  # alle einzeln quittiert: Gruppe quittiert
+    assert q.zu_gruppe(gruppe) is not None
+    q.hebe_auf("C9", a.text)
+    q.hebe_auf("C9", b.text)
+    q.quittiere("C9", gruppe.text, "Linie 363 Ringlinie")
+    gefunden = Quittungen(datei).zu_gruppe(gruppe)
+    assert gefunden is not None and gefunden.vermerk == "Linie 363 Ringlinie"
+    # Excel fragt je Befund – mit dem Gruppentext greift die Quittung der Linie
+    assert q.zu(a) is None
+    assert q.zu(a, gruppe.text) is not None

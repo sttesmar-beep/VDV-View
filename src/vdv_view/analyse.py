@@ -56,6 +56,7 @@ from vdv_view.pruefung import (
     pruefe_schema,
     pruefe_vermerke,
 )
+from vdv_view.regelkatalog import katalog
 from vdv_view.schemas import SchemaVerzeichnis, VersionsErgebnis, erkenne_version
 from vdv_view.sollfahrten import SollFahrt, pruefe_soll_ist, sammle_sollfahrten
 from vdv_view.werkzeug import (
@@ -70,6 +71,20 @@ from vdv_view.werkzeug import (
 from vdv_view.zeitleiste import Ereignis, Zeitleiste, baue_zeitleiste
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RegelBlock:
+    """Alle Befundgruppen einer Regel – eine aufklappbare Zeile der Befundliste."""
+
+    regel: str
+    schwere: str  # schwerste Schwere der Regel
+    titel: str  # Kurzbeschreibung aus dem Regelkatalog, sonst leer
+    gruppen: tuple[tuple[int, BefundGruppe], ...]  # (Nummer in Analyse.gruppen, Gruppe)
+
+    @property
+    def anzahl(self) -> int:
+        return sum(g.anzahl for _, g in self.gruppen)
 
 
 @dataclass(frozen=True)
@@ -147,9 +162,40 @@ class Analyse:
         """Abo-Störungen, Zuordnungsfehler je Linie, Inhaltsfehler – zusammengefasst."""
         return fasse_zusammen(self.werkzeug, self.fahrten, self.namen)
 
-    @property
+    @cached_property
+    def fahrt_je_befund(self) -> dict[int, Fahrt]:
+        """Fahrt je Befund (über `id`), soweit der Befund in einer IstFahrt liegt."""
+        return {id(b): f for f in self.fahrten for b in f.befunde}
+
+    @cached_property
+    def fahrt_seite(self) -> dict[int, tuple[Fahrt, int]]:
+        """(Fahrt, Nummer der Fahrtseite) je Befund (über `id`)."""
+        nummer = {id(f): i for i, f in enumerate(self.fahrten, start=1)}
+        return {schluessel: (f, nummer[id(f)]) for schluessel, f in self.fahrt_je_befund.items()}
+
+    @cached_property
+    def regel_bloecke(self) -> list[RegelBlock]:
+        """Befundgruppen je Regel; schwerste Regeln zuerst, dann nach Regelnummer."""
+        je_regel: dict[str, list[tuple[int, BefundGruppe]]] = {}
+        for nummer, gruppe in enumerate(self.gruppen):
+            je_regel.setdefault(gruppe.regel, []).append((nummer, gruppe))
+        regeln = katalog()
+        bloecke = [
+            RegelBlock(
+                regel,
+                min((g.schwere for _, g in liste), key=SCHWEREN.index),
+                regeln[regel].text if regel in regeln else "",
+                tuple(liste),
+            )
+            for regel, liste in je_regel.items()
+        ]
+        bloecke.sort(key=lambda b: (SCHWEREN.index(b.schwere), _natuerlich(b.regel)))
+        return bloecke
+
+    @cached_property
     def gruppen(self) -> list[BefundGruppe]:
-        return gruppiere(self.befunde)
+        linien = {schluessel: f.linie for schluessel, f in self.fahrt_je_befund.items()}
+        return gruppiere(self.befunde, linien)
 
     @property
     def zaehler_schwere(self) -> dict[str, int]:

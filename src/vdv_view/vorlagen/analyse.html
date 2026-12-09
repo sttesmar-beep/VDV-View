@@ -92,23 +92,41 @@
     <button type="submit">Mängelbericht erstellen</button>
   </fieldset>
 </form>
-{% set qs = namespace(n=0) %}{% for g in analyse.gruppen %}{% if quittungen and quittungen.zu(g.befunde[0]) %}{% set qs.n = qs.n + 1 %}{% endif %}{% endfor %}
-<p class="gedaempft">{{ analyse.gruppen|length }} Befundgruppen{% if qs.n %}, davon {{ qs.n }} quittiert (grau){% endif %}. Quittieren markiert einen bekannten Mangel, z. B. „gemeldet an … am …“; die Quittung gilt auch für spätere Prüfungen (gleiche Regel, gleicher Text ohne Uhrzeiten).</p>
+{% set qs = namespace(n=0) %}{% for g in analyse.gruppen %}{% if quittungen and quittungen.zu_gruppe(g) %}{% set qs.n = qs.n + 1 %}{% endif %}{% endfor %}
+<p class="gedaempft">{{ analyse.befunde|length }} Befunde in {{ analyse.gruppen|length }} Gruppen und {{ analyse.regel_bloecke|length }} Regeln{% if qs.n %}, davon {{ qs.n }} Gruppe{{ 'n' if qs.n != 1 }} quittiert (grau){% endif %}. Klick auf eine Regel zeigt ihre Befunde. Quittieren markiert einen bekannten Mangel, z. B. „gemeldet an … am …“; die Quittung gilt auch für spätere Prüfungen (gleiche Regel, gleicher Text ohne Uhrzeiten).</p>
+<form class="filterleiste" id="befundfilter" role="search" data-kennung="{{ analyse.kennung }}" onsubmit="return false" hidden>
+  <label>Suche <input type="search" name="suche" placeholder="Text, Linie, Fahrt oder Halt" autocomplete="off"></label>
+  <label>Regel <select name="regel"><option value="">alle Regeln</option>{% for r in analyse.regel_bloecke %}<option value="{{ r.regel }}">{{ r.regel }}</option>{% endfor %}</select></label>
+  <span class="schwerewahl">{% for s in ['Fehler', 'Warnung', 'Hinweis'] %}<label><input type="checkbox" name="schwere" value="{{ s }}" checked> {{ s }}</label>{% endfor %}</span>
+  <label><input type="checkbox" name="ohne_quittierte"> Quittierte ausblenden</label>
+  <button type="reset">Filter zurücksetzen</button>
+  <span class="gedaempft" id="befundzahl" aria-live="polite"></span>
+</form>
+<div id="befundliste">
+{% for block in analyse.regel_bloecke %}
+<details class="regelblock" data-regel="{{ block.regel }}">
+  <summary><span class="marke-schwere {{ block.schwere|lower }}">{{ block.schwere }}</span> <b>{{ block.regel }}</b> {{ block.titel }} <span class="gedaempft regelzahl">– {{ block.anzahl }} Befund{{ 'e' if block.anzahl != 1 }}{% if block.gruppen|length > 1 %} in {{ block.gruppen|length }} Gruppen{% endif %}</span></summary>
 <table class="liste befunde">
   <thead><tr><th><span class="unsichtbar">Für den Bericht</span></th><th>Schwere</th><th>Regel</th><th>Meldung</th><th class="zahl">Anzahl</th><th>Telegramme</th><th>Quittung</th></tr></thead>
   <tbody>
-  {% for g in analyse.gruppen %}
-  {% set q = quittungen.zu(g.befunde[0]) if quittungen else none %}
-  <tr{% if q %} class="quittiert"{% endif %}>
-    <td><input type="checkbox" form="berichtsform" name="g" value="{{ loop.index0 }}" aria-label="{{ g.regel }} in den Bericht"></td>
+  {% for nummer, g in block.gruppen %}
+  {% set q = quittungen.zu_gruppe(g) if quittungen else none %}
+  {% set einzeln = g.befunde|selectattr('text', 'ne', g.text)|list %}
+  <tr class="befundgruppe{% if q %} quittiert{% endif %}" data-schwere="{{ g.schwere }}" data-suche="{{ (g.text ~ ' ' ~ (einzeln[:500]|map(attribute='text')|join(' ')))|lower }}">
+    <td><input type="checkbox" form="berichtsform" name="g" value="{{ nummer }}" aria-label="{{ g.regel }} in den Bericht"></td>
     <td><span class="marke-schwere {{ g.schwere|lower }}">{{ g.schwere }}</span></td>
     <td>{{ g.regel }}</td>
-    <td class="meldungstext">{% if g.befunde[0].original %}<span class="mit-original" title="Original: {{ g.befunde[0].original }}">{{ g.text }}</span>{% else %}{{ g.text }}{% endif %}</td>
+    <td class="meldungstext">{% if g.befunde[0].original and not einzeln %}<span class="mit-original" title="Original: {{ g.befunde[0].original }}">{{ g.text }}</span>{% else %}{{ g.text }}{% endif %}
+      {% if einzeln %}<details class="einzelbefunde"><summary>{{ g.anzahl }} Einzelbefund{{ 'e' if g.anzahl != 1 }}</summary><ul>
+      {% for b in g.befunde[:200] %}{% set fs = analyse.fahrt_seite.get(b|id_von) %}
+        <li>{{ b.text }} – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a>{% if fs %}, <a href="/analyse/{{ analyse.kennung }}/fahrt/{{ fs[1] }}">Perlenschnur</a>{% endif %}</li>
+      {% endfor %}{% if g.anzahl > 200 %}<li class="gedaempft">… {{ g.anzahl - 200 }} weitere (alle im Excel-Blatt „Befunde“)</li>{% endif %}
+      </ul></details>{% endif %}</td>
     <td class="zahl">{{ g.anzahl }}</td>
     <td>{% for b in g.befunde[:8] %}<a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if g.anzahl > 8 %} …{% endif %}</td>
     <td class="quittung">{% if q %}
       <span class="vermerk">{{ q.vermerk }}</span> <span class="gedaempft">({{ q.datum_lesbar }}{% if q.ganze_regel %}, ganze Regel{% endif %})</span>
-      <form method="post" action="/analyse/{{ analyse.kennung }}/quittung/aufheben" class="quittungsform"><input type="hidden" name="regel" value="{{ q.regel }}"><input type="hidden" name="text" value="{{ g.text if not q.ganze_regel else '*' }}"><button type="submit" class="klein">aufheben</button></form>
+      <form method="post" action="/analyse/{{ analyse.kennung }}/quittung/aufheben" class="quittungsform"><input type="hidden" name="regel" value="{{ q.regel }}"><input type="hidden" name="text" value="{{ q.muster }}"><button type="submit" class="klein">aufheben</button></form>
     {% elif quittungen %}
       <details class="quittieren"><summary>quittieren</summary>
         <form method="post" action="/analyse/{{ analyse.kennung }}/quittung" class="quittungsform">
@@ -123,6 +141,10 @@
   {% endfor %}
   </tbody>
 </table>
+</details>
+{% endfor %}
+<p class="meldung" id="kein-befund" hidden>Kein Befund passt zum Filter.</p>
+</div>
 {% endif %}
 
 {% if analyse.fahrten %}
