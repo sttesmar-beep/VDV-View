@@ -16,12 +16,12 @@
 <h2>Je Regel</h2>
 <table class="liste" id="regelvergleich">
   <thead><tr><th>Regel</th><th>Schwere</th><th class="zahl">vorher</th><th class="zahl">nachher</th><th>Änderung</th></tr></thead>
-  <tbody>{% for r in v.regeln %}<tr><td>{{ r.regel }}</td><td><span class="marke-schwere {{ r.schwere|lower }}">{{ r.schwere }}</span></td><td class="zahl">{{ r.vorher }}</td><td class="zahl">{{ r.nachher }}</td><td><span class="zustand {{ r.zustand }}">{{ r.zustand }}</span></td></tr>{% endfor %}</tbody>
+  <tbody>{% for r in v.regeln %}<tr><td>{{ r.regel|regelname }}</td><td><span class="marke-schwere {{ r.schwere|lower }}">{{ r.schwere }}</span></td><td class="zahl">{{ r.vorher }}</td><td class="zahl">{{ r.nachher }}</td><td><span class="zustand {{ r.zustand }}">{{ r.zustand }}</span></td></tr>{% endfor %}</tbody>
 </table>
 
 <h2>Je Befundmuster</h2>
 <table class="liste sortierbar" id="mustervergleich">
   <thead><tr><th>Zustand</th><th>Schwere</th><th>Regel</th><th>Befund (ohne Zeiten)</th><th class="zahl">vorher</th><th class="zahl">nachher</th></tr></thead>
-  <tbody>{% for m in v.muster %}<tr><td><span class="zustand {{ m.zustand }}">{{ m.zustand }}</span></td><td><span class="marke-schwere {{ m.schwere|lower }}">{{ m.schwere }}</span></td><td>{{ m.regel }}</td><td class="meldungstext">{{ m.muster }}</td><td class="zahl">{{ m.vorher }}</td><td class="zahl">{{ m.nachher }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for m in v.muster %}<tr><td><span class="zustand {{ m.zustand }}">{{ m.zustand }}</span></td><td><span class="marke-schwere {{ m.schwere|lower }}">{{ m.schwere }}</span></td><td>{{ m.regel|regelname }}</td><td class="meldungstext">{{ m.muster }}</td><td class="zahl">{{ m.vorher }}</td><td class="zahl">{{ m.nachher }}</td></tr>{% endfor %}</tbody>
 </table>
 {% endblock %}

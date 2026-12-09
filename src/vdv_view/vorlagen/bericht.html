@@ -51,7 +51,8 @@ keine Fehler der Daten – vor dem Versand mit {{ vb.empfehlung }} neu prüfen o
 {% if bericht.anmerkung %}<h2>Anmerkung</h2><div class="anmerkung">{{ bericht.anmerkung }}</div>{% endif %}
 
 {% for ab in bericht.abschnitte %}
-<h2>{{ ab.nummer }}{% if ab.regel %} – {{ ab.regel.text }}{% endif %}</h2>
+<h2>{{ ab.nummer }}{% if ab.regel and ab.regel.name %} · {{ ab.regel.name }}{% endif %}</h2>
+{% if ab.regel %}<p>{{ ab.regel.text }}</p>{% endif %}
 <p>{% for s, n in ab.schweren.items() %}<span class="schwere {{ s|lower }}">{{ s }}</span> {{ n }}× {% endfor %}
 {% if ab.regel and ab.regel.kapitel %}· Grundlage: {{ ab.regel.kapitel }}{% endif %}</p>
 {% for beleg in ab.belege %}

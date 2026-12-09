@@ -47,7 +47,7 @@
 {% if p.fahrt_befunde %}
 <h2>Befunde zur Fahrt</h2>
 <ul class="befundliste">
-  {% for b in p.fahrt_befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: <span{% if b.original %} class="mit-original" title="Original: {{ b.original }}"{% endif %}>{{ b.text }}</span> – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
+  {% for b in p.fahrt_befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> <span class="regel">{{ b.regel|regelname }}</span>: <span{% if b.original %} class="mit-original" title="Original: {{ b.original }}"{% endif %}>{{ b.text }}</span> – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
 </ul>
 {% endif %}
 
@@ -59,7 +59,7 @@
   <span class="perle hinweis"></span> Hinweis
   <span class="perle warnung"></span> Warnung
   <span class="perle fehler"></span> Fehler
-  · Zeiten in Ortszeit, Abweichung = letzte Prognose − Soll
+  · Zeiten in Ortszeit, Abweichung = letzte Prognose − Soll (Abfahrt, bei „(Plan)“ die Ankunft)
 </p>
 <ol class="perlenschnur">
 {% for h in p.halte %}
@@ -96,7 +96,7 @@
     {% endif %}
     {% if h.befunde %}
     <ul class="haltbefunde">
-      {% for b in h.befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: <span{% if b.original %} class="mit-original" title="Original: {{ b.original }}"{% endif %}>{{ b.text }}</span> – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
+      {% for b in h.befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> <span class="regel">{{ b.regel|regelname }}</span>: <span{% if b.original %} class="mit-original" title="Original: {{ b.original }}"{% endif %}>{{ b.text }}</span> – <a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a></li>{% endfor %}
     </ul>
     {% endif %}
     <details>
@@ -122,10 +122,10 @@
   </div>
   <div class="prognosezeit">
     {% if m.prognose_an %}<span title="Prognose Ankunft">an {{ m.prognose_an|ortszeit('%H:%M:%S') }}</span>{% endif %}
-    {% if m.prognose_ab %}<span title="Prognose Abfahrt">ab {{ m.prognose_ab|ortszeit('%H:%M:%S') }}</span>{% endif %}
+    {% if m.prognose_ab %}{% if m.abfahrt_ist_plan %}<span class="plan" title="Abfahrt ist nur die Planzeit – der Bus war laut Ankunft früher da">ab {{ m.prognose_ab|ortszeit('%H:%M:%S') }} (Plan)</span>{% else %}<span title="Prognose Abfahrt">ab {{ m.prognose_ab|ortszeit('%H:%M:%S') }}</span>{% endif %}{% endif %}
     {% if m.status_an or m.status_ab %}<span class="gedaempft">{{ m.status_an or '–' }} / {{ m.status_ab or '–' }}</span>{% endif %}
   </div>
-  <div class="abweichung {{ 'spaet' if abw and abw >= 3 else ('frueh' if abw and abw < 0 else '') }}">{% if abw is not none %}{{ '%+d'|format(abw) }} min{% endif %}</div>
+  <div class="abweichung {{ 'spaet' if abw and abw >= 3 else ('frueh' if abw and abw < 0 else '') }}">{% if abw is not none %}{{ '%+d'|format(abw) }} min{% endif %}{% if m.abfahrt_ist_plan %}<span class="ohne-halt" title="Abweichung aus der Ankunft; die Abfahrt ist nur die Planzeit">vermutlich ohne Halt</span>{% endif %}</div>
 </li>
 {% endfor %}
 </ol>

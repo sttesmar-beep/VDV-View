@@ -91,6 +91,7 @@ class RegelBlock:
     regel: str
     schwere: str  # schwerste Schwere der Regel
     titel: str  # Kurzbeschreibung aus dem Regelkatalog, sonst leer
+    name: str  # sprechender Name aus dem Regelkatalog, sonst leer
     gruppen: tuple[tuple[int, BefundGruppe], ...]  # (Nummer in Analyse.gruppen, Gruppe)
 
     @property
@@ -267,6 +268,7 @@ class Analyse:
                 regel,
                 min((g.schwere for _, g in liste), key=SCHWEREN.index),
                 regeln[regel].text if regel in regeln else "",
+                regeln[regel].name if regel in regeln else "",
                 tuple(liste),
             )
             for regel, liste in je_regel.items()

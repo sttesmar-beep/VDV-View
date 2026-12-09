@@ -363,6 +363,39 @@ def _text_von(element: etree._Element, pfad: str) -> str:
 # C12: Status, deren Zeit schon eingetreten sein muss; Toleranz für abweichende Uhren
 C12_STATUS = ("Real", "Geschaetzt")
 C12_TOLERANZ = timedelta(minutes=2)
+# C12-Ursache: Ankunft gilt als „gleich der Empfangszeit“ bis zu diesem Abstand
+C12_GLEICH = timedelta(seconds=60)
+C12_PLANZEIT = "Abfahrt als Planzeit eingesetzt, Bus früher dran (vermutlich ohne Halt)"
+
+
+def abfahrt_als_planzeit(
+    status_ab: str,
+    ist_ab: datetime | None,
+    soll_ab: datetime | None,
+    ist_an: datetime | None,
+    empfang: datetime | None,
+) -> bool:
+    """Muster „Abfahrt als Planzeit, Bus früher dran“ (siehe docs/pruefregeln.md): Geschaetzt-
+    Abfahrt genau gleich der Planzeit, die Ankunft davor und gleich der Empfangszeit (bis
+    C12_GLEICH). Gilt für C12 (Ursache im Text) und die Perlenschnur („(Plan)“, Abweichung aus der
+    Ankunft)."""
+    if status_ab != "Geschaetzt" or ist_ab is None or ist_an is None or empfang is None:
+        return False
+    if soll_ab is None or len({z.tzinfo is None for z in (ist_ab, soll_ab, ist_an, empfang)}) > 1:
+        return False
+    return ist_ab == soll_ab and ist_an < ist_ab and abs(ist_an - empfang) <= C12_GLEICH
+
+
+def _planzeit_statt_abfahrt(halt: etree._Element, abfahrt: datetime, empfang: datetime) -> bool:
+    """C12-Ursache für einen IstHalt (Elemente lesen, dann abfahrt_als_planzeit)."""
+
+    def zeit(name: str) -> datetime | None:
+        element = _kind(halt, name)
+        return None if element is None else lies_zeit((element.text or "").strip())
+
+    return abfahrt_als_planzeit(
+        "Geschaetzt", abfahrt, zeit("Abfahrtszeit"), zeit("IstAnkunftPrognose"), empfang
+    )
 
 
 def _zukunft(
@@ -394,11 +427,11 @@ def _zukunft(
             if zeit - empfang > C12_TOLERANZ:
                 plan = _kind(halt, f"{art}szeit")
                 plan_roh = (plan.text or "").strip().split("T", 1)[-1] if plan is not None else "–"
-                treffer.append((status, art, text.split("T", 1)[-1], plan_roh, element))
+                treffer.append((status, art, text.split("T", 1)[-1], plan_roh, element, zeit))
         if not treffer:
             continue
         positionen.add(position)
-        status, art, roh, plan_roh, element = treffer[-1]
+        status, art, roh, plan_roh, element, zeit = treffer[-1]
         halt_id = _kind(halt, "HaltID")
         schluessel = (*fahrt, (halt_id.text or "") if halt_id is not None else "", art, plan_roh)
         if schluessel in gemeldet:
@@ -412,6 +445,12 @@ def _zukunft(
             f"{status}-Zeit liegt nach dem Empfang des Telegramms: {name} {art} {roh} "
             f"(Plan {plan_roh})"
         )
+        if (
+            status == "Geschaetzt"
+            and art == "Abfahrt"
+            and _planzeit_statt_abfahrt(halt, zeit, empfang)
+        ):
+            text += f" – {C12_PLANZEIT}"
         befunde.append(Befund("C12", FEHLER, text, nummer, _zeile(element)))
     return befunde, positionen
 
@@ -517,6 +556,13 @@ JE_LINIE: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
         ),
     ),
     "C12": (
+        (
+            re.compile(
+                r"^(\w+)-Zeit liegt nach dem Empfang des Telegramms: .* – "
+                rf"({re.escape(C12_PLANZEIT)})$"
+            ),
+            r"\1-Zeit liegt nach dem Empfang des Telegramms – \2",
+        ),
         (
             re.compile(r"^(\w+)-Zeit liegt nach dem Empfang des Telegramms: "),
             r"\1-Zeit liegt nach dem Empfang des Telegramms",

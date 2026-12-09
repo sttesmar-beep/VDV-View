@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import time
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
 from vdv_view.analyse import Analyse, analysiere
-from vdv_view.fahrtregeln import C8_NACHLAUF, C8_STILLE
+from vdv_view.fahrtregeln import C8_NACHLAUF, C8_STILLE, C15_SPIELRAUM
 from vdv_view.pruefung import FEHLER, HINWEIS, WARNUNG, Befund
 from vdv_view.schemas import SchemaVerzeichnis
 
@@ -298,3 +299,63 @@ def test_c9_nur_bei_gleichem_ende(tmp_path: Path) -> None:
     )
     assert kurz(doppelt) == [("C9", WARNUNG), ("C9", WARNUNG)]
     assert "bis C um 2026-01-15T10:20" in c_befunde(doppelt)[0].text
+
+
+def halt_an_ab(
+    halt_id: str, soll: str, an: str, ab: str, status: str = "Geschaetzt", name: str = ""
+) -> str:
+    """Ein IstHalt mit Ankunft und Abfahrt (Soll gleich für beide) und Ist-Zeiten."""
+    z = f"{TAG}T{{}}:00+01:00"
+    return (
+        f"<IstHalt><HaltID>{halt_id}</HaltID>"
+        + (f"<HaltestellenName>{name}</HaltestellenName>" if name else "")
+        + f"<Ankunftszeit>{z.format(soll)}</Ankunftszeit>"
+        f"<Abfahrtszeit>{z.format(soll)}</Abfahrtszeit>"
+        f"<IstAnkunftPrognose>{z.format(an)}</IstAnkunftPrognose>"
+        f"<IstAnkunftPrognoseStatus>{status}</IstAnkunftPrognoseStatus>"
+        f"<IstAbfahrtPrognose>{z.format(ab)}</IstAbfahrtPrognose>"
+        f"<IstAbfahrtPrognoseStatus>{status}</IstAbfahrtPrognoseStatus></IstHalt>"
+    )
+
+
+def _c15(analyse: Analyse) -> list[Befund]:
+    return [b for b in analyse.befunde if b.regel == "C15"]
+
+
+@pytest.mark.usefixtures("ortszeit_berlin")
+def test_c15_bus_vor_gemeldeter_abfahrt_weg(tmp_path: Path) -> None:
+    # A: Abfahrt als Planzeit 10:06 gemeldet, Ankunft in B schon 10:04 (Plan 10:08) – 2 min Lücke.
+    # C: Abfahrt B 10:08 (Plan), Ankunft C 10:05 (Plan 10:12) – 3 min Lücke, die größte.
+    analyse = pruefe(
+        ("09:04", ist_fahrt(halte=halt_an_ab("A", "10:06", "10:03", "10:06"))),
+        ("09:05", ist_fahrt(halte=halt_an_ab("B", "10:08", "10:04", "10:08", name="Ä'\"%"))),
+        ("09:06", ist_fahrt(halte=halt_an_ab("C", "10:12", "10:05", "10:12"))),
+        tmp_path=tmp_path,
+    )
+    befunde = _c15(analyse)
+    assert [(b.regel, b.schwere) for b in befunde] == [("C15", WARNUNG)]  # je Fahrt einer
+    assert befunde[0].text == (
+        "Bus 7:00 min vor Plan an C (10:05:00), Abfahrt Ä'\"% als 10:08:00 (Planzeit) gemeldet – "
+        "Fahrgäste nach Plan verpassen den Bus; an 2 Halten"
+    )
+
+
+@pytest.mark.usefixtures("ortszeit_berlin")
+def test_c15_grenzen_und_gegenproben(tmp_path: Path) -> None:
+    def lauf(an_b: str, status: str = "Geschaetzt") -> list[Befund]:
+        return _c15(
+            pruefe(
+                ("09:04", ist_fahrt(halte=halt_an_ab("A", "10:06", "10:06", "10:06", status))),
+                ("09:05", ist_fahrt(halte=halt_an_ab("B", "10:08", an_b, an_b, status))),
+                tmp_path=tmp_path,
+            )
+        )
+
+    assert lauf("10:06") == []  # gleich: in Ordnung
+    assert len(lauf("10:05")) == 1  # 60 s: über dem Spielraum von C15_SPIELRAUM
+    assert len(lauf("10:05", "Real")) == 1  # Real zählt ebenso
+    assert lauf("10:05", "Prognose") == []  # nur erreichte Halte (Real/Geschaetzt)
+
+
+def test_c15_spielraum() -> None:
+    assert timedelta(seconds=30) == C15_SPIELRAUM

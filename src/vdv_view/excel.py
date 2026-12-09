@@ -22,6 +22,7 @@ from vdv_view.dfi import befunde_je_meldung
 from vdv_view.perlenschnur import ZUSTAENDE, baue_perlenschnur
 from vdv_view.pruefung import gruppentext
 from vdv_view.quittungen import Quittungen
+from vdv_view.regelkatalog import regel_name
 from vdv_view.werkzeug import art_name, uebersetze
 
 ZEITFORMAT = "DD.MM.YYYY HH:MM:SS"
@@ -116,6 +117,7 @@ def _befunde(blatt: Worksheet, analyse: Analyse, quittungen: Quittungen | None) 
         [
             "Schwere",
             "Regel",
+            "Regelname",
             "Meldung",
             "Telegramm",
             "Empfangen",
@@ -127,7 +129,7 @@ def _befunde(blatt: Worksheet, analyse: Analyse, quittungen: Quittungen | None) 
             "Quittiert",
             "Quittiert am",
         ],
-        [10, 7, 90, 11, 20, 7, 8, 22, 12, 60, 40, 12],
+        [10, 7, 30, 90, 11, 20, 7, 8, 22, 12, 60, 40, 12],
     )
     fahrt_von = analyse.fahrt_je_befund
     for befund in analyse.befunde:
@@ -140,6 +142,7 @@ def _befunde(blatt: Worksheet, analyse: Analyse, quittungen: Quittungen | None) 
             [
                 befund.schwere,
                 befund.regel,
+                regel_name(befund.regel) or None,
                 befund.text,
                 befund.telegramm,
                 _ortszeit(telegramm.zeit) if telegramm else None,

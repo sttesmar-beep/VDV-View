@@ -26,6 +26,7 @@ from vdv_view.konfiguration import Konfiguration, lade_konfiguration
 from vdv_view.meldungen import vermerk_lesbar
 from vdv_view.perlenschnur import baue_perlenschnur
 from vdv_view.quittungen import GANZE_REGEL, VERMERK_MAX, Quittungen, quittungsdatei
+from vdv_view.regelkatalog import regel_mit_name
 from vdv_view.rmv import Abgleich, Abruf, RmvFehler, gleiche_ab, https_abruf, lies_zugang
 from vdv_view.rmvseite import RmvSeite
 from vdv_view.rtaenderungen import RtAenderungen, hole_aenderungen
@@ -53,6 +54,7 @@ def _ortszeit(wert: datetime | None, muster: str = "%d.%m.%Y %H:%M:%S") -> str:
 
 
 vorlagen.env.filters["ortszeit"] = _ortszeit
+vorlagen.env.filters["regelname"] = regel_mit_name
 vorlagen.env.filters["werkzeug_art"] = art_name
 vorlagen.env.filters["werkzeug_deutsch"] = uebersetze
 vorlagen.env.filters["id_von"] = id  # Schlüssel für Analyse.fahrt_seite

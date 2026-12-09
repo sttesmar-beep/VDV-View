@@ -19,6 +19,13 @@ FALL = [
     ),
     (
         "C12",
+        "Geschaetzt-Zeit liegt nach dem Empfang des Telegramms: A Abfahrt 10:05 (Plan 10:05) – "
+        "Abfahrt als Planzeit eingesetzt, Bus früher dran (vermutlich ohne Halt)",
+        "Linie 363: Geschaetzt-Zeit liegt nach dem Empfang des Telegramms – Abfahrt als Planzeit "
+        "eingesetzt, Bus früher dran (vermutlich ohne Halt)",
+    ),
+    (
+        "C12",
         "Real-Zeit liegt nach dem Empfang des Telegramms: A Ankunft 10:00 (Plan 10:00)",
         "Linie 363: Real-Zeit liegt nach dem Empfang des Telegramms",
     ),

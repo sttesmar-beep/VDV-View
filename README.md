@@ -173,6 +173,15 @@ abweichende Halte und Sollzeiten (Regel C10). In der Perlenschnur steht am Halt 
 bei Wechsel ~~alt~~ **neu**, und in Klammern der Soll-Steig aus REF-AUS, wenn er abweicht (Regel C13);
 Excel-Blatt „Halte“ mit den Spalten „Steig“ und „Steig Soll“.
 
+**Regelnamen:** Überall steht neben dem Kürzel ein sprechender Name, z. B. „C12 · Ist-Zeit in der
+Zukunft“ (Liste: Spalte „Name“ in `docs/pruefregeln.md`; Excel-Spalte „Regelname“).
+
+**Abfahrt als Planzeit:** Meldet das Bordgerät einen Halt als `Geschaetzt` mit der Ankunft beim Empfang
+und der Planzeit als Abfahrt, zeigt die Perlenschnur die Abfahrt grau mit „(Plan)“ und die Abweichung aus
+der Ankunft („vermutlich ohne Halt“); C12 nennt diese Ursache, C15 meldet, wenn der Bus am nächsten Halt
+ist, bevor er am vorigen abgefahren sein soll. Hintergrund und Frage an den Betreiber:
+`docs/pruefregeln.md`, Abschnitt „Muster: Abfahrt als Planzeit“.
+
 **Vergleichen** (im Prüfergebnis, sobald mehrere Prüfungen offen sind): eine frühere Prüfung wählen,
 z. B. vor einer Korrektur beim Hersteller. Die Seite zeigt je Regel die Anzahl vorher/nachher und je
 Befundmuster, ob es weg, neu oder geblieben ist. Befunde gelten als gleich, wenn Regel, Schwere und Text

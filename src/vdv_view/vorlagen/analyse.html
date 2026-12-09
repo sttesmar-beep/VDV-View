@@ -167,7 +167,7 @@
     <p class="gedaempft">Regeln oder einzelne Befunde (Häkchen in der Tabelle) wählen – der Bericht enthält Regel, Kapitel und je Regel bis zu 5 Belege mit XML-Ausschnitt; als PDF über „Drucken“.</p>
     <div class="berichtsregeln">
     {% for regel, schwere, anzahl in analyse.regeln %}
-      <label><input type="checkbox" name="r" value="{{ regel }}"> <span class="marke-schwere {{ schwere|lower }}">{{ regel }}</span> {{ anzahl }}</label>
+      <label><input type="checkbox" name="r" value="{{ regel }}"> <span class="marke-schwere {{ schwere|lower }}" title="{{ regel|regelname }}">{{ regel }}</span> {{ anzahl }}</label>
     {% endfor %}
     </div>
     <label class="berichtsanmerkung">Anmerkung (optional)<textarea name="anmerkung" rows="2" maxlength="5000"></textarea></label>
@@ -178,7 +178,7 @@
 <p class="gedaempft">{{ analyse.befunde|length }} Befunde in {{ analyse.gruppen|length }} Gruppen und {{ analyse.regel_bloecke|length }} Regeln{% if qs.n %}, davon {{ qs.n }} Gruppe{{ 'n' if qs.n != 1 }} quittiert (grau){% endif %}. Klick auf eine Regel zeigt ihre Befunde. Quittieren markiert einen bekannten Mangel, z. B. „gemeldet an … am …“; die Quittung gilt auch für spätere Prüfungen (gleiche Regel, gleicher Text ohne Uhrzeiten).</p>
 <form class="filterleiste" id="befundfilter" role="search" data-kennung="{{ analyse.kennung }}" onsubmit="return false" hidden>
   <label>Suche <input type="search" name="suche" placeholder="Text, Linie, Fahrt oder Halt" autocomplete="off"></label>
-  <label>Regel <select name="regel"><option value="">alle Regeln</option>{% for r in analyse.regel_bloecke %}<option value="{{ r.regel }}">{{ r.regel }}</option>{% endfor %}</select></label>
+  <label>Regel <select name="regel"><option value="">alle Regeln</option>{% for r in analyse.regel_bloecke %}<option value="{{ r.regel }}">{{ r.regel|regelname }}</option>{% endfor %}</select></label>
   <span class="schwerewahl">{% for s in ['Fehler', 'Warnung', 'Hinweis'] %}<label><input type="checkbox" name="schwere" value="{{ s }}" checked> {{ s }}</label>{% endfor %}</span>
   <label><input type="checkbox" name="ohne_quittierte"> Quittierte ausblenden</label>
   <button type="reset" class="zweit">Filter zurücksetzen</button>
@@ -187,7 +187,7 @@
 <div id="befundliste">
 {% for block in analyse.regel_bloecke %}
 <details class="regelblock" data-regel="{{ block.regel }}">
-  <summary><span class="marke-schwere {{ block.schwere|lower }}">{{ block.schwere }}</span> <b>{{ block.regel }}</b> {{ block.titel }} <span class="gedaempft regelzahl">– {{ block.anzahl }} Befund{{ 'e' if block.anzahl != 1 }}{% if block.gruppen|length > 1 %} in {{ block.gruppen|length }} Gruppen{% endif %}</span></summary>
+  <summary><span class="marke-schwere {{ block.schwere|lower }}">{{ block.schwere }}</span> <b>{{ block.regel }}</b> {{ block.name or block.titel }}{% if block.name and block.titel %} <span class="gedaempft">– {{ block.titel }}</span>{% endif %} <span class="gedaempft regelzahl">– {{ block.anzahl }} Befund{{ 'e' if block.anzahl != 1 }}{% if block.gruppen|length > 1 %} in {{ block.gruppen|length }} Gruppen{% endif %}</span></summary>
 <table class="liste befunde">
   <thead><tr><th><span class="unsichtbar">Für den Bericht</span></th><th>Schwere</th><th>Regel</th><th>Meldung</th><th class="zahl">Anzahl</th><th>Telegramme</th><th>Quittung</th></tr></thead>
   <tbody>
@@ -197,7 +197,7 @@
   <tr class="befundgruppe{% if q %} quittiert{% endif %}" data-schwere="{{ g.schwere }}" data-suche="{{ (g.text ~ ' ' ~ (einzeln[:500]|map(attribute='text')|join(' ')))|lower }}">
     <td><input type="checkbox" form="berichtsform" name="g" value="{{ nummer }}" aria-label="{{ g.regel }} in den Bericht"></td>
     <td><span class="marke-schwere {{ g.schwere|lower }}">{{ g.schwere }}</span></td>
-    <td>{{ g.regel }}</td>
+    <td title="{{ g.regel|regelname }}">{{ g.regel }}</td>
     <td class="meldungstext">{% if g.befunde[0].original and not einzeln %}<span class="mit-original" title="Original: {{ g.befunde[0].original }}">{{ g.text }}</span>{% else %}{{ g.text }}{% endif %}
       {% if einzeln %}<details class="einzelbefunde"><summary>{{ g.anzahl }} Einzelbefund{{ 'e' if g.anzahl != 1 }}</summary><ul>
       {% for b in g.befunde[:200] %}{% set fs = analyse.fahrt_seite.get(b|id_von) %}
@@ -237,7 +237,7 @@
   {% for z in analyse.objekt_probleme %}
   <tr>
     <td>{{ z.quelle or '–' }}</td>
-    <td><span class="marke-schwere {{ z.schwere|lower }}" title="{{ z.schwere }}">{{ z.regel }}</span></td>
+    <td><span class="marke-schwere {{ z.schwere|lower }}" title="{{ z.schwere }}">{{ z.regel }}</span> {{ z.regel|regelname|replace(z.regel ~ ' · ', '') }}</td>
     <td>{{ z.typ }}</td>
     <td><code>{{ z.objekt }}</code>{% if z.name %}<br><span class="gedaempft">{{ z.name }}</span>{% endif %}
       <details><summary>{{ z.befunde[0].text|truncate(80) }}</summary>
@@ -301,7 +301,7 @@
     <td data-wert="{{ t.mitschnitt_min if t and t.mitschnitt_min is not none else -1 }}">{% if t %}{% if t.mitschnitt_min is not none %}Mitschnitt {{ t.mitschnitt_min }} min{% else %}<span class="gedaempft">ohne Prognose</span>{% endif %} <span class="gedaempft">{% if t.halt_id %}am Halt {{ t.halt_id }}{% else %}(Halt nicht zugeordnet){% endif %}{% if t.abweichung is not none %} · Abweichung {{ t.abweichung }} min{% endif %}</span>{% else %}–{% endif %}</td>
     <td>{% if p %}<a href="#rtprobleme">{% if p.problem.gematcht %}<span class="marke-schwere hinweis">zugeordnet trotz Problem</span>{% else %}<span class="marke-schwere warnung">nicht zugeordnet</span>{% endif %}</a> <span class="gedaempft">{{ p.problem.meldung }}{% for r in p.problem.markiert %} · {{ r.text }}{% endfor %}</span>{% else %}–{% endif %}</td>
     <td>{% for art in z.arten %}<span class="marke-schwere {{ 'warnung' if art == 'Ausfall' else 'hinweis' }}">RMV: {{ art }}</span> {% else %}–{% endfor %}</td>
-    <td>{% if z.befunde %}<ul class="knapp">{% for b in z.befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.regel }}</span> {{ b.text }}</li>{% endfor %}</ul>{% else %}<span class="gedaempft">keins</span>{% endif %}</td>
+    <td>{% if z.befunde %}<ul class="knapp">{% for b in z.befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}" title="{{ b.regel|regelname }}">{{ b.regel }}</span> {{ b.text }}</li>{% endfor %}</ul>{% else %}<span class="gedaempft">keins</span>{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

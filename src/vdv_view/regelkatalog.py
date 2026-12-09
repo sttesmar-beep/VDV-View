@@ -24,6 +24,7 @@ class Regel:
     kapitel: str  # z. B. „VDV 453, Kap. 6.3.8.3.1“ oder leer
     schwere: str
     abschnitt: str
+    name: str = ""  # sprechender Kurzname, z. B. „Ist-Zeit in der Zukunft“
 
 
 def _kapitel(wert: str, schrift: str) -> str:
@@ -60,6 +61,7 @@ def lies_katalog(text: str) -> dict[str, Regel]:
                 kapitel=_kapitel(werte.get("Kapitel", ""), schrift),
                 schwere=werte.get("Schwere", ""),
                 abschnitt=abschnitt,
+                name=werte.get("Name", ""),
             )
     return regeln
 
@@ -70,3 +72,15 @@ def katalog() -> dict[str, Regel]:
         return lies_katalog(KATALOG.read_text(encoding="utf-8"))
     except OSError:
         return {}
+
+
+def regel_mit_name(nummer: str) -> str:
+    """Kürzel und sprechender Name, z. B. „C12 · Ist-Zeit in der Zukunft“; unbekannt: nur Kürzel."""
+    regel = katalog().get(nummer)
+    return f"{nummer} · {regel.name}" if regel and regel.name else nummer
+
+
+def regel_name(nummer: str) -> str:
+    """Nur der sprechende Name, leer wenn unbekannt."""
+    regel = katalog().get(nummer)
+    return regel.name if regel else ""

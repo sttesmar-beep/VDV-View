@@ -104,6 +104,8 @@ ol.perlenschnur { list-style: none; padding: 0; margin: 0; background: var(--fla
 .perlenschnur .abweichung { padding: 0.55rem 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--gut); }
 .perlenschnur .abweichung.spaet { color: var(--fehler); }
 .perlenschnur .abweichung.frueh { color: var(--warnung); }
+.perlenschnur .plan { color: var(--gedaempft); }
+.perlenschnur .abweichung .ohne-halt { display: block; font-size: 0.8em; font-weight: 400; color: var(--gedaempft); }
 .liste.meldungen { margin-top: 0.3rem; font-size: 0.8rem; }
 .liste.meldungen th, .liste.meldungen td { padding: 0.2rem 0.5rem; }
 .liste .sortierkopf { cursor: pointer; user-select: none; }

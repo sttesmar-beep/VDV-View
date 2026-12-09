@@ -34,7 +34,7 @@
 {% macro kopf(m, kennung) %}
 <a href="/analyse/{{ kennung }}/telegramm/{{ m.telegramm }}#z{{ m.zeilen[0].nr if m.zeilen else 1 }}">Telegramm #{{ m.telegramm }}</a>
 <span class="gedaempft">empfangen {{ m.empfang|ortszeit('%H:%M:%S') if m.empfang else '–' }}</span>
-{% for b in m.befunde %}<span class="marke-schwere {{ b.schwere|lower }}" title="{{ b.text }}">{{ b.regel }}</span> {% endfor %}
+{% for b in m.befunde %}<span class="marke-schwere {{ b.schwere|lower }}" title="{{ b.regel|regelname }}: {{ b.text }}">{{ b.regel }}</span> {% endfor %}
 {% endmacro %}
 
 {% if meldungen %}
@@ -46,7 +46,7 @@
     <span class="tafelkopie">{{ nummer(a.zeile) }}{{ felder(a.zeile, 'span') }}</span>
     <span class="tafelmeldung-info">{{ kopf(a.meldung, kennung) }} <span class="tafel-fahrt">{{ a.fahrt }}</span></span>
   </summary>
-  {% if a.alle_befunde %}<ul class="tafelbefunde">{% for b in a.alle_befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel }}: {{ b.text }}</li>{% endfor %}</ul>{% endif %}
+  {% if a.alle_befunde %}<ul class="tafelbefunde">{% for b in a.alle_befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.schwere }}</span> {{ b.regel|regelname }}: {{ b.text }}</li>{% endfor %}</ul>{% endif %}
   {{ teil(a.meldung, kennung) }}
   {% if a.verlauf %}
   <details class="tafelverlauf">

@@ -90,3 +90,38 @@ def test_c12_je_fahrt_und_halt_nur_einmal(tmp_path: Path) -> None:
         ("B Abfahrt 10:30:00+01:00 (Plan 10:02:00+01:00)", 1),
         ("B Abfahrt 10:30:00+01:00 (Plan 10:02:00+01:00)", 3),
     ]
+
+
+def halt_an_ab(halt_id: str, soll: str, an: str, ab: str, status: str = "Geschaetzt") -> str:
+    z = f"{TAG}T{{}}:00+01:00"
+    return (
+        f"<IstHalt><HaltID>{halt_id}</HaltID><Ankunftszeit>{z.format(soll)}</Ankunftszeit>"
+        f"<Abfahrtszeit>{z.format(soll)}</Abfahrtszeit>"
+        f"<IstAnkunftPrognose>{z.format(an)}</IstAnkunftPrognose>"
+        f"<IstAnkunftPrognoseStatus>{status}</IstAnkunftPrognoseStatus>"
+        f"<IstAbfahrtPrognose>{z.format(ab)}</IstAbfahrtPrognose>"
+        f"<IstAbfahrtPrognoseStatus>{status}</IstAbfahrtPrognoseStatus></IstHalt>"
+    )
+
+
+def test_c12_ursache_abfahrt_als_planzeit(tmp_path: Path) -> None:
+    # Empfang 10:00; Ankunft 10:00 = Empfang, Abfahrt = Plan 10:05: Bus 5 min früher dran.
+    analyse = pruefe(
+        ("09:00", ist_fahrt(halte=halt_an_ab("Ä'%", "10:05", "10:00", "10:05"))),
+        tmp_path=tmp_path,
+    )
+    assert [t for _, t, _ in c12(analyse)] == [
+        "Geschaetzt-Zeit liegt nach dem Empfang des Telegramms: Ä'% Abfahrt 10:05:00+01:00 "
+        "(Plan 10:05:00+01:00) – Abfahrt als Planzeit eingesetzt, Bus früher dran "
+        "(vermutlich ohne Halt)"
+    ]
+
+
+def test_c12_ursache_gegenproben(tmp_path: Path) -> None:
+    def text(halte: str) -> str:
+        return c12(pruefe(("09:00", ist_fahrt(halte=halte)), tmp_path=tmp_path))[0][1]
+
+    ohne = "Abfahrt als Planzeit"
+    assert ohne not in text(halt_an_ab("A", "10:05", "10:00", "10:06"))  # Abfahrt ≠ Plan
+    assert ohne not in text(halt_an_ab("A", "10:05", "10:04", "10:05"))  # Ankunft ≠ Empfang
+    assert ohne not in text(halt_an_ab("A", "10:05", "10:00", "10:05", "Real"))  # nur Geschaetzt

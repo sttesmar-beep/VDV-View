@@ -28,12 +28,12 @@ Fachregeln (Stufen b–d) tragen in der Spalte „Ab“ die erste Version, für 
 Die Zuordnung zu älteren Versionen wird beim Umsetzen jeder Regel in der jeweiligen Schrift geprüft.
 
 ## Stufe a – Schema
-| Nr | Regel | Schwere | Ab | Status |
-|---|---|---|---|---|
-| A1 | Jedes XML-Dokument ist wohlgeformt und im angegebenen Zeichensatz lesbar | Fehler | alle | umgesetzt (mit Test) |
-| A2 | Jedes Dokument ist gültig gegen das XSD der erkannten Version | Fehler | alle | umgesetzt (mit Test) |
-| A3 | Prüfvermerke des Überwachungswerkzeugs werden übernommen und mit A2 abgeglichen | Hinweis | alle | umgesetzt (mit Test) |
-| A4 | Doppelt protokollierte Telegramme (gleiche Zeit wie im Mitschnitt mit allen Nachkommastellen, gleiche Richtung, gleicher Dienst, byte-gleicher Inhalt) werden nur einmal geprüft; Sammelhinweis | Hinweis | alle | umgesetzt (mit Test) |
+| Nr | Name | Regel | Schwere | Ab | Status |
+|---|---|---|---|---|---|
+| A1 | XML nicht lesbar | Jedes XML-Dokument ist wohlgeformt und im angegebenen Zeichensatz lesbar | Fehler | alle | umgesetzt (mit Test) |
+| A2 | Schemafehler | Jedes Dokument ist gültig gegen das XSD der erkannten Version | Fehler | alle | umgesetzt (mit Test) |
+| A3 | Prüfvermerk des Werkzeugs | Prüfvermerke des Überwachungswerkzeugs werden übernommen und mit A2 abgeglichen | Hinweis | alle | umgesetzt (mit Test) |
+| A4 | Telegramm doppelt protokolliert | Doppelt protokollierte Telegramme (gleiche Zeit wie im Mitschnitt mit allen Nachkommastellen, gleiche Richtung, gleicher Dienst, byte-gleicher Inhalt) werden nur einmal geprüft; Sammelhinweis | Hinweis | alle | umgesetzt (mit Test) |
 
 A2 bei falscher Version: Meldet der XML-Prüfer ein unerwartetes Element, das die geprüfte Version gar
 nicht deklariert, eine andere geladene Version aber schon, endet der Befund mit „… gibt es in X nicht,
@@ -52,13 +52,13 @@ protokolliert, nicht doppelt gesendet (ein zweiter Versand hätte eine andere Em
 anderen echten Mitschnitte ohne Doppel.
 
 ## Stufe b – Regeln der Schrift (Pflichtfelder, erlaubte Werte)
-| Nr | Regel | Kapitel | Schwere | Ab | Status |
-|---|---|---|---|---|---|
-| B1 | `FahrtRef` enthält `FahrtID` oder `FahrtStartEnde` | 5.2.2.2 | Fehler | 2.x | umgesetzt (mit Test) |
-| B2 | `FahrtRef` enthält beide (dringend empfohlen) | 5.2.2.2 | Hinweis | 2.x | umgesetzt (mit Test) |
-| B3 | Prognosestatus `Unbekannt` ohne Prognosezeit | 5.2.2.3.2/4 | Fehler | 2.x | umgesetzt (mit Test) |
-| B4 | Zeitangaben nach ISO 8601; ohne Zeitzone gilt UTC – wird gemeldet | 454 3.6, 453 6.1.2 | Hinweis | alle | umgesetzt (mit Test) |
-| B5 | `Bestaetigung`/`Status` mit `Ergebnis="notok"` wird mit Fehlernummer gemeldet | 453 5.1, 6.1.10 | Warnung | alle | umgesetzt (mit Test) |
+| Nr | Name | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|---|
+| B1 | Fahrtbezug fehlt | `FahrtRef` enthält `FahrtID` oder `FahrtStartEnde` | 5.2.2.2 | Fehler | 2.x | umgesetzt (mit Test) |
+| B2 | Fahrtbezug unvollständig | `FahrtRef` enthält beide (dringend empfohlen) | 5.2.2.2 | Hinweis | 2.x | umgesetzt (mit Test) |
+| B3 | Status Unbekannt ohne Zeit | Prognosestatus `Unbekannt` ohne Prognosezeit | 5.2.2.3.2/4 | Fehler | 2.x | umgesetzt (mit Test) |
+| B4 | Zeit ohne Zeitzone | Zeitangaben nach ISO 8601; ohne Zeitzone gilt UTC – wird gemeldet | 454 3.6, 453 6.1.2 | Hinweis | alle | umgesetzt (mit Test) |
+| B5 | Partner meldet „notok“ | `Bestaetigung`/`Status` mit `Ergebnis="notok"` wird mit Fehlernummer gemeldet | 453 5.1, 6.1.10 | Warnung | alle | umgesetzt (mit Test) |
 
 Umsetzung: B3 meldet eine gesendete Prognosezeit trotz Status `Unbekannt` (Ankunft und Abfahrt
 getrennt). B4 prüft alle Elementtexte und Attribute, die wie eine ISO-Zeit ohne Zeitzone aussehen.
@@ -66,22 +66,23 @@ Die Regeln der Stufe b greifen auch ohne geladene XSDs. Befunde mit Zeilenangabe
 und dem Halt zugeordnet, in deren XML die Zeile liegt (Anzeige in der Perlenschnur).
 
 ## Stufe c – Plausibilität je Fahrt (über alle Meldungen der Fahrt)
-| Nr | Regel | Kapitel | Schwere | Ab | Status |
-|---|---|---|---|---|---|
-| C1 | Bei `Komplettfahrt=true` steigen die Sollzeiten in Halt-Reihenfolge an | 5.2.2.1 | Fehler | 2.x | umgesetzt (mit Test) |
-| C2 | Prognosen ohne negativen Zeitsprung entlang der Fahrt | 6.1.13 | Fehler (unter 60 s Hinweis) | 2.x | umgesetzt (mit Test) |
-| C3 | Am selben Halt liegt die Abfahrt nicht vor der Ankunft (Soll und Prognose) | 6.1.13 | Fehler | 2.x | umgesetzt (mit Test) |
-| C4 | `FahrtStartEnde` ändert sich nach der ersten Meldung nicht | 5.2.2.2.1 | Fehler | 2.x | umgesetzt (mit Test) |
-| C5 | `FaelltAus` wird nur mit einer Komplettfahrt von true auf false zurückgesetzt | 5.2.2.1 | Warnung | 2.x | umgesetzt (mit Test) |
-| C6 | `Zusatzfahrt` ändert sich nach der Erstmeldung nicht | 5.2.2.1 | Warnung | 2.x | umgesetzt (mit Test) |
-| C7 | Eine Zeit mit Status `Real` ändert sich später nicht (außer in Komplettfahrten: Hinweis) | 6.1.9.1 | Warnung | 2.x | umgesetzt (mit Test) |
-| C8 | Eine gemeldete Fahrt wird bis zum Ende gemeldet (Abbruch mitten in der Fahrt) | 6.1.6 | Hinweis | 2.x | umgesetzt (mit Test) |
-| C9 | Je Soll-Fahrt höchstens eine referenzierende Ist-Fahrt | 5.2.2.2.1 | Warnung | 2.x | umgesetzt (mit Test, Ersatzprüfung ohne REF-AUS) |
-| C10 | Abgleich mit REF-AUS: zu jeder IstFahrt gibt es eine SollFahrt (außer `Zusatzfahrt`), jede begonnene SollFahrt wird gemeldet, Halte und Sollzeiten stimmen mit REF-AUS überein | 6.1.10/11 | Warnung; „Soll-Halt nie gemeldet“ und „Betriebstag ohne REF-AUS“ Hinweis | 2.x | umgesetzt (mit Test) |
-| C11 | Ein Halt vor dem letzten Halt mit Real-Zeit wurde selbst als `Real` oder `Geschaetzt` gemeldet (sonst übersprungen, Ortung verpasst, nicht nachgemeldet) | 454 6.1.9 | Hinweis | 2.x | umgesetzt (mit Test) |
-| C12 | Eine Zeit mit Status `Real` oder `Geschaetzt` liegt nicht mehr als 2 min nach dem Empfang des Telegramms (sie muss schon eingetreten sein); Sammelhinweis, wie viele C2-Fehler davon herrühren | 454 6.1.9, 6.1.13 | Fehler; Sammelhinweis Hinweis | 2.x | umgesetzt (mit Test) |
-| C13 | Steig (`AbfahrtssteigText`, sonst `AnkunftssteigText`) eines Halts: Wechsel zwischen zwei Meldungen; fehlt er in einer Komplettfahrt nach einer Meldung mit Steig; weicht er vom Soll-Steig aus REF-AUS ab | 454 3.2.4, 4.7 | Hinweis (Wechsel, Soll-Abweichung), Warnung (fehlt plötzlich) | 2.x | umgesetzt (mit Test) |
-| C14 | Bei `PrognoseMoeglich=false` enthält die Meldung keine Prognose für noch nicht erreichte Halte (Status `Real`/`Geschaetzt` erlaubt) | 454 5.2.2.1, 6.1.8 | Hinweis (je Fahrt einmal, mit Anzahl der Meldungen) | 2.x | umgesetzt (mit Test) |
+| Nr | Name | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|---|
+| C1 | Sollzeiten nicht aufsteigend | Bei `Komplettfahrt=true` steigen die Sollzeiten in Halt-Reihenfolge an | 5.2.2.1 | Fehler | 2.x | umgesetzt (mit Test) |
+| C2 | Prognose springt zurück | Prognosen ohne negativen Zeitsprung entlang der Fahrt | 6.1.13 | Fehler (unter 60 s Hinweis) | 2.x | umgesetzt (mit Test) |
+| C3 | Abfahrt vor Ankunft | Am selben Halt liegt die Abfahrt nicht vor der Ankunft (Soll und Prognose) | 6.1.13 | Fehler | 2.x | umgesetzt (mit Test) |
+| C4 | Fahrtstart/-ende geändert | `FahrtStartEnde` ändert sich nach der ersten Meldung nicht | 5.2.2.2.1 | Fehler | 2.x | umgesetzt (mit Test) |
+| C5 | Ausfall falsch zurückgenommen | `FaelltAus` wird nur mit einer Komplettfahrt von true auf false zurückgesetzt | 5.2.2.1 | Warnung | 2.x | umgesetzt (mit Test) |
+| C6 | Zusatzfahrt-Kennzeichen geändert | `Zusatzfahrt` ändert sich nach der Erstmeldung nicht | 5.2.2.1 | Warnung | 2.x | umgesetzt (mit Test) |
+| C7 | Real-Zeit nachträglich geändert | Eine Zeit mit Status `Real` ändert sich später nicht (außer in Komplettfahrten: Hinweis) | 6.1.9.1 | Warnung | 2.x | umgesetzt (mit Test) |
+| C8 | Fahrt nicht zu Ende gemeldet | Eine gemeldete Fahrt wird bis zum Ende gemeldet (Abbruch mitten in der Fahrt) | 6.1.6 | Hinweis | 2.x | umgesetzt (mit Test) |
+| C9 | Soll-Fahrt doppelt bedient | Je Soll-Fahrt höchstens eine referenzierende Ist-Fahrt | 5.2.2.2.1 | Warnung | 2.x | umgesetzt (mit Test, Ersatzprüfung ohne REF-AUS) |
+| C10 | Ist passt nicht zum Soll (REF-AUS) | Abgleich mit REF-AUS: zu jeder IstFahrt gibt es eine SollFahrt (außer `Zusatzfahrt`), jede begonnene SollFahrt wird gemeldet, Halte und Sollzeiten stimmen mit REF-AUS überein | 6.1.10/11 | Warnung; „Soll-Halt nie gemeldet“ und „Betriebstag ohne REF-AUS“ Hinweis | 2.x | umgesetzt (mit Test) |
+| C11 | Halt nie als erreicht gemeldet | Ein Halt vor dem letzten Halt mit Real-Zeit wurde selbst als `Real` oder `Geschaetzt` gemeldet (sonst übersprungen, Ortung verpasst, nicht nachgemeldet) | 454 6.1.9 | Hinweis | 2.x | umgesetzt (mit Test) |
+| C12 | Ist-Zeit in der Zukunft | Eine Zeit mit Status `Real` oder `Geschaetzt` liegt nicht mehr als 2 min nach dem Empfang des Telegramms (sie muss schon eingetreten sein); Sammelhinweis, wie viele C2-Fehler davon herrühren; nennt die Ursache, wenn die Abfahrt nur die eingesetzte Planzeit ist (Muster „Abfahrt als Planzeit“) | 454 6.1.9, 6.1.13 | Fehler; Sammelhinweis Hinweis | 2.x | umgesetzt (mit Test) |
+| C13 | Steig gewechselt | Steig (`AbfahrtssteigText`, sonst `AnkunftssteigText`) eines Halts: Wechsel zwischen zwei Meldungen; fehlt er in einer Komplettfahrt nach einer Meldung mit Steig; weicht er vom Soll-Steig aus REF-AUS ab | 454 3.2.4, 4.7 | Hinweis (Wechsel, Soll-Abweichung), Warnung (fehlt plötzlich) | 2.x | umgesetzt (mit Test) |
+| C14 | Prognose trotz „nicht möglich“ | Bei `PrognoseMoeglich=false` enthält die Meldung keine Prognose für noch nicht erreichte Halte (Status `Real`/`Geschaetzt` erlaubt) | 454 5.2.2.1, 6.1.8 | Hinweis (je Fahrt einmal, mit Anzahl der Meldungen) | 2.x | umgesetzt (mit Test) |
+| C15 | Bus vor gemeldeter Abfahrt weg | Die Ist-Ankunft am nächsten Halt liegt nicht mehr als 30 s vor der Ist-Abfahrt am vorigen Halt (beide `Real` oder `Geschaetzt`) – sonst kann die gemeldete Abfahrt nicht stimmen | 454 6.1.13 | Warnung (je Fahrt einmal, mit der größten Lücke und der Zahl der Halte) | 2.x | umgesetzt (mit Test) |
 
 Umsetzung C1–C3: Jede Meldung (IstFahrt) wird für sich geprüft, in der Halt-Reihenfolge der Meldung,
 je Halt erst Ankunft, dann Abfahrt. Prognosen verschiedener Meldungen werden bewusst nicht
@@ -151,19 +152,41 @@ C14 zählt nur Prognosezeiten mit einem Status außer `Real`/`Geschaetzt` (fehle
 Meldungen in 18 Fahrten mit `false` und Zeiten, aber alle 143 Zeiten `Real` – kein Befund; MITBUS:
 1 Fahrt mit einer `Prognose`-Zeit trotz `false`; übrige Mitschnitte ohne Befund.
 
+C15 vergleicht je Paar benachbarter Halte die letzte Ist-Abfahrt (`Real`/`Geschaetzt`) am vorigen
+Halt mit der letzten Ist-Ankunft am nächsten. Liegt die Ankunft mehr als 30 s früher, ist der Bus
+weg, bevor er laut Meldung abgefahren ist. Der Befund nennt das Paar mit der größten Lücke, wie weit
+der Bus dort vor Plan war, ob die Abfahrt genau die Planzeit ist, und an wie vielen Halten es auftritt.
+
+### Muster: Abfahrt als Planzeit, Bus früher dran
+Kennzeichen in einer Fahrt, Halt für Halt:
+- Status `Geschaetzt` (nicht `Real`), je Halt genau ein Telegramm;
+- Ist-Ankunft gleich der Empfangszeit des Telegramms;
+- Ist-Abfahrt genau gleich der Planzeit, obwohl die Ankunft Minuten früher liegt.
+
+Folgen im Werkzeug: C12 (die Abfahrt liegt nach dem Empfang; der Befund nennt die Ursache
+„Abfahrt als Planzeit eingesetzt, Bus früher dran (vermutlich ohne Halt)“) und C15 (der Bus ist am
+nächsten Halt, bevor er am vorigen abgefahren sein soll). Die Perlenschnur zeigt solche Abfahrten grau
+mit „(Plan)“ und die Abweichung aus der Ankunft.
+
+Mögliche Ursachen: Durchfahrt ohne Halt (niemand will ein- oder aussteigen) oder ungenaue Ortung;
+das Bordgerät setzt dann für die Abfahrt die Planzeit ein, weil ein Bus nicht vor Plan abfahren darf.
+Frage an den Betreiber: „Wie meldet das Bordgerät einen Halt, an dem der Bus ohne Stopp vorbeifährt
+oder zu früh ist? Woher stammt die Abfahrtszeit mit Status `Geschaetzt`, und warum ist sie die
+Planzeit, obwohl die Ankunft früher liegt? Wäre `Durchfahrt` oder die tatsächliche Zeit richtig?“
+
 ## Stufe c (DFI) – Plausibilität je Abfahrt am Anzeiger (VDV 453)
 Eine Abfahrt ist eine Fahrt an einem Anzeiger: AZBID + FahrtBezeichner + Betriebstag + HstSeqZaehler.
 
-| Nr | Regel | Kapitel | Schwere | Ab | Status |
-|---|---|---|---|---|---|
-| E1 | Abfahrt nicht vor der Ankunft (Plan und Prognose, je Meldung) | 6.3.8.3.1 | Fehler | 2.x | umgesetzt (mit Test) |
-| E2 | Planzeit (Ankunft, Abfahrt) einer Abfahrt ändert sich nicht zwischen Meldungen | 6.3.8.3.1.4, 6.3.8.3.1.6 | Warnung | 2.x | umgesetzt (mit Test) |
-| E3 | `FahrtStatus=Ist` nur mit Prognosezeit (Ankunft oder Abfahrt) | 6.3.8.3.1.5, 6.3.8.3.1.7 | Warnung | 2.x | umgesetzt (mit Test) |
-| E4 | Prognose springt zwischen zwei Meldungen nicht zurück | 6.3.8.1 | Hinweis ab 5 min, Warnung ab 15 min | 2.x | umgesetzt (mit Test) |
-| E5 | Abfahrt verschwindet vor ihrer Zeit ohne Löschmeldung: `VerfallZst` liegt vor der maßgeblichen Zeit und bis dahin kommt keine neuere Meldung | 6.3.8.1, 6.3.8.2 | Hinweis | 2.x | umgesetzt (mit Test); eng gefasst, siehe unten |
-| E6 | Dieselbe Abfahrt (Linie, Ziel, Planzeit) steht nicht mit zwei Fahrtkennungen gleichzeitig am Anzeiger | 6.3.8.3.1 | Warnung | 2.x | umgesetzt (mit Test) |
-| E7 | Häufen sich E6-Warnungen nach einem Neustart des Partners (D4), wird der Neustart als vermutliche Ursache genannt (Sammelhinweis) | 453 5.1.8, 6.3.8.3.1 | Hinweis | 2.x | umgesetzt (mit Test) |
-| E8 | Steig (`HaltepositionsText`) einer Abfahrt wechselt zwischen zwei Meldungen; fehlt er nach einer Meldung mit Steig, eigene Warnung | 6.3.8.3.1 | Hinweis (Wechsel), Warnung (fehlt plötzlich) | 2.x | umgesetzt (mit Test); ohne Soll-Steig, siehe unten |
+| Nr | Name | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|---|
+| E1 | Anzeiger: Abfahrt vor Ankunft | Abfahrt nicht vor der Ankunft (Plan und Prognose, je Meldung) | 6.3.8.3.1 | Fehler | 2.x | umgesetzt (mit Test) |
+| E2 | Anzeiger: Planzeit geändert | Planzeit (Ankunft, Abfahrt) einer Abfahrt ändert sich nicht zwischen Meldungen | 6.3.8.3.1.4, 6.3.8.3.1.6 | Warnung | 2.x | umgesetzt (mit Test) |
+| E3 | Anzeiger: Ist ohne Prognose | `FahrtStatus=Ist` nur mit Prognosezeit (Ankunft oder Abfahrt) | 6.3.8.3.1.5, 6.3.8.3.1.7 | Warnung | 2.x | umgesetzt (mit Test) |
+| E4 | Anzeiger: Prognose springt zurück | Prognose springt zwischen zwei Meldungen nicht zurück | 6.3.8.1 | Hinweis ab 5 min, Warnung ab 15 min | 2.x | umgesetzt (mit Test) |
+| E5 | Anzeiger: Abfahrt verschwindet | Abfahrt verschwindet vor ihrer Zeit ohne Löschmeldung: `VerfallZst` liegt vor der maßgeblichen Zeit und bis dahin kommt keine neuere Meldung | 6.3.8.1, 6.3.8.2 | Hinweis | 2.x | umgesetzt (mit Test); eng gefasst, siehe unten |
+| E6 | Anzeiger: Abfahrt doppelt | Dieselbe Abfahrt (Linie, Ziel, Planzeit) steht nicht mit zwei Fahrtkennungen gleichzeitig am Anzeiger | 6.3.8.3.1 | Warnung | 2.x | umgesetzt (mit Test) |
+| E7 | Anzeiger: Doppelungen nach Neustart | Häufen sich E6-Warnungen nach einem Neustart des Partners (D4), wird der Neustart als vermutliche Ursache genannt (Sammelhinweis) | 453 5.1.8, 6.3.8.3.1 | Hinweis | 2.x | umgesetzt (mit Test) |
+| E8 | Anzeiger: Steig gewechselt | Steig (`HaltepositionsText`) einer Abfahrt wechselt zwischen zwei Meldungen; fehlt er nach einer Meldung mit Steig, eigene Warnung | 6.3.8.3.1 | Hinweis (Wechsel), Warnung (fehlt plötzlich) | 2.x | umgesetzt (mit Test); ohne Soll-Steig, siehe unten |
 
 Umsetzung E1–E4 (`dfi.py`): E4 vergleicht die maßgebliche Prognose (Abfahrt, sonst Ankunft)
 aufeinanderfolgender Meldungen derselben Abfahrt; Prognosen nach vorn (mehr Verspätung) sind erlaubt.
@@ -216,12 +239,12 @@ Je Anzeiger zeigt eine nachgebaute Tafel den Stand zu einer wählbaren Zeit T (`
   Meldung markiert beide.
 
 ## Stufe d – Kommunikation (Abonnement-Ablauf)
-| Nr | Regel | Kapitel | Schwere | Ab | Status |
-|---|---|---|---|---|---|
-| D1 | Auf jede Anfrage folgt eine Antwort; Antworten ab 5 s werden gemeldet | 453 5.1 | Warnung (fehlt), Hinweis (ab 5 s; Art ganz ohne Antworten: ein Sammelhinweis) | alle | umgesetzt (mit Test) |
-| D2 | Nach `DatenBereitAnfrage` folgt ein `DatenAbrufen` | 453 5.1.3/5.1.4 | Hinweis ab 60 s, Warnung ab 120 s oder fehlend | alle | umgesetzt (mit Test) |
-| D3 | `WeitereDaten=true` führt binnen 10 s zu einem weiteren Abruf | 453 5.1.4.2 | Warnung | alle | umgesetzt (mit Test) |
-| D4 | Status-Abfragen ohne große Lücken (über doppeltem Takt); `StartDienstZst`-Wechsel = Neustart des Partners | 453 5.1.6–5.1.8 | Hinweis | alle | umgesetzt (mit Test) |
+| Nr | Name | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|---|
+| D1 | Antwort fehlt oder zu langsam | Auf jede Anfrage folgt eine Antwort; Antworten ab 5 s werden gemeldet | 453 5.1 | Warnung (fehlt), Hinweis (ab 5 s; Art ganz ohne Antworten: ein Sammelhinweis) | alle | umgesetzt (mit Test) |
+| D2 | Daten bereit, nicht abgerufen | Nach `DatenBereitAnfrage` folgt ein `DatenAbrufen` | 453 5.1.3/5.1.4 | Hinweis ab 60 s, Warnung ab 120 s oder fehlend | alle | umgesetzt (mit Test) |
+| D3 | Weitere Daten nicht abgerufen | `WeitereDaten=true` führt binnen 10 s zu einem weiteren Abruf | 453 5.1.4.2 | Warnung | alle | umgesetzt (mit Test) |
+| D4 | Statuslücke oder Neustart | Status-Abfragen ohne große Lücken (über doppeltem Takt); `StartDienstZst`-Wechsel = Neustart des Partners | 453 5.1.6–5.1.8 | Hinweis | alle | umgesetzt (mit Test) |
 
 Umsetzung D1–D4 (`kommunikation.py`): Anfragen und Antworten werden je Dienst und Art gepaart; eine
 Antwort gehört zur jüngsten offenen Anfrage davor. Eine fehlende Antwort zählt erst, wenn der
@@ -239,11 +262,11 @@ Nur, wenn eine ZHV-Datei eingerichtet ist (`zhv.py`, siehe README). Geprüft wer
 Ist-Fahrten, die wie eine DHID aussehen (`de:…`); Mitschnitte mit anderen HaltIDs werden nicht geprüft
 (steht so im Prüfergebnis). Je Fahrt und Halt ein Befund am ersten IstHalt.
 
-| Nr | Regel | Kapitel | Schwere | Ab | Status |
-|---|---|---|---|---|---|
-| H1 | Halt (DHID) steht nicht in der ZHV; genannt wird, ob die Haltestelle bekannt ist und welche Steige sie hat | ZHV | Warnung | alle | umgesetzt (mit Test) |
-| H2 | Halt laut ZHV außer Betrieb: `LastOperationDate` der Haltestelle liegt vor dem Betriebstag (31.12.1999 gilt als „ohne Datum“) | ZHV | Hinweis | alle | umgesetzt (mit Test) |
-| H3 | Ersatzhalt: „(Ersatz)“ im Namen von Steig, Bereich oder Haltestelle – Umleitung oder Baustelle | ZHV | Hinweis | alle | umgesetzt (mit Test) |
+| Nr | Name | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|---|
+| H1 | Halt nicht in der ZHV | Halt (DHID) steht nicht in der ZHV; genannt wird, ob die Haltestelle bekannt ist und welche Steige sie hat | ZHV | Warnung | alle | umgesetzt (mit Test) |
+| H2 | Halt außer Betrieb | Halt laut ZHV außer Betrieb: `LastOperationDate` der Haltestelle liegt vor dem Betriebstag (31.12.1999 gilt als „ohne Datum“) | ZHV | Hinweis | alle | umgesetzt (mit Test) |
+| H3 | Ersatzhalt | Ersatzhalt: „(Ersatz)“ im Namen von Steig, Bereich oder Haltestelle – Umleitung oder Baustelle | ZHV | Hinweis | alle | umgesetzt (mit Test) |
 
 Anlass: RTCockpit meldete für den Lieferanten DBRM seit 30.10. Umschlüsselungsfehler an einem Halt,
 obwohl die VDV-Daten stimmig sind; die Fahrten führen über den Ersatzhalt Kirberg Wassergasse
@@ -269,14 +292,14 @@ bei Gass und OVG) – als Quellen des Mitschnitts gelten die, denen mehr als hal
 zugeordnet sind wie der häufigsten. Bewertet wird nur, wenn der Stand der Statistik im Mitschnitt
 liegt (bis 10 min nach dem Ende).
 
-| Nr | Regel | Kapitel | Schwere | Ab | Status |
-|---|---|---|---|---|---|
-| R1 | Verspätung laut RMV weicht ab 3 min von der Verspätung im Mitschnitt ab – am nächsten Halt der RMV (über die Ortsnummer, sonst über die Soll-Zeit), aus der letzten Meldung bis zum Stand; RMV mit Verspätung ab 3 min, Mitschnitt ohne Prognose zählt ebenfalls | RMV | Hinweis | alle | umgesetzt (mit Test) |
-| R2 | Fahrt ist laut Mitschnitt zum Stand unterwegs (Meldung bis 10 min davor oder danach, Stand zwischen erster und letzter Sollzeit + 10 min, fällt nicht aus), fehlt aber in der Statistik; nur Ansicht „alle Fahrten“ | RMV | Warnung | alle | umgesetzt (mit Test) |
-| R3 | Fahrt steht in der RMV-Liste „Nicht gefundene Fahrten“; mit Meldung der RMV und Zeit des letzten Problems; an der letzten Meldung der Fahrt bis zu diesem Zeitpunkt | RMV | Warnung (aktuell nicht zugeordnet), Hinweis (trotz Problem zugeordnet) | alle | umgesetzt (mit Test) |
-| R4 | Halt- oder Gleis-Zeile der Rohdaten ist dort rot markiert (die RMV kann sie nicht umschlüsseln); am IstHalt der Fahrt (Ortsnummer, sonst Soll-Zeit), mit Objekt = HaltID | RMV | Warnung | alle | umgesetzt (mit Test) |
-| R5 | Ausfall weicht ab: RMV meldet die Fahrt unter „Ausfälle“, laut Mitschnitt (letztes `FaelltAus` bis zum Stand) fällt sie nicht aus – oder umgekehrt | RMV | Warnung | alle | umgesetzt (mit Test) |
-| R6 | Zusatzfahrt weicht ab: RMV führt die Fahrt als Zusatzfahrt (Typ 1), im Mitschnitt ist `Zusatzfahrt` nicht true – oder umgekehrt | RMV | Hinweis | alle | umgesetzt (mit Test) |
+| Nr | Name | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|---|
+| R1 | RMV: Verspätung weicht ab | Verspätung laut RMV weicht ab 3 min von der Verspätung im Mitschnitt ab – am nächsten Halt der RMV (über die Ortsnummer, sonst über die Soll-Zeit), aus der letzten Meldung bis zum Stand; RMV mit Verspätung ab 3 min, Mitschnitt ohne Prognose zählt ebenfalls | RMV | Hinweis | alle | umgesetzt (mit Test) |
+| R2 | RMV: Fahrt fehlt | Fahrt ist laut Mitschnitt zum Stand unterwegs (Meldung bis 10 min davor oder danach, Stand zwischen erster und letzter Sollzeit + 10 min, fällt nicht aus), fehlt aber in der Statistik; nur Ansicht „alle Fahrten“ | RMV | Warnung | alle | umgesetzt (mit Test) |
+| R3 | RMV: Fahrt nicht zugeordnet | Fahrt steht in der RMV-Liste „Nicht gefundene Fahrten“; mit Meldung der RMV und Zeit des letzten Problems; an der letzten Meldung der Fahrt bis zu diesem Zeitpunkt | RMV | Warnung (aktuell nicht zugeordnet), Hinweis (trotz Problem zugeordnet) | alle | umgesetzt (mit Test) |
+| R4 | RMV: Halt nicht umschlüsselbar | Halt- oder Gleis-Zeile der Rohdaten ist dort rot markiert (die RMV kann sie nicht umschlüsseln); am IstHalt der Fahrt (Ortsnummer, sonst Soll-Zeit), mit Objekt = HaltID | RMV | Warnung | alle | umgesetzt (mit Test) |
+| R5 | RMV: Ausfall weicht ab | Ausfall weicht ab: RMV meldet die Fahrt unter „Ausfälle“, laut Mitschnitt (letztes `FaelltAus` bis zum Stand) fällt sie nicht aus – oder umgekehrt | RMV | Warnung | alle | umgesetzt (mit Test) |
+| R6 | RMV: Zusatzfahrt weicht ab | Zusatzfahrt weicht ab: RMV führt die Fahrt als Zusatzfahrt (Typ 1), im Mitschnitt ist `Zusatzfahrt` nicht true – oder umgekehrt | RMV | Hinweis | alle | umgesetzt (mit Test) |
 
 „Nicht gefundene Fahrten“ (`rtprobleme.py`, `staType=trouble`): je Fahrt ID, Quelle mit Quellnummer
 (= `source_idx` im RTCockpit), zugeordnet ja/nein, letztes Problem, Meldung und die Rohzeilen (Halt-Zeile
@@ -312,11 +335,11 @@ Nur mit CSV-Export: Zeilen ohne VDV-XML (Ereignisart nicht EXTERNAL_MSG/DATA_REP
 VDV-Kapitel – die Meldungen stammen vom Werkzeug selbst; sie zeigen Fehler, die in der Drehscheibe
 behoben werden können oder die der Datenlieferant verursacht.
 
-| Nr | Regel | Kapitel | Schwere | Ab | Status |
-|---|---|---|---|---|---|
-| W1 | Zuordnungsfehler (`MAPPING_ERROR`): Halt oder Linienname der Lieferung ist in der Drehscheibe nicht zugeordnet; je genannter Fahrt ein Befund, an deren letzter Meldung davor (bei Halten am IstHalt) | Werkzeug | Warnung | alle | umgesetzt (mit Test) |
-| W2 | Abo-Störung: Abo-Fehler, Verbindungsfehler, Zeitüberschreitung, Neustart des Dienstes oder gekündigte Abos; Ereignisse mit höchstens 2 min Abstand = eine Störung; mit den VDV-Abo-Antworten dazu | Werkzeug, 5.1 | Warnung; Abo-Erneuerung Hinweis | alle | umgesetzt (mit Test) |
-| W3 | Inhaltsfehler laut Schemaprüfung des Werkzeugs (`CONTENT_ERROR`); Verweis, wenn unsere Schemaprüfung (A2) dasselbe Telegramm meldet | Werkzeug | Hinweis | alle | umgesetzt (mit Test) |
+| Nr | Name | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|---|
+| W1 | Werkzeug: Zuordnungsfehler | Zuordnungsfehler (`MAPPING_ERROR`): Halt oder Linienname der Lieferung ist in der Drehscheibe nicht zugeordnet; je genannter Fahrt ein Befund, an deren letzter Meldung davor (bei Halten am IstHalt) | Werkzeug | Warnung | alle | umgesetzt (mit Test) |
+| W2 | Werkzeug: Abo-Störung | Abo-Störung: Abo-Fehler, Verbindungsfehler, Zeitüberschreitung, Neustart des Dienstes oder gekündigte Abos; Ereignisse mit höchstens 2 min Abstand = eine Störung; mit den VDV-Abo-Antworten dazu | Werkzeug, 5.1 | Warnung; Abo-Erneuerung Hinweis | alle | umgesetzt (mit Test) |
+| W3 | Werkzeug: Inhaltsfehler | Inhaltsfehler laut Schemaprüfung des Werkzeugs (`CONTENT_ERROR`); Verweis, wenn unsere Schemaprüfung (A2) dasselbe Telegramm meldet | Werkzeug | Hinweis | alle | umgesetzt (mit Test) |
 
 Umsetzung (`werkzeug.py`): Die Texte werden übersetzt (Original im Tooltip). Der Befund hängt am
 letzten Telegramm vor der Meldung (W1: an der letzten Meldung der genannten Fahrt; im echten

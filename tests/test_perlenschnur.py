@@ -4,10 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
 from tests.snapshot import pruefe_snapshot
+from tests.test_fahrtregeln import csv_zeile, ist_fahrt
+from tests.test_geschaetzt import halt_an_ab
 from tests.testdaten import erzeuge_event_liste
 from vdv_view.analyse import Analyse, analysiere
-from vdv_view.perlenschnur import ZUSTAENDE, baue_perlenschnur, beschreibe
+from vdv_view.app import erstelle_app
+from vdv_view.konfiguration import lade_konfiguration
+from vdv_view.perlenschnur import ZUSTAENDE, Halt, baue_perlenschnur, beschreibe
 from vdv_view.schemas import SchemaVerzeichnis
 
 
@@ -162,3 +168,43 @@ def test_zaehler_der_fahrtenliste_passen_zur_perlenschnur(tmp_path: Path) -> Non
             gesamt[zustand] += fahrt.zustaende[zustand]
     # Folgemeldungen der Fahrten 0, 2, 4: erste Hälfte erreicht; Fehler: B3 (Fahrt 3), C2 (Fahrt 2)
     assert gesamt == {"real": 7, "prognose": 24, "soll": 0, "hinweis": 0, "warnung": 0, "fehler": 2}
+
+
+def _planzeit(an: str, ab: str, status: str = "Geschaetzt") -> str:
+    """CSV-Zeile, empfangen 10:00 Ortszeit; Halt A mit Soll 10:05 und den Ist-Zeiten an/ab."""
+    return csv_zeile("09:00", ist_fahrt(halte=halt_an_ab("A", "10:05", an, ab, status)))
+
+
+def _halt_aus(tmp_path: Path, zeile: str) -> Halt:
+    analyse = analysiere([("m.csv", zeile.encode())], SchemaVerzeichnis(tmp_path))
+    return baue_perlenschnur(analyse.fahrten[0], analyse.telegramme).halte[0]
+
+
+def test_abfahrt_nur_planzeit_abweichung_aus_ankunft(tmp_path: Path) -> None:
+    # Empfang 10:00 = Ankunft, Abfahrt = Plan 10:05: Bus 5 min früher dran, nicht +0 min.
+    halt = _halt_aus(tmp_path, _planzeit("10:00", "10:05"))
+    assert halt.letzte.abfahrt_ist_plan
+    assert halt.abweichung_minuten == -5
+
+
+def test_abfahrt_nur_planzeit_gegenproben(tmp_path: Path) -> None:
+    def ergebnis(an: str, ab: str, status: str = "Geschaetzt") -> tuple[bool, int | None]:
+        h = _halt_aus(tmp_path, _planzeit(an, ab, status))
+        return h.letzte.abfahrt_ist_plan, h.abweichung_minuten
+
+    assert ergebnis("10:00", "10:06") == (False, 1)  # Abfahrt ≠ Plan: aus der Abfahrt
+    assert ergebnis("10:02", "10:05") == (False, 0)  # Ankunft ≠ Empfang (2 min)
+    assert ergebnis("10:00", "10:05", "Real") == (False, 0)  # gemessen: nicht verdächtig
+    assert ergebnis("10:01", "10:05") == (True, -4)  # 60 s nach Empfang: noch „gleich“
+    assert ergebnis("10:05", "10:05") == (False, 0)  # Ankunft = Abfahrt: pünktlich
+
+
+def test_abfahrt_nur_planzeit_auf_der_fahrtseite() -> None:
+    client = TestClient(erstelle_app(lade_konfiguration()))
+    zeile = _planzeit("10:00", "10:05").encode()
+    antwort = client.post("/pruefen", files=[("dateien", ("m.csv", zeile, "text/csv"))])
+    seite = client.get(f"{antwort.url.path}/fahrt/1").text
+    assert '<span class="plan" title="Abfahrt ist nur die Planzeit' in seite
+    assert "(Plan)</span>" in seite
+    assert "-5 min" in seite
+    assert "vermutlich ohne Halt" in seite

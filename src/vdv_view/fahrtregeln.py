@@ -1,4 +1,4 @@
-"""Stufe c, Teil 2: Plausibilität über alle Meldungen einer Fahrt (C4–C9, C11).
+"""Stufe c, Teil 2: Plausibilität über alle Meldungen einer Fahrt (C4–C11, C13–C15).
 
 C1–C3 prüfen jede Meldung für sich (siehe pruefung.py). Die Regeln hier vergleichen die Meldungen
 einer Fahrt in zeitlicher Reihenfolge. Regeltexte sind eigene Zusammenfassungen; Kapitel siehe
@@ -15,7 +15,7 @@ from lxml import etree
 
 from vdv_view.einlesen import Telegramm
 from vdv_view.fahrten import Fahrt
-from vdv_view.perlenschnur import Halt, baue_perlenschnur
+from vdv_view.perlenschnur import Halt, HaltMeldung, baue_perlenschnur
 from vdv_view.pruefung import FEHLER, HINWEIS, WARNUNG, Befund
 from vdv_view.sollfahrten import SollFahrt
 
@@ -191,6 +191,52 @@ def _pruefe_vorbei_ohne_real(halte: list[Halt]) -> list[Befund]:
     return befunde
 
 
+# C15: Spielraum, um den die Ankunft am nächsten Halt vor der Abfahrt am vorigen liegen darf
+C15_SPIELRAUM = timedelta(seconds=30)
+
+
+def _minuten_sekunden(dauer: timedelta) -> str:
+    sekunden = round(dauer.total_seconds())
+    return f"{sekunden // 60}:{sekunden % 60:02d}"
+
+
+def _letzte_erreicht(halt: Halt, art: str) -> tuple[datetime, HaltMeldung] | None:
+    """Letzte Ist-Zeit (Real/Geschaetzt) für Ankunft ('an') oder Abfahrt ('ab') am Halt."""
+    for meldung in reversed(halt.meldungen):
+        zeit: datetime | None = getattr(meldung, f"prognose_{art}")
+        if zeit is not None and getattr(meldung, f"status_{art}") in C11_ERLEDIGT:
+            return zeit, meldung
+    return None
+
+
+def _pruefe_vor_abfahrt_weg(halte: list[Halt]) -> list[Befund]:
+    """C15: Die Ist-Ankunft am nächsten Halt liegt vor der Ist-Abfahrt am vorigen (Warnung, je
+    Fahrt einmal mit der größten Lücke) – die gemeldete Abfahrt kann nicht stimmen."""
+    treffer = []
+    for vorher, nachher in zip(halte, halte[1:], strict=False):
+        ab, an = _letzte_erreicht(vorher, "ab"), _letzte_erreicht(nachher, "an")
+        if ab is not None and an is not None and ab[0] - an[0] > C15_SPIELRAUM:
+            treffer.append((ab[0] - an[0], vorher, ab[0], nachher, an))
+    if not treffer:
+        return []
+    _, vorher, ab_zeit, nachher, (an_zeit, meldung) = max(treffer, key=lambda t: t[0])
+    soll_an = nachher.soll_an or nachher.soll_ab
+    frueh = (
+        f"{_minuten_sekunden(soll_an - an_zeit)} min vor Plan "
+        if soll_an is not None and soll_an > an_zeit
+        else ""
+    )
+    plan = ab_zeit == vorher.soll_ab
+    text = (
+        f"Bus {frueh}an {nachher.name or nachher.halt_id} ({_ortszeit(an_zeit)}), Abfahrt "
+        f"{vorher.name or vorher.halt_id} als {_ortszeit(ab_zeit)}"
+        f"{' (Planzeit)' if plan else ''} gemeldet – "
+        + ("Fahrgäste nach Plan verpassen den Bus" if plan else "die Abfahrt kann nicht stimmen")
+        + f"; an {len(treffer)} Halt{'en' if len(treffer) > 1 else ''}"
+    )
+    return [Befund("C15", WARNUNG, text, meldung.telegramm, meldung.zeile)]
+
+
 def _pruefe_prognose_moeglich(fahrt: Fahrt) -> list[Befund]:
     """C14: PrognoseMoeglich=false, aber die Meldung enthält Prognosezeiten für noch nicht erreichte
     Halte (Status weder Real noch Geschaetzt; Hinweis, je Fahrt einmal an der ersten solchen
@@ -294,7 +340,7 @@ def pruefe_fahrtregeln(
     namen: Mapping[str, str] | None = None,
     sollfahrten: Mapping[str, SollFahrt] | None = None,
 ) -> list[Befund]:
-    """C4–C9, C11, C13 und C14 für alle Fahrten (Meldungen in zeitlicher Reihenfolge).
+    """C4–C9, C11 und C13–C15 für alle Fahrten (Meldungen in zeitlicher Reihenfolge).
 
     Die Perlenschnur (Halte mit Meldungen) wird je Fahrt einmal gebaut und von C7, C8, C11 und C13
     gemeinsam genutzt; Befunde sind ihr hier noch nicht zugeordnet.
@@ -309,6 +355,7 @@ def pruefe_fahrtregeln(
         befunde += _pruefe_real(halte)
         befunde += _pruefe_bis_zum_ende(fahrt, halte, mitschnitt_ende)
         befunde += _pruefe_vorbei_ohne_real(halte)
+        befunde += _pruefe_vor_abfahrt_weg(halte)
         befunde += _pruefe_steig(fahrt, halte)
         befunde += _pruefe_prognose_moeglich(fahrt)
     befunde += _pruefe_doppelte_fahrten(fahrten, sollfahrten)

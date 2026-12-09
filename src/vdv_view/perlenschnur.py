@@ -18,7 +18,7 @@ from lxml import etree
 
 from vdv_view.einlesen import Telegramm, lies_zeit
 from vdv_view.fahrten import Fahrt, zeilenbereich
-from vdv_view.pruefung import FEHLER, HINWEIS, SCHWEREN, WARNUNG, Befund
+from vdv_view.pruefung import FEHLER, HINWEIS, SCHWEREN, WARNUNG, Befund, abfahrt_als_planzeit
 from vdv_view.sollfahrten import SollFahrt, steig
 
 # Perlenfarben in Anzeigereihenfolge (Legende, Spalten der Fahrtenliste)
@@ -59,6 +59,13 @@ class HaltMeldung:
     merkmale: tuple[str, ...]  # z. B. Durchfahrt, Einsteigeverbot
     zeile: int
     steig: str = ""  # AbfahrtssteigText, sonst AnkunftssteigText
+
+    @property
+    def abfahrt_ist_plan(self) -> bool:
+        """Die Abfahrt ist nur die eingesetzte Planzeit, der Bus war früher da (siehe pruefung)."""
+        return abfahrt_als_planzeit(
+            self.status_ab, self.prognose_ab, self.soll_ab, self.prognose_an, self.empfangen
+        )
 
 
 @dataclass
@@ -118,12 +125,13 @@ class Halt:
 
     @property
     def abweichung_minuten(self) -> int | None:
-        """Abweichung der letzten Prognose von der Sollzeit (Abfahrt, sonst Ankunft)."""
+        """Abweichung der letzten Prognose von der Sollzeit (Abfahrt, sonst Ankunft). Ist die
+        Abfahrt nur die eingesetzte Planzeit, zählt die Ankunft (sonst stünde dort +0 min)."""
         letzte = self.letzte
-        for prognose, soll in (
-            (letzte.prognose_ab, self.soll_ab),
-            (letzte.prognose_an, self.soll_an),
-        ):
+        paare = [(letzte.prognose_ab, self.soll_ab), (letzte.prognose_an, self.soll_an)]
+        if letzte.abfahrt_ist_plan:
+            paare.reverse()
+        for prognose, soll in paare:
             if prognose is not None and soll is not None:
                 return round((prognose - soll).total_seconds() / 60)
         return None
