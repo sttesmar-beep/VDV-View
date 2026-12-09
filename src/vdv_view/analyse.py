@@ -63,12 +63,10 @@ from vdv_view.schemas import SchemaVerzeichnis, VersionsErgebnis, erkenne_versio
 from vdv_view.sollfahrten import SollFahrt, pruefe_soll_ist, sammle_sollfahrten
 from vdv_view.werkzeug import (
     WerkzeugGruppe,
+    bewerte_stoerungen,
     fasse_zusammen,
-    ist_stoerung,
     pruefe_werkzeug,
     sortiere,
-    stoerung_text,
-    stoerungen,
 )
 from vdv_view.zeitleiste import Ereignis, Zeitleiste, baue_zeitleiste
 
@@ -162,7 +160,7 @@ class Analyse:
     @cached_property
     def werkzeug_gruppen(self) -> list[WerkzeugGruppe]:
         """Abo-Störungen, Zuordnungsfehler je Linie, Inhaltsfehler – zusammengefasst."""
-        return fasse_zusammen(self.werkzeug, self.fahrten, self.namen)
+        return fasse_zusammen(self.werkzeug, self.fahrten, self.namen, self.telegramme)
 
     @cached_property
     def fahrt_je_befund(self) -> dict[int, Fahrt]:
@@ -258,9 +256,9 @@ class Analyse:
             (n.zeit, f"Neustart {n.dienst} um {ortszeit(n.zeit)}") for n in neustarts(self.geprueft)
         ]
         starts += [
-            (g[0].zeit, stoerung_text(g))
-            for g in stoerungen(self.werkzeug)
-            if ist_stoerung(g) and g[0].zeit
+            (z, s.text)
+            for s in bewerte_stoerungen(self.werkzeug, self.telegramme)
+            if s.fehler and (z := s.ereignisse[0].zeit)
         ]
         werkzeug = [(w.zeit, w.art, w.fehler) for w in self.werkzeug if w.zeit]
         return baue_zeitleiste(ereignisse, befunde, starts, werkzeug=werkzeug)

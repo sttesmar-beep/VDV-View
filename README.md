@@ -112,7 +112,7 @@ zusätzlich als senkrechte Linie.
 im Tooltip), gleiche Meldungen zusammengefasst und gruppiert: „Abo und Verbindung“ (Abo-Ereignisse eines
 Dienstes mit weniger als 2 min Abstand = eine Störung), Zuordnungsfehler der Datendrehscheibe je Linie
 (fehlender Halt bzw. Linienname, mit Links auf die betroffenen Fahrten), Inhaltsfehler (Schemaprüfung des
-Werkzeugs). Daraus die Befunde W1 (Zuordnungsfehler, je Fahrt am Halt der Perlenschnur), W2 (Abo-Störung)
+Werkzeugs). Daraus die Befunde W1 (Zuordnungsfehler, je Fahrt am Halt der Perlenschnur), W2 (Abo-Störung; Abo-Erneuerung mit VDV-Antworten ok als Hinweis)
 und W3 (Inhaltsfehler), siehe `docs/pruefregeln.md`. In Excel die Blätter „Werkzeug Übersicht“ (eine Zeile
 je zusammengefasster Meldung) und „Werkzeug“ (jedes Ereignis mit Gruppe, deutschem Text und Original, Text
 bis 2000 Zeichen).

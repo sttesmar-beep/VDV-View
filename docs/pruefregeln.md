@@ -242,7 +242,7 @@ behoben werden können oder die der Datenlieferant verursacht.
 | Nr | Regel | Kapitel | Schwere | Ab | Status |
 |---|---|---|---|---|---|
 | W1 | Zuordnungsfehler (`MAPPING_ERROR`): Halt oder Linienname der Lieferung ist in der Drehscheibe nicht zugeordnet; je genannter Fahrt ein Befund, an deren letzter Meldung davor (bei Halten am IstHalt) | Werkzeug | Warnung | alle | umgesetzt (mit Test) |
-| W2 | Abo-Störung: Abo-Fehler, Verbindungsfehler, Zeitüberschreitung, Neustart des Dienstes oder gekündigte Abos; Ereignisse mit höchstens 2 min Abstand = eine Störung | Werkzeug | Warnung | alle | umgesetzt (mit Test) |
+| W2 | Abo-Störung: Abo-Fehler, Verbindungsfehler, Zeitüberschreitung, Neustart des Dienstes oder gekündigte Abos; Ereignisse mit höchstens 2 min Abstand = eine Störung; mit den VDV-Abo-Antworten dazu | Werkzeug, 5.1 | Warnung; Abo-Erneuerung Hinweis | alle | umgesetzt (mit Test) |
 | W3 | Inhaltsfehler laut Schemaprüfung des Werkzeugs (`CONTENT_ERROR`); Verweis, wenn unsere Schemaprüfung (A2) dasselbe Telegramm meldet | Werkzeug | Hinweis | alle | umgesetzt (mit Test) |
 
 Umsetzung (`werkzeug.py`): Die Texte werden übersetzt (Original im Tooltip). Der Befund hängt am
@@ -257,3 +257,12 @@ DFI-Mitschnitt 213 × W1 (Liniennamen) und 1 × W2 (13:05–15:04 UTC, 2023 Erei
 MITBUS-Mitschnitt 73 × W3 in einer Zeile. RMS-RBL 3 × W2 (2 × AUS, 1 × AUSREF). Mitschnitte ohne
 Werkzeug-Ereignisse: keine W-Befunde. Zuordnungsfehler mit unbekanntem Textmuster landen in der Gruppe
 „Sonstige“ (kein W1), unlesbare Abo-Status-Texte zeigen das Original.
+W2 nennt die VDV-Abo-Telegramme desselben Dienstes von 10 s vor bis 10 s nach der Störung
+(AboAnfrage → Ergebnis der AboAntwort, z. B. „Abo 1 löschen → notok 200 „Unbekannte AboID““; gleiche
+Antworten einmal mit Anzahl) und ob danach wieder Daten kamen. **Abo-Erneuerung** (Hinweis statt
+Warnung): alle Abo-Antworten „ok“, ein neues Abo ist dabei, innerhalb von 10 min danach kommt eine
+DatenAbrufenAntwort, und das Werkzeug meldet keinen Neustart des Dienstes bzw. gekündigte Abos (ein
+Neustart des Partners bleibt ein Ausfall). Gegenprobe: 9.12. und RMS-RBL 8.12. je 2 von 3 W2 als
+Erneuerung (AUS), AUSREF bleibt Warnung wegen „Unbekannte AboID“; RTV2 1 von 3 (02:30), die beiden
+mit Neustart bleiben Warnung; DFI-Störungen bleiben Warnung (234 bzw. 474 × notok 300 „AZBID nicht
+bekannt“, jetzt mit Anzahl im Text).

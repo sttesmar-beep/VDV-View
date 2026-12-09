@@ -171,7 +171,7 @@ TEXTE_MAX = 3  # so viele verschiedene Texte je Störung
 class WerkzeugZeile:
     """Gleiche Meldungen bzw. eine Abo-Störung, zusammengefasst."""
 
-    art: str  # Zuordnungsfehler, Abo-Störung, Abo-Ereignis, Inhaltsfehler
+    art: str  # Zuordnungsfehler, Abo-Störung, Abo-Erneuerung, Abo-Ereignis, Inhaltsfehler
     text: str
     fehler: bool
     ereignisse: list[Werkzeugereignis] = field(default_factory=list)
@@ -263,28 +263,189 @@ def beschreibe_stoerung(gruppe: list[Werkzeugereignis]) -> str:
     return f"{anzahl} – {'; '.join(texte)}" if texte else anzahl
 
 
-def stoerung_text(gruppe: list[Werkzeugereignis]) -> str:
-    """„Abo-Störung AUS um 17:05:49 (bis 17:06:04): …“ – für Befund W2 und Zeitleiste."""
-    erste, letzte = gruppe[0].zeit, gruppe[-1].zeit
-    um = f"um {ortszeit(erste)}" if erste else "ohne Zeit"
-    bis = ""
-    if erste and letzte and ortszeit(letzte) != ortszeit(erste):
-        bis = f" (bis {ortszeit(letzte)})"
-    return f"Abo-Störung {gruppe[0].dienst} {um}{bis}: {beschreibe_stoerung(gruppe)}"
+# VDV-Abo-Telegramme so weit vor/nach den Werkzeug-Ereignissen gehören zur Störung …
+ERNEUERUNG_RAND = timedelta(seconds=10)
+# … und so lange nach der Neuanmeldung müssen wieder Daten kommen, damit es eine Erneuerung ist.
+ERNEUERUNG_FRIST = timedelta(minutes=10)
+_LOESCHEN = ("AboLoeschen", "AboLoeschenAlle")
+
+
+@dataclass
+class Stoerung:
+    """Abo- und Verbindungsereignisse eines Dienstes, bewertet mit den VDV-Abo-Telegrammen dazu.
+
+    Eine Erneuerung (Hinweis statt Warnung) liegt vor, wenn das Werkzeug zwar Fehler meldet, die
+    VDV-Abo-Antworten im selben Zeitraum aber alle „ok“ sind, ein neues Abo dabei ist und danach
+    wieder Daten kommen.
+    """
+
+    ereignisse: list[Werkzeugereignis]
+    vorgaenge: list[tuple[str, str]] = field(default_factory=list)  # (Anfrage, Ergebnis)
+    neu: bool = False  # ein neues Abo wurde angefragt
+    daten_ab: datetime | None = None  # erste DatenAbrufenAntwort nach der Neuanmeldung
+
+    @property
+    def fehler(self) -> bool:
+        return ist_stoerung(self.ereignisse)
+
+    @property
+    def erneuerung(self) -> bool:
+        neustart = any(
+            e.art == "SERVICE_START_STOP_MSG" or "all_subscriptions_cancelled" in e.text
+            for e in self.ereignisse
+        )
+        return (
+            self.fehler
+            and not neustart  # Neustart des Partners ist keine Erneuerung, sondern ein Ausfall
+            and self.neu
+            and self.daten_ab is not None
+            and all(ergebnis == "ok" for _, ergebnis in self.vorgaenge)
+        )
+
+    @property
+    def art(self) -> str:
+        if self.erneuerung:
+            return "Abo-Erneuerung"
+        return "Abo-Störung" if self.fehler else "Abo-Ereignis"
+
+    @property
+    def dienst(self) -> str:
+        return self.ereignisse[0].dienst
+
+    @property
+    def beschreibung(self) -> str:
+        """„neues Abo → ok; Daten wieder ab … – Werkzeug: Abo-Fehler 1×“; ohne VDV nur Werkzeug."""
+        werkzeug = beschreibe_stoerung(self.ereignisse)
+        if not self.vorgaenge:
+            return werkzeug
+        teile = _gleiche_zusammen(
+            [f"{anfrage} → {ergebnis}" for anfrage, ergebnis in self.vorgaenge]
+        )
+        if self.neu:
+            daten = self.daten_ab
+            teile.append(f"Daten wieder ab {ortszeit(daten)}" if daten else "danach keine Daten")
+        return f"{'; '.join(teile)} – Werkzeug: {werkzeug}"
+
+    @property
+    def text(self) -> str:
+        """„Abo-Störung AUS um 17:05:49 (bis 17:06:04): …“ – für Befund W2 und Zeitleiste."""
+        erste, letzte = self.ereignisse[0].zeit, self.ereignisse[-1].zeit
+        um = f"um {ortszeit(erste)}" if erste else "ohne Zeit"
+        bis = ""
+        if erste and letzte and ortszeit(letzte) != ortszeit(erste):
+            bis = f" (bis {ortszeit(letzte)})"
+        return f"{self.art} {self.dienst} {um}{bis}: {self.beschreibung}"
+
+
+def _gleiche_zusammen(texte: list[str]) -> list[str]:
+    """Gleiche Texte (Zahlen außer Acht) einmal mit Anzahl, höchstens TEXTE_MAX verschiedene."""
+    anzahl: dict[str, int] = {}
+    beispiel: dict[str, str] = {}
+    for text in texte:
+        kern = re.sub(r"\d+", "#", text)
+        anzahl[kern] = anzahl.get(kern, 0) + 1
+        beispiel.setdefault(kern, text)
+    ergebnis = [beispiel[k] + (f" ({n}×)" if n > 1 else "") for k, n in anzahl.items()]
+    if len(ergebnis) > TEXTE_MAX:
+        ergebnis = [*ergebnis[:TEXTE_MAX], f"{len(ergebnis) - TEXTE_MAX} weitere"]
+    return ergebnis
+
+
+def _anfrage(wurzel: etree._Element) -> tuple[str, bool]:
+    """(„neues Abo“ / „Abo 1 löschen“ / „alle Abos löschen“, ist neues Abo) einer AboAnfrage."""
+    teile: list[str] = []
+    neu = False
+    for kind in wurzel:
+        if not isinstance(kind.tag, str):
+            continue
+        name = etree.QName(kind).localname
+        if name == "AboLoeschenAlle":
+            teil = "alle Abos löschen"
+        elif name == "AboLoeschen":
+            teil = f"Abo {(kind.text or '').strip()} löschen"
+        elif name.startswith("Abo"):
+            teil, neu = "neues Abo", True
+        else:
+            continue
+        if teil not in teile:
+            teile.append(teil)
+    return " + ".join(teile) or "Abo-Anfrage", neu
+
+
+def _ergebnis(wurzel: etree._Element) -> str:
+    """„ok“ oder „notok 200 „Unbekannte AboID““ aus der Bestaetigung einer AboAntwort."""
+    bestaetigung = wurzel.find("{*}Bestaetigung")
+    if bestaetigung is None:
+        return "ohne Bestätigung"
+    ergebnis = bestaetigung.get("Ergebnis", "").strip() or "ohne Ergebnis"
+    if ergebnis == "ok":
+        return ergebnis
+    nummer = bestaetigung.get("Fehlernummer", "").strip()
+    fehlertext = (bestaetigung.findtext("{*}Fehlertext") or "").strip()
+    return " ".join(t for t in (ergebnis, nummer, f"„{fehlertext}“" if fehlertext else "") if t)
+
+
+def _vdv_abo(stoerung: Stoerung, telegramme: list[Telegramm]) -> None:
+    """Abo-Anfragen und -Antworten des Dienstes im Zeitraum der Störung, dann Daten danach."""
+    erste = min((e.zeit for e in stoerung.ereignisse if e.zeit), default=None)
+    letzte = max((e.zeit for e in stoerung.ereignisse if e.zeit), default=None)
+    if erste is None or letzte is None:
+        return
+    eigene = sorted(
+        ((t.zeit, t) for t in telegramme if t.zeit and t.dienst == stoerung.dienst),
+        key=lambda paar: (paar[0], paar[1].art != "AboAnfrage", paar[1].nummer),
+    )
+    offen: list[int] = []  # Stellen in stoerung.vorgaenge ohne Antwort
+    beginn: datetime | None = None
+    for zeit, t in eigene:
+        if not erste - ERNEUERUNG_RAND <= zeit <= letzte + ERNEUERUNG_RAND or t.wurzel is None:
+            continue
+        if t.art == "AboAnfrage":
+            anfrage, neu = _anfrage(t.wurzel)
+            if neu:
+                stoerung.neu = True
+                beginn = beginn or zeit
+            offen.append(len(stoerung.vorgaenge))
+            stoerung.vorgaenge.append((anfrage, "keine Antwort"))
+        elif t.art == "AboAntwort" and offen:
+            stelle = offen.pop(0)
+            stoerung.vorgaenge[stelle] = (stoerung.vorgaenge[stelle][0], _ergebnis(t.wurzel))
+    if beginn is None:
+        return
+    grenze = max(beginn, letzte) + ERNEUERUNG_FRIST
+    stoerung.daten_ab = next(
+        (z for z, t in eigene if t.art == "DatenAbrufenAntwort" and beginn <= z <= grenze),
+        None,
+    )
+
+
+def bewerte_stoerungen(
+    ereignisse: list[Werkzeugereignis], telegramme: list[Telegramm]
+) -> list[Stoerung]:
+    """Störungen (`stoerungen`) mit den VDV-Abo-Telegrammen dazu – für W2, Liste, Zeitleiste."""
+    ergebnis = []
+    for gruppe in stoerungen(ereignisse):
+        stoerung = Stoerung(gruppe)
+        _vdv_abo(stoerung, telegramme)
+        ergebnis.append(stoerung)
+    return ergebnis
 
 
 def fasse_zusammen(
-    ereignisse: list[Werkzeugereignis], fahrten: list[Fahrt], namen: Mapping[str, str]
+    ereignisse: list[Werkzeugereignis],
+    fahrten: list[Fahrt],
+    namen: Mapping[str, str],
+    telegramme: list[Telegramm] | None = None,
 ) -> list[WerkzeugGruppe]:
     """Abo-Störungen, Zuordnungsfehler je Linie (über die genannte Fahrt), Inhaltsfehler."""
     abo = [
         WerkzeugZeile(
-            "Abo-Störung" if ist_stoerung(g) else "Abo-Ereignis",
-            f"{g[0].dienst or '–'}: {beschreibe_stoerung(g)}",
-            ist_stoerung(g),
-            g,
+            s.art,
+            f"{s.dienst or '–'}: {s.beschreibung}",
+            s.fehler and not s.erneuerung,
+            s.ereignisse,
         )
-        for g in stoerungen(ereignisse)
+        for s in bewerte_stoerungen(ereignisse, telegramme or [])
     ]
     je_linie: dict[str, dict[tuple[str, str], WerkzeugZeile]] = {}
     inhalt: dict[str, WerkzeugZeile] = {}
@@ -400,7 +561,7 @@ def pruefe_werkzeug(
     namen: Mapping[str, str],
     schema_befunde: list[Befund],
 ) -> list[Befund]:
-    """W1 Zuordnungsfehler (je Fahrt einmal), W2 Abo-Störung, W3 Inhaltsfehler laut Werkzeug."""
+    """W1 Zuordnungsfehler (je Fahrt einmal), W2 Abo-Störung/-Erneuerung, W3 Inhaltsfehler."""
     if not ereignisse:
         return []
     anker = _Anker(telegramme)
@@ -425,11 +586,12 @@ def pruefe_werkzeug(
                 if ort:
                     text = f"{was} in der Datendrehscheibe nicht zugeordnet – {W1_URSACHE}"
                     befunde.append(Befund("W1", WARNUNG, text, *ort))
-    for gruppe in stoerungen(ereignisse):
-        telegramm = anker.davor(gruppe[0].zeit, gruppe[0].dienst)
-        if not ist_stoerung(gruppe) or telegramm is None:
+    for stoerung in bewerte_stoerungen(ereignisse, telegramme):
+        telegramm = anker.davor(stoerung.ereignisse[0].zeit, stoerung.dienst)
+        if not stoerung.fehler or telegramm is None:
             continue
-        befunde.append(Befund("W2", WARNUNG, stoerung_text(gruppe), telegramm.nummer))
+        schwere = HINWEIS if stoerung.erneuerung else WARNUNG
+        befunde.append(Befund("W2", schwere, stoerung.text, telegramm.nummer))
     mit_schemafehler = {b.telegramm for b in schema_befunde}
     for e in sortiere([e for e in ereignisse if e.art == "CONTENT_ERROR"]):
         telegramm = anker.davor(e.zeit, e.dienst)
