@@ -2,7 +2,9 @@
 
 REF-AUS liefert je Linie und Richtung einen `Linienfahrplan` mit `SollFahrt`en und `SollHalt`en
 (Sollzeiten, Steig). Der Abgleich läuft nur, wenn der Mitschnitt REF-AUS enthält, und nur für die
-Betriebstage, für die REF-AUS vorliegt. Kapitel siehe docs/pruefregeln.md.
+Betriebstage, für die REF-AUS vorliegt. Ist-Fahrten ohne Soll-Fahrt werden nur innerhalb des
+Zeitfensters der REF-AUS (frühester bis spätester Start ihrer Soll-Fahrten) als fehlend gemeldet.
+Kapitel siehe docs/pruefregeln.md.
 """
 
 from __future__ import annotations
@@ -177,6 +179,52 @@ def _pruefe_halte(fahrt: Fahrt, soll: SollFahrt) -> list[Befund]:
     return befunde
 
 
+def _zeitfenster(sollfahrten: dict[str, SollFahrt]) -> dict[str, tuple[datetime, datetime]]:
+    """Je Betriebstag frühester und spätester Start der Soll-Fahrten aus REF-AUS.
+
+    Das Fenster folgt dem Inhalt der REF-AUS, nicht ihrem Empfangszeitpunkt: wann und für welchen
+    Zeitraum ein Datenlieferant REF-AUS schickt, ist je Anbindung verschieden.
+    """
+    starts: dict[str, list[datetime]] = defaultdict(list)
+    for soll in sollfahrten.values():
+        if soll.start is not None:
+            starts[soll.betriebstag].append(soll.start)
+    fenster: dict[str, tuple[datetime, datetime]] = {}
+    for tag, zeiten in starts.items():
+        einheitlich = [z for z in zeiten if _vergleichbar(z, zeiten[0])]
+        fenster[tag] = (min(einheitlich), max(einheitlich))
+    return fenster
+
+
+def fenstertext(fenster: tuple[datetime, datetime]) -> str:
+    """„04:05–23:50“, über Mitternacht mit Datum: „09.12. 04:05–10.12. 00:10“."""
+    von, bis = fenster
+    if von.date() == bis.date():
+        return f"{von:%H:%M}–{bis:%H:%M}"
+    return f"{von:%d.%m. %H:%M}–{bis:%d.%m. %H:%M}"
+
+
+def _ist_start(fahrt: Fahrt) -> datetime | None:
+    """Start der Ist-Fahrt: Startzeit aus FahrtStartEnde, sonst erste Zeit eines Ist-Halts."""
+    for _, ist_fahrt in fahrt.ist_fahrten:
+        zeit = lies_zeit(_text(ist_fahrt, "FahrtRef/FahrtStartEnde/Startzeit"))
+        if zeit is not None:
+            return zeit
+    for _, ist_fahrt in fahrt.ist_fahrten:
+        for halt in ist_fahrt.iter("{*}IstHalt"):
+            zeit = lies_zeit(_text(halt, "Abfahrtszeit")) or lies_zeit(_text(halt, "Ankunftszeit"))
+            if zeit is not None:
+                return zeit
+    return None
+
+
+def _im_fenster(start: datetime | None, fenster: tuple[datetime, datetime] | None) -> bool:
+    """Unbekannter Start oder unvergleichbare Zeiten zählen als „im Fenster“ (wie bisher)."""
+    if start is None or fenster is None or not _vergleichbar(start, fenster[0]):
+        return True
+    return fenster[0] <= start <= fenster[1]
+
+
 def pruefe_soll_ist(
     fahrten: list[Fahrt],
     sollfahrten: dict[str, SollFahrt],
@@ -189,6 +237,8 @@ def pruefe_soll_ist(
     tage = sorted({s.betriebstag for s in sollfahrten.values()})
     befunde: list[Befund] = []
     ohne_ref: dict[str, list[Fahrt]] = defaultdict(list)
+    ausserhalb: dict[str, list[Fahrt]] = defaultdict(list)
+    fenster = _zeitfenster(sollfahrten)
     gemeldet = set()
     for fahrt in fahrten:
         if not fahrt.ist_fahrten:
@@ -203,6 +253,9 @@ def pruefe_soll_ist(
         if fahrt.betriebstag not in tage:
             ohne_ref[fahrt.betriebstag].append(fahrt)
             continue
+        if not _im_fenster(_ist_start(fahrt), fenster.get(fahrt.betriebstag)):
+            ausserhalb[fahrt.betriebstag].append(fahrt)
+            continue
         nummer, ist_fahrt = fahrt.ist_fahrten[0]
         text = (
             f"Ist-Fahrt {fahrt.fahrt} ({fahrt.betriebstag}) fehlt in REF-AUS – "
@@ -215,6 +268,15 @@ def pruefe_soll_ist(
         text = (
             f"{anzahl} vom Betriebstag {tag} ohne REF-AUS-Daten (REF-AUS liegt nur für "
             f"{', '.join(tage)} vor) – nicht abgleichbar"
+        )
+        befunde.append(Befund("C10", HINWEIS, text, nummer, _zeile(ist_fahrt)))
+    for tag, liste in sorted(ausserhalb.items()):
+        nummer, ist_fahrt = liste[0].ist_fahrten[0]
+        anzahl = f"{len(liste)} Ist-Fahrt{'en' if len(liste) != 1 else ''}"
+        text = (
+            f"{anzahl} vom Betriebstag {tag} {'starten' if len(liste) != 1 else 'startet'} "
+            f"außerhalb des Zeitfensters der REF-AUS ({fenstertext(fenster[tag])}) – "
+            "nicht abgleichbar"
         )
         befunde.append(Befund("C10", HINWEIS, text, nummer, _zeile(ist_fahrt)))
     if anfang is None or ende is None:

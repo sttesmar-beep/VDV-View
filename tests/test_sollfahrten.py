@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 from tests.test_fahrtregeln import TAG, csv_zeile, halt, ist_fahrt
 from vdv_view.analyse import Analyse, analysiere
 from vdv_view.pruefung import HINWEIS, WARNUNG
 from vdv_view.schemas import SchemaVerzeichnis
-from vdv_view.sollfahrten import sammle_sollfahrten
+from vdv_view.sollfahrten import fenstertext, sammle_sollfahrten
 
 NAME = "Groß-Gerau \"Süd\" 50% & Co; 'x'"
 
@@ -115,6 +116,30 @@ def test_ohne_ref_fuer_den_betriebstag_nur_hinweis(tmp_path: Path) -> None:
     ]
 
 
+def test_ist_ohne_soll_nur_im_zeitfenster_der_ref_aus(tmp_path: Path) -> None:
+    """Das Fenster ergibt sich aus den Startzeiten der Soll-Fahrten, nicht aus dem Empfang."""
+    mittag = soll_halt("A", "12:00") + soll_halt("C", "12:10")
+    analyse = pruefe(
+        ("02:00", ref(soll_fahrt(halte=STANDARD), soll_fahrt("9#L1", halte=mittag))),
+        ("08:50", ist_fahrt(fahrt="6#L1", start=("A", "06:00", "C", "06:20"))),
+        ("08:51", ist_fahrt(fahrt="7#L1", start=("A", "11:00", "C", "11:20"))),
+        ("08:52", ist_fahrt(fahrt="8#L1", start=("A", "14:00", "C", "14:20"))),
+        ("08:53", ist_fahrt(fahrt="5#L1", start=("A", "12:00", "C", "12:20"))),  # Grenze
+        ("08:55", ist_fahrt(halte=IST)),
+        ("09:30", ist_fahrt(halte=IST)),
+        tmp_path=tmp_path,
+    )
+    assert c10(analyse) == [
+        (WARNUNG, "Ist-Fahrt 5#L1 (2026-01-15) fehlt in REF-AUS – keine Soll-Fahrt dazu"),
+        (WARNUNG, "Ist-Fahrt 7#L1 (2026-01-15) fehlt in REF-AUS – keine Soll-Fahrt dazu"),
+        (
+            HINWEIS,
+            "2 Ist-Fahrten vom Betriebstag 2026-01-15 starten außerhalb des Zeitfensters der "
+            "REF-AUS (10:00–12:00) – nicht abgleichbar",
+        ),
+    ]
+
+
 def test_halte_und_sollzeiten(tmp_path: Path) -> None:
     ist = halt("A", "10:00") + halt("X", "10:03") + halt("B", "10:07")  # C fehlt, X extra, B später
     analyse = pruefe(
@@ -151,3 +176,11 @@ def test_c9_schweigt_wenn_beide_fahrten_eine_soll_fahrt_haben(tmp_path: Path) ->
     # Gegenprobe: nur eine hat eine Soll-Fahrt – C9 bleibt (dazu C10 für die andere)
     eine = pruefe(("02:00", ref(soll_fahrt("1#L1", STANDARD))), *zeilen, tmp_path=tmp_path)
     assert sorted(b.regel for b in eine.befunde if b.regel in ("C9", "C10")) == ["C10", "C9", "C9"]
+
+
+def test_zeitfenster_ueber_mitternacht_mit_datum() -> None:
+    von = datetime(2026, 1, 15, 4, 5, tzinfo=UTC)
+    assert fenstertext((von, von.replace(hour=23, minute=50))) == "04:05–23:50"
+    assert fenstertext((von, von.replace(day=16, hour=0, minute=10))) == (
+        "15.01. 04:05–16.01. 00:10"
+    )

@@ -113,7 +113,13 @@ des Halts mit deren Status. Gegenprobe (MITBUS): ohne `Geschaetzt` als abgeschlo
 C10 (`sollfahrten.py`) läuft nur, wenn der Mitschnitt REF-AUS (`Linienfahrplan`/`SollFahrt`) enthält;
 eine spätere Lieferung derselben Fahrt ersetzt die frühere. Zuordnung über FahrtBezeichner und
 Betriebstag. Ist-Fahrten von Betriebstagen ohne REF-AUS ergeben einen Sammelhinweis je Tag statt
-Warnungen. „Nie gemeldet“ nur, wenn der Start der Soll-Fahrt im Mitschnitt liegt und der Mitschnitt
+Warnungen. „Fehlt in REF-AUS“ nur, wenn der Start der Ist-Fahrt (Startzeit aus `FahrtStartEnde`,
+sonst erste Halt-Zeit) im Zeitfenster der REF-AUS liegt: frühester bis spätester Start ihrer
+Soll-Fahrten je Betriebstag (über Mitternacht mit Datum angezeigt). Maßgeblich ist der Inhalt der
+REF-AUS, nicht ihr Empfangszeitpunkt, denn wann ein Lieferant REF-AUS schickt, ist je Anbindung
+verschieden. Fahrten außerhalb ergeben einen Sammelhinweis je Tag; Fahrten mit Soll-Fahrt werden immer
+verglichen. Gegenprobe 9.12. 09:30 (Fenster 09.12. 04:05–10.12. 00:10): 2 Warnungen für Fahrten ab
+03:50 und 04:03 werden zum Hinweis; RMS-RBL, 8.12. 16:41 und RTV2 unverändert. „Nie gemeldet“ nur, wenn der Start der Soll-Fahrt im Mitschnitt liegt und der Mitschnitt
 mindestens 10 min danach weiterläuft. Halte: Ist-Halt nicht im Soll (Warnung), Soll-Halt in keiner
 Meldung (Hinweis, Teilmeldungen nennen nicht immer alle Halte), Sollzeit anders als REF-AUS (Warnung;
 bei Ringlinien zählt der zeitlich nächste Soll-Halt). Je Fahrt wird jede Abweichung einmal gemeldet.
