@@ -49,12 +49,14 @@ from vdv_view.pruefung import (
     Befund,
     BefundGruppe,
     gruppiere,
+    kennzeichne_versionsbefunde,
     pruefe_doppel,
     pruefe_fachregeln,
     pruefe_lesbarkeit,
     pruefe_plausibilitaet,
     pruefe_schema,
     pruefe_vermerke,
+    vermutete_version,
 )
 from vdv_view.regelkatalog import katalog
 from vdv_view.schemas import SchemaVerzeichnis, VersionsErgebnis, erkenne_version
@@ -329,6 +331,8 @@ def analysiere(
         )
     a1 = pruefe_lesbarkeit(telegramme)
     a2 = pruefe_schema(telegramme, verzeichnis, ergebnis.version)
+    a2 = kennzeichne_versionsbefunde(a2, verzeichnis, ergebnis.version)
+    ergebnis.verdacht = vermutete_version(a2)
     befunde = pruefe_doppel(alle) + a1 + a2 + pruefe_vermerke(telegramme, a2)
     befunde += pruefe_fachregeln(telegramme)
     befunde += pruefe_plausibilitaet(telegramme)

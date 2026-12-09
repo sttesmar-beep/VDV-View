@@ -46,15 +46,16 @@
 {% endif %}
 
 {% set vb = analyse.version %}
-{% if vb.besser %}
+{% if vb.empfehlung %}
 <div class="meldung fehler versionswarnung" role="alert">
   <strong>Die gewählte VDV-Version passt wahrscheinlich nicht zu den Daten.</strong>
-  Mit {{ vb.version }} sind nur {{ '%.0f'|format(vb.quote[vb.version] * 100) }} % der Stichprobe
+  {% if vb.besser %}Mit {{ vb.version }} sind nur {{ '%.0f'|format(vb.quote[vb.version] * 100) }} % der Stichprobe
   ({{ vb.probe }} Telegramme) schemagültig, mit {{ vb.besser }} {{ '%.0f'|format(vb.quote[vb.besser] * 100) }} %.
-  Die Schemafehler unten sind dann größtenteils Scheinfehler.
+  {% else %}Die meisten Schemabefunde betreffen Elemente, die es in {{ vb.version }} nicht gibt, wohl aber ab {{ vb.verdacht }}.
+  {% endif %}Die Schemafehler unten sind dann größtenteils Scheinfehler.
   <form class="inline" action="/analyse/{{ analyse.kennung }}/version" method="post">
-    <input type="hidden" name="version" value="{{ vb.besser }}">
-    <button type="submit">Neu prüfen mit {{ vb.besser }}</button>
+    <input type="hidden" name="version" value="{{ vb.empfehlung }}">
+    <button type="submit">Neu prüfen mit {{ vb.empfehlung }}</button>
   </form>
 </div>
 {% endif %}

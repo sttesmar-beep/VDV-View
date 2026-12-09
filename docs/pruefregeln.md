@@ -35,6 +35,11 @@ Die Zuordnung zu älteren Versionen wird beim Umsetzen jeder Regel in der jeweil
 | A3 | Prüfvermerke des Überwachungswerkzeugs werden übernommen und mit A2 abgeglichen | Hinweis | alle | umgesetzt (mit Test) |
 | A4 | Doppelt protokollierte Telegramme (gleiche Zeit wie im Mitschnitt mit allen Nachkommastellen, gleiche Richtung, gleicher Dienst, byte-gleicher Inhalt) werden nur einmal geprüft; Sammelhinweis | Hinweis | alle | umgesetzt (mit Test) |
 
+A2 bei falscher Version: Meldet der XML-Prüfer ein unerwartetes Element, das die geprüfte Version gar
+nicht deklariert, eine andere geladene Version aber schon, endet der Befund mit „… gibt es in X nicht,
+erst ab Y: VDV-Version prüfen“ (`pruefung.kennzeichne_versionsbefunde`). Gegenprobe RMS-RBL-Mitschnitt
+gegen 2.3.2b: alle 9586 A2-Befunde so gekennzeichnet (BetreiberID, DatenVersionID, MitRealZeiten); mit
+der erkannten Version 2015a 0 A2-Befunde.
 Meldungen von A2 werden ins Deutsche übersetzt (`meldungen.py`); die Originalmeldung des
 XML-Prüfers steht als Tooltip daneben. Prüfvermerke (A3) werden ebenso verständlich angezeigt
 („Zeile 6: In „StatusAntwort“ fehlt das Pflicht-Unterelement DatenVersionID.“), Original als

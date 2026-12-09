@@ -9,7 +9,7 @@ Regeltexte sind eigene Zusammenfassungen; Kapitel siehe docs/pruefregeln.md.
 from __future__ import annotations
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -18,7 +18,7 @@ from lxml import etree
 
 from vdv_view.einlesen import Telegramm, lies_zeit
 from vdv_view.meldungen import uebersetze, vermerk_lesbar
-from vdv_view.schemas import SchemaVerzeichnis
+from vdv_view.schemas import VERSIONEN, SchemaVerzeichnis
 
 FEHLER = "Fehler"
 WARNUNG = "Warnung"
@@ -103,6 +103,58 @@ def pruefe_schema(
                 )
             )
     return befunde
+
+
+_UNERWARTET = re.compile(r"Element '(?:\{[^}]*\})?([^']+)': This element is not expected")
+
+
+def kennzeichne_versionsbefunde(
+    befunde: list[Befund], verzeichnis: SchemaVerzeichnis, version: str
+) -> list[Befund]:
+    """A2: „Element nicht erlaubt“ für ein Element, das die geprüfte Version gar nicht kennt, eine
+    andere geladene Version aber schon – vermutlich falsche Version, kein Fehler der Daten."""
+    if not version or not befunde:
+        return befunde
+    eigene = verzeichnis.elemente(version)
+    andere = [v for v in verzeichnis.nutzbare_versionen() if v != version]
+    ergebnis = []
+    for befund in befunde:
+        treffer = _UNERWARTET.search(befund.original)
+        name = treffer.group(1) if treffer else ""
+        if name and name not in eigene:
+            kennen = [v for v in andere if name in verzeichnis.elemente(v)]
+            if kennen:
+                neuer = [v for v in kennen if VERSIONEN.index(v) > VERSIONEN.index(version)]
+                wo = f"erst ab {neuer[0]}" if neuer else f"nur in {', '.join(kennen)}"
+                text = (
+                    f"{befund.text} – „{name}“ gibt es in {version} nicht, {wo}: VDV-Version prüfen"
+                )
+                befund = Befund(
+                    befund.regel,
+                    befund.schwere,
+                    text,
+                    befund.telegramm,
+                    befund.zeile,
+                    befund.original,
+                )
+        ergebnis.append(befund)
+    return ergebnis
+
+
+# Nachkontrolle der Version: so viele A2-Befunde, davon die Mehrheit „VDV-Version prüfen“
+VERDACHT_MIN = 5
+_ERST_AB = re.compile(r"gibt es in \S+ nicht, erst ab (\S+): VDV-Version prüfen$")
+
+
+def vermutete_version(befunde: list[Befund]) -> str:
+    """Version, die die meisten als „VDV-Version prüfen“ gekennzeichneten A2-Befunde nennen –
+    nur wenn es mindestens VERDACHT_MIN sind und sie die Mehrheit der A2-Befunde bilden."""
+    a2 = [b for b in befunde if b.regel == "A2"]
+    ab = Counter(m.group(1) for b in a2 if (m := _ERST_AB.search(b.text)))
+    markiert = sum(ab.values())
+    if markiert < VERDACHT_MIN or markiert * 2 < len(a2):
+        return ""
+    return ab.most_common(1)[0][0]
 
 
 def pruefe_vermerke(telegramme: list[Telegramm], schema_befunde: list[Befund]) -> list[Befund]:

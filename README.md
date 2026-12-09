@@ -155,8 +155,15 @@ kommen Anzeiger (wie die Übersicht) und Abfahrten (je Abfahrt letzte Meldung un
 dazu, mit Abo-Ablauf das Blatt Kommunikation (Antwortzeiten, Status-Takt, Lücken, Neustarts). Zeiten in
 Ortszeit; alle Tabellen mit Filter und fixierter Kopfzeile.
 
-Die VDV-Version wird erkannt (Vorgabe > Prüfvermerk > Probe gegen alle Schemas; bei Gleichstand
-die älteste, strengste). Im Ergebnis lässt sie sich umstellen. Ergebnisse liegen nur im
+Die VDV-Version wird erkannt: Vorgabe > `XSDVersionID` aus AboAnfrage/AboAntwort > Prüfvermerk > Probe
+gegen alle Schemas. Die Probe (bis 200 Telegramme) verteilt sich gleichmäßig auf alle Telegrammarten, damit
+auch Antworten vertreten sind; es gewinnt die höchste Quote gültiger Telegramme, bei Gleichstand die
+Version mit weniger Fehlermeldungen, danach die älteste (strengste). Nach der vollen Prüfung warnt die
+Seite zusätzlich, wenn die Mehrheit der A2-Befunde (mindestens 5) auf eine andere Version deutet und diese
+in der Probe nicht schlechter abschneidet. Im Ergebnis lässt sie sich umstellen. Kennt die geprüfte Version ein Element
+gar nicht, das eine andere Version kennt, endet der A2-Befund mit „… gibt es in 2.3.2b nicht, erst ab 2015a:
+VDV-Version prüfen“. Der Mängelbericht nennt Version und Grund (erkannt, von Hand gewählt, Prüfvermerk)
+und warnt oben, wenn eine andere Version deutlich mehr Telegramme gültig macht. Ergebnisse liegen nur im
 Arbeitsspeicher (die letzten 5).
 
 Einstellungen (optional, als Umgebungsvariablen, siehe `.env.beispiel`):
