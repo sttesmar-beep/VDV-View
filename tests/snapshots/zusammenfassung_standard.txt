@@ -12,10 +12,9 @@ Befunde Fehler: 14
 Befunde Warnung: 11
 Befunde Hinweis: 5
 Gruppe: Fehler B3 2× IstAnkunftPrognoseStatus=Unbekannt, aber IstAnkunftPrognose gesendet
+Gruppe: Fehler C2 2× Linie L3: Prognose springt zurück
 Gruppe: Fehler C4 2× FahrtStartEnde geändert: Startzeit 2026-01-15T23:44:25+01:00 → 2026-01-15T23:46:36+01:00, Endzeit 2026-01-15T23:51:25+01:00 → 2026-01-15T23:54:36+01:00
 Gruppe: Fehler C4 2× FahrtStartEnde geändert: Startzeit 2026-01-15T23:47:49+01:00 → 2026-01-15T23:56:58+01:00, EndHaltID 9000402 → 9000403, Endzeit 2026-01-15T23:49:49+01:00 → 2026-01-16T00:07:58+01:00
-Gruppe: Fehler C2 1× Prognose springt zurück: Weg_100% ; & Co 23:50:26+01:00 → Hauptbahnhof 23:48:26+01:00 (−120 s)
-Gruppe: Fehler C2 1× Prognose springt zurück: Ölmühle/Süd ÄÖÜ äöü ß 00:05:59+01:00 → Markt 'Alt' "Mitte" 00:04:59+01:00 (−60 s)
 Gruppe: Fehler C4 1× FahrtStartEnde geändert: Startzeit 2026-01-15T22:48:49Z → 2026-01-15T22:44:56Z, EndHaltID 9000105 → 9000103, Endzeit 2026-01-15T23:02:49Z → 2026-01-15T22:50:56Z
 Gruppe: Fehler C4 1× FahrtStartEnde geändert: Startzeit 2026-01-15T23:45:26+01:00 → 2026-01-15T23:51:59+01:00, EndHaltID 9000203 → 9000205, Endzeit 2026-01-15T23:51:26+01:00 → 2026-01-16T00:07:59+01:00
 Gruppe: Fehler C4 1× FahrtStartEnde geändert: Startzeit 2026-01-15T23:46:36+01:00 → 2026-01-15T23:44:25+01:00, Endzeit 2026-01-15T23:54:36+01:00 → 2026-01-15T23:51:25+01:00

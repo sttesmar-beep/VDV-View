@@ -186,9 +186,10 @@ def test_c9_zwei_fahrten_mit_gleichem_start(tmp_path: Path) -> None:
     assert kurz(analyse) == [("C9", WARNUNG), ("C9", WARNUNG)]
     texte = sorted(b.text for b in c_befunde(analyse))
     assert texte[0].startswith(
-        "Gleicher Start wie Fahrt 402#50S: Linie 50S ab A um 2026-01-15T10:00"
+        "Gleicher Start und gleiches Ende wie Fahrt 402#50S: Linie 50S ab A um 2026-01-15T10:00:00"
+        "+01:00 bis C um 2026-01-15T10:20"
     )
-    assert texte[1].startswith("Gleicher Start wie Fahrt 403#50S")
+    assert texte[1].startswith("Gleicher Start und gleiches Ende wie Fahrt 403#50S")
 
 
 def test_ohne_zeiten_und_ohne_fahrten(tmp_path: Path) -> None:
@@ -266,15 +267,34 @@ def test_c9_je_linie_eine_gruppe(tmp_path: Path) -> None:
     c9 = [g for g in analyse.gruppen if g.regel == "C9"]
     assert [(g.text, g.anzahl) for g in c9] == [
         (
-            "Linie 50S: gleicher Start wie eine andere Fahrt – zwei Ist-Fahrten für eine "
-            "Soll-Fahrt (oder Verstärker)?",
+            "Linie 50S: gleicher Start und gleiches Ende wie eine andere Fahrt – zwei Ist-Fahrten "
+            "für eine Soll-Fahrt (oder Verstärker)?",
             4,
         )
     ]
     # die Einzelbefunde behalten ihren Text mit der Fahrt
     assert sorted(b.text.split(":")[0] for b in c9[0].befunde) == [
-        "Gleicher Start wie Fahrt 402#50S",
-        "Gleicher Start wie Fahrt 403#50S",
-        "Gleicher Start wie Fahrt 404#50S",
-        "Gleicher Start wie Fahrt 405#50S",
+        "Gleicher Start und gleiches Ende wie Fahrt 402#50S",
+        "Gleicher Start und gleiches Ende wie Fahrt 403#50S",
+        "Gleicher Start und gleiches Ende wie Fahrt 404#50S",
+        "Gleicher Start und gleiches Ende wie Fahrt 405#50S",
     ]
+
+
+def test_c9_nur_bei_gleichem_ende(tmp_path: Path) -> None:
+    analyse = pruefe(
+        ("09:00", ist_fahrt(fahrt="1#7", linie="7", start=("A", "10:00", "C", "10:20"))),
+        # gleicher Start, anderes Ende (Halt bzw. Zeit): Linienvariante, kein C9
+        ("09:01", ist_fahrt(fahrt="2#7", linie="7", start=("A", "10:00", "D", "10:20"))),
+        ("09:02", ist_fahrt(fahrt="3#7", linie="7", start=("A", "10:00", "C", "10:25"))),
+        tmp_path=tmp_path,
+    )
+    assert kurz(analyse) == []
+    # Gegenprobe: gleiches Ende – C9 für beide
+    doppelt = pruefe(
+        ("09:00", ist_fahrt(fahrt="1#7", linie="7", start=("A", "10:00", "C", "10:20"))),
+        ("09:01", ist_fahrt(fahrt="4#7", linie="7", start=("A", "10:00", "C", "10:20"))),
+        tmp_path=tmp_path,
+    )
+    assert kurz(doppelt) == [("C9", WARNUNG), ("C9", WARNUNG)]
+    assert "bis C um 2026-01-15T10:20" in c_befunde(doppelt)[0].text

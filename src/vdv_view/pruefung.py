@@ -429,13 +429,27 @@ def pruefe_plausibilitaet(telegramme: list[Telegramm]) -> list[Befund]:
     return befunde
 
 
-# Befunde, deren Text je eine Fahrt nennt, werden je Linie zu einer Gruppe: Regel → (Muster, Text)
+# Befunde, deren Text je eine Fahrt nennt, werden je Linie zu einer Gruppe: Regel → (Muster, Text);
+# der Text darf Gruppen des Musters verwenden (\1, siehe re.Match.expand)
 JE_LINIE: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
+    "C2": ((re.compile(r"^Prognose springt zurück: "), "Prognose springt zurück"),),
+    "C8": (
+        (
+            re.compile(r"^Fahrt verstummt \d+ min vor dem geplanten Ende"),
+            "Fahrt verstummt vor dem geplanten Ende",
+        ),
+    ),
+    "C12": (
+        (
+            re.compile(r"^(\w+)-Zeit liegt nach dem Empfang des Telegramms: "),
+            r"\1-Zeit liegt nach dem Empfang des Telegramms",
+        ),
+    ),
     "C9": (
         (
-            re.compile(r"^Gleicher Start wie Fahrt "),
-            "gleicher Start wie eine andere Fahrt – zwei Ist-Fahrten für eine Soll-Fahrt "
-            "(oder Verstärker)?",
+            re.compile(r"^Gleicher Start und gleiches Ende wie Fahrt "),
+            "gleicher Start und gleiches Ende wie eine andere Fahrt – zwei Ist-Fahrten für eine "
+            "Soll-Fahrt (oder Verstärker)?",
         ),
     ),
     "C10": (
@@ -457,8 +471,8 @@ def gruppentext(befund: Befund, linie: str | None) -> str:
     """Text der Befundgruppe: je Linie zusammengefasst (siehe JE_LINIE) oder der Befundtext."""
     if linie is not None:
         for regex, text in JE_LINIE.get(befund.regel, ()):
-            if regex.search(befund.text):
-                return f"Linie {linie or '–'}: {text}"
+            if treffer := regex.search(befund.text):
+                return f"Linie {linie or '–'}: {treffer.expand(text)}"
     return befund.text
 
 

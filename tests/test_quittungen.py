@@ -109,8 +109,12 @@ def test_quittung_ohne_vermerk_abgelehnt(datei: Path) -> None:
 
 
 def test_quittung_fuer_gruppe_je_linie(datei: Path) -> None:
-    a = Befund("C9", WARNUNG, "Gleicher Start wie Fahrt 2#363: Linie 363 um 10:00", 1)
-    b = Befund("C9", WARNUNG, "Gleicher Start wie Fahrt 1#363: Linie 363 um 10:00", 2)
+    a = Befund(
+        "C9", WARNUNG, "Gleicher Start und gleiches Ende wie Fahrt 2#363: Linie 363 um 10:00", 1
+    )
+    b = Befund(
+        "C9", WARNUNG, "Gleicher Start und gleiches Ende wie Fahrt 1#363: Linie 363 um 10:00", 2
+    )
     gruppe = BefundGruppe("C9", WARNUNG, "Linie 363: gleicher Start wie eine andere Fahrt", (a, b))
     q = Quittungen(datei)
     assert q.zu_gruppe(gruppe) is None

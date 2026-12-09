@@ -129,7 +129,7 @@ Befundmuster, ob es weg, neu oder geblieben ist. Befunde gelten als gleich, wenn
 5 Prüfungen im Speicher.
 
 **Befundliste**: eine aufklappbare Zeile je Regel (schwerste zuerst) mit Kurzbeschreibung und Anzahl;
-darin die Befundgruppen. C9 und fahrtbezogene C10-Befunde sind je Linie zusammengefasst
+darin die Befundgruppen. C2, C8, C9, C12 und fahrtbezogene C10-Befunde sind je Linie zusammengefasst
 („Linie 363: …“), die Einzelbefunde mit Telegramm und Perlenschnur aufklappbar. Filter über der Liste:
 Suche (Text, Linie, Fahrt, Halt), Regel, Schwere, „Quittierte ausblenden“; die Einstellung und die
 aufgeklappten Regeln bleiben für die Sitzung erhalten.

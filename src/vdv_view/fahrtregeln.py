@@ -254,28 +254,33 @@ def _pruefe_steig(fahrt: Fahrt, halte: list[Halt]) -> list[Befund]:
 def _pruefe_doppelte_fahrten(
     fahrten: list[Fahrt], sollfahrten: Mapping[str, SollFahrt]
 ) -> list[Befund]:
-    """C9: Je Soll-Fahrt höchstens eine Ist-Fahrt – ersatzweise über Linie, Start und Startzeit.
+    """C9: Je Soll-Fahrt höchstens eine Ist-Fahrt – ersatzweise über Linie, Start und Ende (Halt und
+    Zeit); gleicher Start mit anderem Ende ist eine Linienvariante, keine Doppelung.
 
     Hat jede der Ist-Fahrten ihre eigene Soll-Fahrt in REF-AUS, ist es keine Doppelung.
     """
-    gruppen: dict[tuple[str, str, str], list[tuple[Fahrt, int, etree._Element]]] = defaultdict(list)
+    Schluessel = tuple[str, str, str, str, str]
+    gruppen: dict[Schluessel, list[tuple[Fahrt, int, etree._Element]]] = defaultdict(list)
     for fahrt in fahrten:
         for nummer, ist_fahrt in fahrt.ist_fahrten:
             element = _kind(ist_fahrt, "FahrtRef/FahrtStartEnde")
             start = _text(element, "StartHaltID") if element is not None else None
             zeit = _text(element, "Startzeit") if element is not None else None
             if element is not None and start and zeit:
-                gruppen[(fahrt.linie, start, zeit)].append((fahrt, nummer, element))
+                ende = _text(element, "EndHaltID") or ""
+                endzeit = _text(element, "Endzeit") or ""
+                gruppen[(fahrt.linie, start, zeit, ende, endzeit)].append((fahrt, nummer, element))
                 break  # erste Meldung mit FahrtStartEnde zählt
     befunde = []
-    for (linie, start, zeit), eintraege in sorted(gruppen.items()):
+    for (linie, start, zeit, ende, endzeit), eintraege in sorted(gruppen.items()):
         kennungen = sorted({f.fahrt for f, _, _ in eintraege})
         if len(kennungen) < 2 or all(f.schluessel in sollfahrten for f, _, _ in eintraege):
             continue
         for fahrt, nummer, element in eintraege:
             andere = ", ".join(k for k in kennungen if k != fahrt.fahrt)
             text = (
-                f"Gleicher Start wie Fahrt {andere}: Linie {linie or '–'} ab {start} um {zeit} – "
+                f"Gleicher Start und gleiches Ende wie Fahrt {andere}: Linie {linie or '–'} "
+                f"ab {start} um {zeit} bis {ende or '–'} um {endzeit or '–'} – "
                 "zwei Ist-Fahrten für eine Soll-Fahrt (oder Verstärker)?"
             )
             befunde.append(Befund("C9", WARNUNG, text, nummer, _zeile(element)))

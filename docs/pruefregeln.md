@@ -93,10 +93,13 @@ C8 meldet nur, wenn der Mitschnitt mindestens 15 min über das geplante Fahrtend
 letzte Meldung mindestens 10 min vor dem geplanten Ende liegt (mit kleineren Schwellen ergab die Probe
 an echten Mitschnitten 42 bzw. 17 meist scheinbare Treffer). Der C8-Text zeigt Ortszeit, weil Telegramm-
 zeiten (+01:00) und Mitschnittzeiten (UTC) sonst gemischt erscheinen. C9 ohne REF-AUS als Ersatz: gleiche Linie, gleicher StartHalt und
-gleiche Startzeit bei verschiedenen Fahrtkennungen; nur Warnung, weil Verstärkerfahrten so aussehen können.
+gleiche Startzeit sowie gleicher EndHalt und gleiche Endzeit bei verschiedenen Fahrtkennungen; nur Warnung,
+weil Verstärkerfahrten so aussehen können. Gleicher Start mit anderem Ende ist eine Linienvariante (Probe
+RTV2-Mitschnitt: von 14 Paaren mit gleichem Start endeten 13 anders, nur 1 echte Doppelung).
 Enthält der Mitschnitt REF-AUS und hat jede dieser Ist-Fahrten ihre eigene Soll-Fahrt, entfällt C9 (keine
 Doppelung); fehlt einer die Soll-Fahrt, bleibt C9 und C10 nennt die Fahrt ohne Soll. In der Befundliste
-werden C9 und die fahrtbezogenen C10-Befunde je Linie zu einer Gruppe zusammengefasst.
+werden C2, C8, C9, C12 und die fahrtbezogenen C10-Befunde je Linie zu einer Gruppe zusammengefasst
+(Muster in `pruefung.JE_LINIE`).
 C11: „vorbei“ ist jeder Halt der Perlenschnur vor dem letzten Halt, der irgendwann `Real` war.
 Abgeschlossen ist ein Halt, wenn irgendeine Meldung für ihn `Real` oder `Geschaetzt` (ohne Stopp
 vorbei) meldet; Halte mit `Durchfahrt` oder `FaelltAus` zählen nicht. Befund an der letzten Meldung
