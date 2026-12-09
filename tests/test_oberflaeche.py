@@ -49,10 +49,17 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         seite.click("button[type=submit]")
         seite.wait_for_url("**/analyse/**")
         assert seite.locator("h1").inner_text() == "Prüfergebnis"
+        # Reiter: Fahrten ist vorgewählt, die anderen Bereiche sind ausgeblendet
+        assert seite.locator("section#fahrten").is_visible()
+        assert seite.locator("section#befunde").is_hidden()
+        assert seite.locator(".reiterleiste a.aktiv").get_attribute("data-reiter") == "fahrten"
         with seite.expect_download() as herunterladen:
             seite.click("text=Als Excel herunterladen")
         assert herunterladen.value.suggested_filename.endswith(".xlsx")
         # Arten, Kommunikation, Status, Linien, Fahrten – dazu je Regel eine Befundtabelle
+        seite.click(".reiterleiste a[data-reiter=befunde]")
+        sync_api.expect(seite.locator("section#fahrten")).to_be_hidden()
+        assert seite.url.endswith("#befunde")
         regeln = seite.locator("#befundliste details.regelblock")
         assert regeln.count() >= 1 and seite.locator("#befundfilter").is_visible()
         assert seite.locator(".liste").count() == 5 + regeln.count()
@@ -62,6 +69,8 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         seite.screenshot(path=SCREENSHOT_ORDNER / "pruefergebnis.png", full_page=True)
 
         # Fahrten nach roten Perlen sortieren (absteigend): Fahrt 3#L1 mit B3-Fehler zuerst
+        seite.click(".reiterleiste a[data-reiter=fahrten]")
+        sync_api.expect(seite.locator("section#fahrten")).to_be_visible()
         rot = seite.locator("#fahrtentabelle th[title='Halte: Fehler']")
         rot.click()
         rot.click()
@@ -97,6 +106,8 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         sync_api.expect(zeilen).to_have_count(6)  # Zurücksetzen wirkt nach dem Ereignis
 
         # Befundfilter: Regel wählen, Schwere abwählen, Suche ohne Treffer, zurücksetzen
+        seite.click(".reiterleiste a[data-reiter=befunde]")
+        sync_api.expect(seite.locator("section#befunde")).to_be_visible()
         bloecke = seite.locator("#befundliste details.regelblock:visible")
         alle = bloecke.count()
         assert alle >= 2
@@ -117,14 +128,19 @@ def test_startseite_im_browser(laufende_app: str) -> None:
         sync_api.expect(bloecke).to_have_count(alle)
 
         # Perlenschnur einer Fahrt öffnen (Fahrt mit Folgemeldung und Ist-Zeiten)
+        seite.click(".reiterleiste a[data-reiter=fahrten]")
+        sync_api.expect(seite.locator("section#fahrten")).to_be_visible()
         seite.locator("#fahrtentabelle a").first.click()
         seite.wait_for_url("**/fahrt/**")
         assert seite.locator(".perlenschnur .halt").count() == 6
         seite.locator(".perlenschnur details summary").first.click()
         seite.screenshot(path=SCREENSHOT_ORDNER / "perlenschnur.png", full_page=True)
         seite.go_back()
+        sync_api.expect(seite.locator("section#fahrten")).to_be_visible()  # Zurück: gleicher Reiter
 
-        # Telegramm mit Befund öffnen (Regel aufklappen)
+        # Telegramm mit Befund öffnen (Regel aufklappen); die Kachel „Fehler“ führt zu den Befunden
+        seite.click(".kacheln a.kachel:has-text('Fehler')")
+        sync_api.expect(seite.locator("section#befunde")).to_be_visible()
         seite.locator("#befundliste details.regelblock > summary").first.click()
         seite.locator(".befunde a:visible").first.click()
         seite.wait_for_url("**/telegramm/**")
@@ -156,6 +172,7 @@ def test_test_anzeiger_im_browser(laufende_app: str) -> None:
         seite.fill("#text", text)
         seite.click("button[type=submit]")
         seite.wait_for_url("**/analyse/**")
+        seite.click(".reiterleiste a[data-reiter=anzeiger]")
         seite.click("#anzeigertabelle a:text-is('11')")
         seite.wait_for_url("**/anzeiger/11")
         tafel = seite.locator("#tafel")

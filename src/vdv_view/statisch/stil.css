@@ -257,7 +257,7 @@ pre.rohzeilen .rot { color: var(--fehler); font-weight: 600; }
 
 /* Zeitleiste */
 .zeitleiste { width: 100%; height: auto; display: block; margin: 0.5rem 0 1rem; background: #fff; border: 1px solid #d6dae1; border-radius: 8px; padding: 0.4rem; box-sizing: border-box; }
-.zeitleiste .spurname, .zeitleiste .achse { font-size: 9px; fill: #59636e; }
+.zeitleiste .spurname, .zeitleiste .achse { font-size: 12px; fill: #59636e; }
 .zeitleiste .grundlinie { stroke: #d6dae1; stroke-width: 0.5; }
 .zeitleiste .balken { fill: #4c8bd9; }
 .zeitleiste a:hover .balken, .zeitleiste a:focus .balken { fill: #0b4ea2; }
@@ -316,3 +316,36 @@ ul.knapp { margin: 0; padding-left: 1rem; }
 tr.nicht-zugeordnet > td:first-child { box-shadow: inset 4px 0 0 var(--fehler); }
 .sprungmarken { margin: 0.75rem 0; }
 p.weiter { margin-top: 1.5rem; }
+/* Ergebnisseite mit Reitern (reiter.js); ohne JavaScript stehen alle Bereiche untereinander */
+main.breit { max-width: 110rem; }
+.reiterleiste { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 1rem 0 0.5rem; padding: 0.4rem 0 0; background: var(--hintergrund); border-bottom: 2px solid var(--linie); }
+.reiterleiste a { padding: 0.45rem 0.9rem; border-radius: 6px 6px 0 0; color: var(--text); text-decoration: none; font-weight: 550; border: 1px solid transparent; border-bottom: 0; margin-bottom: -2px; }
+.reiterleiste a:hover { background: var(--flaeche); }
+.reiterleiste a.aktiv { background: var(--flaeche); border-color: var(--linie); border-bottom: 2px solid var(--flaeche); color: var(--akzent); }
+.reiterleiste .anzahl { display: inline-block; min-width: 1.4em; padding: 0 0.35em; border-radius: 999px; background: var(--hintergrund); color: var(--gedaempft); font-size: 0.8rem; text-align: center; font-variant-numeric: tabular-nums; }
+.reiterleiste a.aktiv .anzahl { background: var(--hinweis-flaeche); color: var(--akzent); }
+.reiterleiste .anzahl.schlecht { background: var(--fehler-flaeche); color: var(--fehler); }
+.js section.reiter { display: none; }
+.js section.reiter.aktiv { display: block; }
+section.reiter, section.reiter [id] { scroll-margin-top: 3.5rem; }
+.js .reitertitel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+section.reiter > h2:first-of-type { margin-top: 1rem; }
+.reiter .liste thead th { top: 2.9rem; }
+.tabellenrahmen { overflow: auto; max-height: 78vh; border: 1px solid var(--linie); border-radius: 6px; background: var(--flaeche); }
+.tabellenrahmen .liste thead th { top: 0; z-index: 1; }
+a.kachel { color: inherit; text-decoration: none; }
+a.kachel:hover, a.kachel:focus-visible { border-color: var(--akzent); }
+/* Erklärung zu Überschriften: kleines i, Text bei Zeigen oder Fokus */
+.erklaerung { position: relative; display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 1px solid var(--gedaempft); color: var(--gedaempft); font: italic 600 0.75rem/1 Georgia, serif; vertical-align: 0.15em; cursor: help; }
+.erklaerung:hover::after, .erklaerung:focus::after { content: attr(data-text); position: absolute; left: 0; top: 1.5rem; z-index: 10; width: max-content; max-width: 32rem; padding: 0.5rem 0.7rem; background: var(--text); color: #fff; border-radius: 6px; font: 400 0.85rem/1.4 system-ui, sans-serif; white-space: normal; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
+/* Zweitrangige Knöpfe: blau nur für die Hauptaktion */
+button.zweit { background: var(--flaeche); color: var(--akzent); border-color: var(--linie); }
+button.zweit:hover { border-color: var(--akzent); filter: none; }
+details.berichtsform { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 0.5rem 1rem; margin: 0.5rem 0 1rem; }
+details.berichtsform > summary { cursor: pointer; font-weight: 600; color: var(--akzent); }
+details.berichtsform[open] > summary { margin-bottom: 0.5rem; }
+/* RMV-Reiter */
+.aktionen { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; margin: 0.5rem 0; }
+.rmv-kacheln { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+.rmv-kachel .wert { font-size: 1.8rem; }
+.rmv-kachel .info { color: var(--gedaempft); font-size: 0.82rem; margin: 0.4rem 0; }

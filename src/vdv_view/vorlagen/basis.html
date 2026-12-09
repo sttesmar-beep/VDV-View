@@ -6,6 +6,7 @@
   <title>{% block titel %}VDV-View{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('statisch', path='symbol.svg') }}">
   <link rel="stylesheet" href="{{ url_for('statisch', path='stil.css') }}">
+  <script src="{{ url_for('statisch', path='reiter.js') }}"></script>
 </head>
 <body>
   <header class="kopf">
@@ -13,7 +14,7 @@
     {% block navigation %}{% endblock %}
     <span class="version">Version {{ version }}</span>
   </header>
-  <main>
+  <main class="{% block hauptklasse %}{% endblock %}">
     {% block inhalt %}{% endblock %}
   </main>
   <script src="{{ url_for('statisch', path='tabelle.js') }}" defer></script>

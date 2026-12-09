@@ -1,7 +1,9 @@
 {# Zeitleiste als SVG: je Dienst Säulen (Telegramme je Abschnitt), Befunde in Schwerefarbe, Ereignisse des
    Überwachungswerkzeugs (rot bei Fehlern), Neustarts als Linien.
    Klick auf eine Säule öffnet das erste Telegramm des Abschnitts. #}
-{% set B = 5 %}{% set L = 64 %}{% set H = 30 %}
+{# Säulenbreite so, dass die Grafik mindestens 1100 Einheiten breit ist: sonst vergrößert der Browser
+   kurze Mitschnitte (wenige Säulen) samt Schrift auf die ganze Breite. #}
+{% set L = 64 %}{% set H = 30 %}{% set B = [5, (1100 / z.abschnitte)|round(1, 'floor')]|max %}
 {% set breite = L + z.abschnitte * B %}
 {% set W = 20 if z.werkzeug else 0 %}
 {% set hoehe = (z.spuren|length) * H + 20 + W + 18 %}

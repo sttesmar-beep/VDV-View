@@ -1,67 +1,23 @@
 {% extends "basis.html" %}
 {% block titel %}Prüfergebnis – VDV-View{% endblock %}
-{% block navigation %}<a href="/">Neue Prüfung</a>{% endblock %}
+{% block navigation %}<a href="/">Neue Prüfung</a> <a href="/rmv">RMV-Probleme</a>{% endblock %}
+{% block hauptklasse %}breit{% endblock %}
 {% block inhalt %}
+{% macro erklaerung(text) %}<span class="erklaerung" tabindex="0" role="note" aria-label="Erklärung: {{ text }}" data-text="{{ text }}">i</span>{% endmacro %}
 {% set z = analyse.zaehler_schwere %}
-<div class="titelzeile"><h1>Prüfergebnis</h1><a class="knopf" href="/analyse/{{ analyse.kennung }}/excel" download>Als Excel herunterladen</a></div>
+{% set mit_rmv = analyse.rt or analyse.rt_probleme or analyse.rt_aenderungen %}
+{% set k = analyse.kommunikation %}
+<div class="titelzeile"><div><h1>Prüfergebnis</h1><span class="gedaempft">{% for e in analyse.eingaben %}{{ e.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if analyse.zeitraum %} · {{ analyse.zeitraum[0]|ortszeit('%d.%m.%Y %H:%M') }} – {{ analyse.zeitraum[1]|ortszeit('%H:%M') }}{% endif %}</span></div><a class="knopf" href="/analyse/{{ analyse.kennung }}/excel" download>Als Excel herunterladen</a></div>
 
 <section class="kacheln" aria-label="Übersicht">
-  <div class="kachel"><span class="wert">{{ analyse.telegramme|length }}</span><span class="name">Telegramme</span></div>
-  <div class="kachel"><span class="wert">{{ analyse.gueltige_telegramme }}</span><span class="name">schemagültig</span></div>
-  <div class="kachel {{ 'schlecht' if z['Fehler'] else 'gut' }}"><span class="wert">{{ z['Fehler'] }}</span><span class="name">Fehler</span></div>
-  <div class="kachel"><span class="wert">{{ z['Warnung'] }}</span><span class="name">Warnungen</span></div>
-  <div class="kachel"><span class="wert">{{ z['Hinweis'] }}</span><span class="name">Hinweise</span></div>
-  <div class="kachel"><span class="wert">{{ analyse.fahrten|length }}</span><span class="name">Fahrten</span></div>
-  {% if analyse.fahrten %}{% set g = analyse.gesamt_quote %}<div class="kachel" title="{{ g.real + g.prognose }} von {{ g.halte }} Halten mit Prognose oder Ist-Zeit"><span class="wert">{{ '%.0f'|format(g.quote * 100) }} %</span><span class="name">Halte mit Echtzeit</span></div>{% endif %}
+  <a class="kachel" href="#kommunikation"><span class="wert">{{ analyse.telegramme|length }}</span><span class="name">Telegramme</span></a>
+  <a class="kachel" href="#uebersicht"><span class="wert">{{ analyse.gueltige_telegramme }}</span><span class="name">schemagültig</span></a>
+  <a class="kachel {{ 'schlecht' if z['Fehler'] else 'gut' }}" href="#befunde"><span class="wert">{{ z['Fehler'] }}</span><span class="name">Fehler</span></a>
+  <a class="kachel" href="#befunde"><span class="wert">{{ z['Warnung'] }}</span><span class="name">Warnungen</span></a>
+  <a class="kachel" href="#befunde"><span class="wert">{{ z['Hinweis'] }}</span><span class="name">Hinweise</span></a>
+  <a class="kachel" href="#fahrten"><span class="wert">{{ analyse.fahrten|length }}</span><span class="name">Fahrten</span></a>
+  {% if analyse.fahrten %}{% set g = analyse.gesamt_quote %}<a class="kachel" href="#linien" title="{{ g.real + g.prognose }} von {{ g.halte }} Halten mit Prognose oder Ist-Zeit"><span class="wert">{{ '%.0f'|format(g.quote * 100) }} %</span><span class="name">Halte mit Echtzeit</span></a>{% endif %}
 </section>
-
-<table class="eigenschaften">
-  <tr><th scope="row">Eingabe</th><td>{% for e in analyse.eingaben %}{{ e.name }} <span class="gedaempft">({{ e.format }}, {{ e.zeichensatz }}, {{ e.telegramme|length }} Telegramme)</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
-  <tr><th scope="row">Zeitraum</th><td>{% if analyse.zeitraum %}{{ analyse.zeitraum[0]|ortszeit }} – {{ analyse.zeitraum[1]|ortszeit }}{% else %}–{% endif %}</td></tr>
-  <tr><th scope="row">VDV-Version</th><td>
-    <strong>{{ analyse.version.version or '–' }}</strong> <span class="gedaempft">{{ analyse.version.grund }}</span>
-    {% if analyse.version.version in analyse.version.passend and analyse.version.passend|length > 1 %}<br><span class="gedaempft">ebenso passend: {{ analyse.version.passend|join(', ') }}</span>{% endif %}
-    <form class="inline" action="/analyse/{{ analyse.kennung }}/version" method="post">
-      <label for="version">Andere Version:</label>
-      <select id="version" name="version">
-        <option value="">automatisch</option>
-        {% for v in versionen %}<option value="{{ v }}" {{ 'selected' if v == analyse.version.version }}>{{ v }}</option>{% endfor %}
-      </select>
-      <button type="submit">Neu prüfen</button>
-    </form>
-  </td></tr>
-  {% if analyse.namen_info %}<tr><th scope="row">Haltestellennamen</th><td>{{ analyse.namen_info }}</td></tr>{% endif %}
-  {% if analyse.zhv_info %}<tr><th scope="row">Haltestellenverzeichnis</th><td>{{ analyse.zhv_info }}</td></tr>{% endif %}
-  <tr id="rtstatistik"><th scope="row">RMV-Echtzeitstatistik</th><td>
-    {% if analyse.rt or analyse.rt_probleme or analyse.rt_aenderungen %}{% set rf = analyse.rmv_fahrten %}
-    {% if analyse.rt %}{% set n = rf|selectattr('treffer')|list|length %}Verspätungen: {{ analyse.rt.info }}{% if n %} – <a href="#rtfahrten">{{ n }} Fahrt{{ 'en' if n != 1 }} ansehen</a>{% endif %}<br>{% endif %}
-    {% if analyse.rt_probleme %}{% set n = rf|selectattr('problem')|list|length %}Nicht gefundene Fahrten: {{ analyse.rt_probleme.info }} – <a href="#rtprobleme">alle {{ analyse.rt_probleme.eintraege|length }} ansehen</a>{% if n %}, <a href="#rtfahrten">{{ n }} im Mitschnitt</a>{% endif %}<br>{% endif %}
-    {% if analyse.rt_aenderungen %}{% set n = rf|selectattr('arten')|list|length %}Ausfälle/Zusatzfahrten: {{ analyse.rt_aenderungen.info }}{% if n %} – <a href="#rtfahrten">{{ n }} Fahrt{{ 'en' if n != 1 }} ansehen</a>{% endif %}<br>{% endif %}
-    {% if rf %}<a href="#rtfahrten">RMV-Abgleich je Fahrt ({{ rf|length }})</a> · <a href="/rmv">alle RMV-Probleme ohne Mitschnitt</a>{% endif %}
-    {% else %}<span class="gedaempft">nicht abgeglichen – holt die RMV-Seiten „Verspätungen“, „Nicht gefundene Fahrten“ und „Ausfälle/Zusatzfahrten“: Verspätung je Fahrt (R1, R2), Fahrten/Halte, die die RMV nicht zuordnen kann (R3, R4), Ausfall und Zusatzfahrt (R5, R6); sinnvoll für einen Mitschnitt von eben</span>{% endif %}
-    {% if analyse.rt_fehler %}<div class="hinweise rmv-fehler" role="alert">{{ analyse.rt_fehler }}</div>{% endif %}
-    <form class="inline" action="/analyse/{{ analyse.kennung }}/rtstatistik" method="post">
-      <button type="submit">RMV-Echtzeitstatistik {{ 'neu holen' if analyse.rt or analyse.rt_probleme or analyse.rt_aenderungen else 'holen' }}</button>
-    </form>
-    {% if analyse.rt and analyse.rt.fehlt_im_mitschnitt %}
-    <details><summary>{{ analyse.rt.fehlt_im_mitschnitt|length }} RMV-Fahrt{{ 'en' if analyse.rt.fehlt_im_mitschnitt|length != 1 }} der Quelle{{ 'n' if analyse.rt.quellen|length != 1 }} {{ analyse.rt.quellen|map('first')|join(', ') }} {{ 'fehlt' if analyse.rt.fehlt_im_mitschnitt|length == 1 else 'fehlen' }} im Mitschnitt</summary>
-      <ul>{% for r in analyse.rt.fehlt_im_mitschnitt %}<li>{{ r.linie }} · {{ r.kennung }} · {{ r.aktuell }} min · nächster Halt {{ r.halt_name }} ({{ r.art }} {{ r.zeit|ortszeit('%H:%M') }})</li>{% endfor %}</ul>
-    </details>
-    {% endif %}
-  </td></tr>
-  <tr><th scope="row">Dauer</th><td>{{ '%.1f'|format(analyse.dauer_sekunden) }} s</td></tr>
-</table>
-{% if andere %}
-<form class="vergleichsform" id="vergleichsform" method="get" action="/vergleich">
-  <input type="hidden" name="nachher" value="{{ analyse.kennung }}">
-  <label>Mit früherer Prüfung vergleichen
-    <select name="vorher">
-      {% for a in andere %}<option value="{{ a.kennung }}">{% for e in a.eingaben %}{{ e.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if a.zeitraum %} ({{ a.zeitraum[0]|ortszeit('%d.%m. %H:%M') }}–{{ a.zeitraum[1]|ortszeit('%H:%M') }}){% endif %} – {{ a.befunde|length }} Befunde</option>{% endfor %}
-    </select>
-  </label>
-  <button type="submit">Vergleichen</button>
-</form>
-{% endif %}
 
 {% set vb = analyse.version %}
 {% if vb.empfehlung %}
@@ -82,76 +38,132 @@
 <ul class="meldung warnung">{% for h in analyse.hinweise %}<li>{{ h }}</li>{% endfor %}</ul>
 {% endif %}
 
-<h2>Telegramme nach Art</h2>
-<table class="liste">
-  <thead><tr><th>Dienst</th><th>Art</th><th class="zahl">Anzahl</th></tr></thead>
-  <tbody>{% for dienst, art, anzahl in analyse.arten %}<tr><td>{{ dienst }}</td><td>{{ art }}</td><td class="zahl">{{ anzahl }}</td></tr>{% endfor %}</tbody>
+<nav class="reiterleiste" aria-label="Bereiche des Prüfergebnisses" data-standard="{{ 'fahrten' if analyse.fahrten else 'befunde' }}">
+  <a href="#uebersicht" data-reiter="uebersicht">Übersicht</a>
+  <a href="#fahrten" data-reiter="fahrten">Fahrten <span class="anzahl">{{ analyse.fahrten|length }}</span></a>
+  <a href="#befunde" data-reiter="befunde">Befunde <span class="anzahl{{ ' schlecht' if z['Fehler'] }}">{{ analyse.befunde|length }}</span></a>
+  <a href="#rmv" data-reiter="rmv">RMV{% if analyse.rmv_fahrten %} <span class="anzahl">{{ analyse.rmv_fahrten|length }}</span>{% endif %}</a>
+  <a href="#kommunikation" data-reiter="kommunikation">Kommunikation</a>
+  {% if analyse.anzeiger %}<a href="#anzeiger" data-reiter="anzeiger">DFI <span class="anzahl">{{ analyse.anzeiger|length }}</span></a>{% endif %}
+</nav>
+
+<section class="reiter" id="uebersicht" aria-label="Übersicht">
+<h2 class="reitertitel">Übersicht</h2>
+<table class="eigenschaften">
+  <tr><th scope="row">Eingabe</th><td>{% for e in analyse.eingaben %}{{ e.name }} <span class="gedaempft">({{ e.format }}, {{ e.zeichensatz }}, {{ e.telegramme|length }} Telegramme)</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
+  <tr><th scope="row">Zeitraum</th><td>{% if analyse.zeitraum %}{{ analyse.zeitraum[0]|ortszeit }} – {{ analyse.zeitraum[1]|ortszeit }}{% else %}–{% endif %}</td></tr>
+  <tr><th scope="row">VDV-Version</th><td>
+    <strong>{{ analyse.version.version or '–' }}</strong> <span class="gedaempft">{{ analyse.version.grund }}</span>
+    {% if analyse.version.version in analyse.version.passend and analyse.version.passend|length > 1 %}<br><span class="gedaempft">ebenso passend: {{ analyse.version.passend|join(', ') }}</span>{% endif %}
+    <form class="inline" action="/analyse/{{ analyse.kennung }}/version" method="post">
+      <label for="version">Andere Version:</label>
+      <select id="version" name="version">
+        <option value="">automatisch</option>
+        {% for v in versionen %}<option value="{{ v }}" {{ 'selected' if v == analyse.version.version }}>{{ v }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="zweit">Neu prüfen</button>
+    </form>
+  </td></tr>
+  {% if analyse.namen_info %}<tr><th scope="row">Haltestellennamen</th><td>{{ analyse.namen_info }}</td></tr>{% endif %}
+  {% if analyse.zhv_info %}<tr><th scope="row">Haltestellenverzeichnis</th><td>{{ analyse.zhv_info }}</td></tr>{% endif %}
+  <tr><th scope="row">RMV-Echtzeitstatistik</th><td>{% if mit_rmv %}abgeglichen{% if analyse.rt and analyse.rt.statistik.stand %} (Stand {{ analyse.rt.statistik.stand|ortszeit('%d.%m. %H:%M') }}){% endif %} – <a href="#rmv">Ergebnis im Reiter RMV</a>{% else %}<span class="gedaempft">nicht abgeglichen –</span> <a href="#rmv">im Reiter RMV holen</a>{% endif %}</td></tr>
+  <tr><th scope="row">Dauer</th><td>{{ '%.1f'|format(analyse.dauer_sekunden) }} s</td></tr>
 </table>
+{% if andere %}
+<form class="vergleichsform" id="vergleichsform" method="get" action="/vergleich">
+  <input type="hidden" name="nachher" value="{{ analyse.kennung }}">
+  <label>Mit früherer Prüfung vergleichen
+    <select name="vorher">
+      {% for a in andere %}<option value="{{ a.kennung }}">{% for e in a.eingaben %}{{ e.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if a.zeitraum %} ({{ a.zeitraum[0]|ortszeit('%d.%m. %H:%M') }}–{{ a.zeitraum[1]|ortszeit('%H:%M') }}){% endif %} – {{ a.befunde|length }} Befunde</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="zweit">Vergleichen</button>
+</form>
+{% endif %}
 
 {% if analyse.zeitleiste %}
-<h2 id="zeitleiste-titel">Zeitleiste <span class="gedaempft">– Telegramme je {{ analyse.zeitleiste.minuten }} min und Dienst (Ortszeit), darunter Befunde in Schwerefarbe{% if analyse.zeitleiste.werkzeug %} und Ereignisse des Werkzeugs (rot = Fehler){% endif %}; senkrechte Linie = Neustart des Partners oder Abo-Störung; Klick öffnet das Telegramm</span></h2>
+<h2 id="zeitleiste-titel">Zeitleiste {{ erklaerung('Telegramme je ' ~ analyse.zeitleiste.minuten ~ ' min und Dienst (Ortszeit), darunter Befunde in Schwerefarbe' ~ (' und Ereignisse des Werkzeugs (rot = Fehler)' if analyse.zeitleiste.werkzeug else '') ~ '; senkrechte Linie = Neustart des Partners oder Abo-Störung; Klick öffnet das Telegramm') }}</h2>
 {% with z = analyse.zeitleiste, kennung = analyse.kennung %}{% include "_zeitleiste.html" %}{% endwith %}
 {% endif %}
 
-{% if analyse.rmv_fahrten %}
-<h2 id="rtfahrten">RMV-Abgleich je Fahrt <span class="gedaempft">({{ analyse.rmv_fahrten|length }}) – Fahrten des Mitschnitts, zu denen eine RMV-Seite etwas meldet: Wert der RMV, Wert im Mitschnitt, Problem (Regeln R1–R6)</span></h2>
-<table class="liste sortierbar" id="rtfahrtentabelle">
-  <thead><tr><th>Linie</th><th>Fahrt</th><th>RMV: Verspätung</th><th>Mitschnitt dort</th><th>RMV: Zuordnung</th><th>RMV: Kennzeichen</th><th>Problem</th></tr></thead>
+{% if analyse.fahrten %}
+<h2 id="linien">Echtzeit je Linie {{ erklaerung('Anteil der Halte, deren letzte Meldung eine Prognose oder Ist-Zeit enthält') }}</h2>
+<table class="liste sortierbar" id="linientabelle">
+  <thead><tr><th>Linie</th><th class="zahl">Fahrten</th><th class="zahl">ohne Echtzeit</th><th class="zahl">Halte</th>
+  <th class="zahl perlenspalte" title="Halte: Ist-Zeit (Real)" aria-label="Halte: Ist-Zeit (Real)"><span class="perle real"></span></th>
+  <th class="zahl perlenspalte" title="Halte: Prognose" aria-label="Halte: Prognose"><span class="perle prognose"></span></th>
+  <th class="zahl perlenspalte" title="Halte: nur Soll" aria-label="Halte: nur Soll"><span class="perle soll"></span></th>
+  <th class="zahl">Echtzeit</th></tr></thead>
   <tbody>
-  {% for z in analyse.rmv_fahrten %}{% set t = z.treffer %}{% set p = z.problem %}
-  <tr data-rmv="{{ z.marken|join(' ') }}">
-    <td>{{ z.fahrt.linie }}</td>
-    <td><a href="/analyse/{{ analyse.kennung }}/fahrt/{{ z.seite }}">{{ z.fahrt.fahrt }}</a></td>
-    <td data-wert="{{ t.rmv.aktuell if t else -1 }}">{% if t %}<span class="rt-wert {{ 'anders' if t.auffaellig else 'gleich' }}">RMV {{ t.rmv.aktuell }} min</span> <span class="gedaempft">(max. {{ t.rmv.maximal }} min) · nächster Halt {{ t.rmv.halt_name }} ({{ t.rmv.art }} {{ t.rmv.zeit|ortszeit('%H:%M') }})</span>{% else %}<span class="gedaempft">nicht in der Verspätungsseite</span>{% endif %}</td>
-    <td data-wert="{{ t.mitschnitt_min if t and t.mitschnitt_min is not none else -1 }}">{% if t %}{% if t.mitschnitt_min is not none %}Mitschnitt {{ t.mitschnitt_min }} min{% else %}<span class="gedaempft">ohne Prognose</span>{% endif %} <span class="gedaempft">{% if t.halt_id %}am Halt {{ t.halt_id }}{% else %}(Halt nicht zugeordnet){% endif %}{% if t.abweichung is not none %} · Abweichung {{ t.abweichung }} min{% endif %}</span>{% else %}–{% endif %}</td>
-    <td>{% if p %}<a href="#rtprobleme">{% if p.problem.gematcht %}<span class="marke-schwere hinweis">zugeordnet trotz Problem</span>{% else %}<span class="marke-schwere warnung">nicht zugeordnet</span>{% endif %}</a> <span class="gedaempft">{{ p.problem.meldung }}{% for r in p.problem.markiert %} · {{ r.text }}{% endfor %}</span>{% else %}–{% endif %}</td>
-    <td>{% for art in z.arten %}<span class="marke-schwere {{ 'warnung' if art == 'Ausfall' else 'hinweis' }}">RMV: {{ art }}</span> {% else %}–{% endfor %}</td>
-    <td>{% if z.befunde %}<ul class="knapp">{% for b in z.befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.regel }}</span> {{ b.text }}</li>{% endfor %}</ul>{% else %}<span class="gedaempft">keins</span>{% endif %}</td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% endif %}
-
-{% if analyse.rt_probleme %}{% set rp = analyse.rt_probleme %}
-<h2 id="rtprobleme">Bei der RMV nicht zugeordnet <span class="gedaempft">– alle Fahrten der RMV-Seite „Nicht gefundene Fahrten“; Standard: nur Quellen des Mitschnitts; rot = Rohzeile, an der die Zuordnung scheitert (Regeln R3, R4)</span></h2>
-<p>{{ rp.info }}</p>
-{% with kennung = analyse.kennung, standard = 'eigen' if rp.quellen else 'alle' %}{% include "_rtprobleme.html" %}{% endwith %}
-{% endif %}
-
-{% if analyse.objekt_probleme %}
-<h2 id="objekte">Probleme je Objekt <span class="gedaempft">({{ analyse.objekt_probleme|length }}) – Halte und Linien mit Befunden (ZHV H1–H3, Zuordnungsfehler W1, Halt nicht in der Soll-Fahrt C10, RMV kann Halt nicht umschlüsseln R4), je Quelle, Regel und Objekt</span></h2>
-<table class="liste objekte" id="objekttabelle">
-  <thead><tr><th>Quelle</th><th>Regel</th><th>Typ</th><th>Objekt</th><th class="zahl">Fahrten</th><th class="zahl">Befunde</th><th>Linien</th><th>Zeitraum</th></tr></thead>
-  <tbody>
-  {% for z in analyse.objekt_probleme %}
+  {% for q in analyse.linien %}
   <tr>
-    <td>{{ z.quelle or '–' }}</td>
-    <td><span class="marke-schwere {{ z.schwere|lower }}" title="{{ z.schwere }}">{{ z.regel }}</span></td>
-    <td>{{ z.typ }}</td>
-    <td><code>{{ z.objekt }}</code>{% if z.name %}<br><span class="gedaempft">{{ z.name }}</span>{% endif %}
-      <details><summary>{{ z.befunde[0].text|truncate(80) }}</summary>
-      {% for text in z.texte %}<p>{{ text }}</p>{% endfor %}
-      <p class="gedaempft">{% for b in z.befunde[:50] %}{% set fs = analyse.fahrt_seite.get(b|id_von) %}{% if fs %}<a href="/analyse/{{ analyse.kennung }}/fahrt/{{ fs[1] }}">{{ fs[0].fahrt }}</a> {% endif %}(<a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a>){{ ', ' if not loop.last }}{% endfor %}{% if z.anzahl > 50 %} … {{ z.anzahl - 50 }} weitere{% endif %}</p>
-      </details></td>
-    <td class="zahl">{{ z.fahrten }}</td>
-    <td class="zahl">{{ z.anzahl }}</td>
-    <td>{{ z.linien|join(', ') or '–' }}</td>
-    <td>{% if z.erste %}{{ z.erste|ortszeit('%d.%m. %H:%M') }}{% if z.letzte != z.erste %} – {{ z.letzte|ortszeit('%d.%m. %H:%M') }}{% endif %}{% else %}–{% endif %}</td>
+    <td>{{ q.linie }}</td><td class="zahl">{{ q.fahrten }}</td><td class="zahl{{ ' fehlerzahl' if q.ohne_echtzeit }}">{{ q.ohne_echtzeit or '' }}</td><td class="zahl">{{ q.halte }}</td>
+    <td class="zahl">{{ q.real }}</td><td class="zahl">{{ q.prognose }}</td><td class="zahl">{{ q.soll }}</td>
+    <td class="zahl quote" data-wert="{{ '%.4f'|format(q.quote) }}"><span class="balken" aria-hidden="true"><span style="width: {{ '%.1f'|format(q.quote * 100) }}%"></span></span> {{ '%.0f'|format(q.quote * 100) }} %</td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 {% endif %}
+</section>
 
-<h2 id="befunde">Befunde</h2>
+<section class="reiter" id="fahrten" aria-label="Fahrten">
+<h2 class="reitertitel">Fahrten <span class="gedaempft">({{ analyse.fahrten|length }})</span> {{ erklaerung('Klick auf die Fahrt zeigt die Perlenschnur, Klick auf eine Spaltenüberschrift sortiert') }}</h2>
+{% if not analyse.fahrten %}
+<p class="gedaempft">Keine IstFahrt-Meldungen enthalten.</p>
+{% else %}
+{% set perlen = {'real': 'Ist-Zeit (Real)', 'prognose': 'Prognose', 'soll': 'nur Soll', 'hinweis': 'Hinweis', 'warnung': 'Warnung', 'fehler': 'Fehler'} %}
+<form class="filterleiste" id="fahrtenfilter" role="search" data-kennung="{{ analyse.kennung }}" onsubmit="return false">
+  <label>Suche <input type="search" name="suche" placeholder="Linie, Richtung oder Fahrt" autocomplete="off"></label>
+  <label>Zeigen <select name="auswahl">
+    <option value="alle">alle Fahrten</option>
+    <option value="fehler">mit Fehlern</option>
+    <option value="auffaellig">mit Fehlern oder Warnungen</option>
+    <option value="ohne-echtzeit">ohne Echtzeit (nur Soll)</option>
+    <option value="faellt-aus">fällt aus</option>
+    {% if analyse.rmv_fahrten %}<option value="rmv-auffaellig">RMV: auffällig (R1–R6)</option>
+    <option value="rmv-nicht-zugeordnet">RMV: nicht zugeordnet</option>
+    <option value="rmv-ausfall-umleitung">RMV: Ausfall/Umleitung</option>{% endif %}
+  </select></label>
+  <button type="reset" class="zweit">Filter zurücksetzen</button>
+  <span class="gedaempft" id="fahrtenzahl" aria-live="polite"></span>
+</form>
+<div class="tabellenrahmen">
+<table class="liste sortierbar" id="fahrtentabelle">
+  <thead>
+  <tr class="gruppen"><th colspan="6"></th><th colspan="6" class="gruppe">Halte je Perlenfarbe</th><th colspan="{{ 3 if analyse.rt else 2 }}"></th><th colspan="3" class="gruppe">Befunde</th><th></th></tr>
+  <tr><th>Linie</th><th>Richtung</th><th>Fahrt</th><th>Betriebstag</th><th class="zahl">Meldungen</th><th class="zahl">Halte</th>
+  {% for z, name in perlen.items() %}<th class="zahl perlenspalte" title="Halte: {{ name }}" aria-label="Halte: {{ name }}"><span class="perle {{ z }}"></span></th>{% endfor %}
+  <th>Erste Meldung</th><th>Letzte Meldung</th>{% if analyse.rt %}<th class="zahl" title="Verspätung laut RMV-Echtzeitstatistik; rot: weicht ab {{ rt_schwelle }} min vom Mitschnitt ab">RMV</th>{% endif %}<th class="zahl">Fehler</th><th class="zahl">Warn.</th><th class="zahl">Hinw.</th><th>Kennzeichen</th></tr></thead>
+  <tbody>
+  {% for f in analyse.fahrten %}
+  {% set fz = f.zaehler_schwere %}
+  <tr data-suche="{{ [f.linie, f.richtung, f.fahrt]|join(' ')|lower }}" data-fehler="{{ fz['Fehler'] }}" data-warnung="{{ fz['Warnung'] }}" data-echtzeit="{{ 1 if f.hat_echtzeit else 0 }}" data-faellt-aus="{{ 1 if f.faellt_aus else 0 }}" data-rmv="{{ analyse.rmv_marken.get(f.schluessel, '') }}">
+    <td>{{ f.linie }}</td><td>{{ f.richtung }}</td><td><a href="/analyse/{{ analyse.kennung }}/fahrt/{{ loop.index }}">{{ f.fahrt }}</a></td><td>{{ f.betriebstag }}</td>
+    <td class="zahl">{{ f.meldungen|length }}</td><td class="zahl">{{ f.zustaende.values()|sum }}</td>
+    {% for z, name in perlen.items() %}<td class="zahl perlenspalte" data-wert="{{ f.zustaende[z] }}">{% if f.zustaende[z] %}<span class="zahlperle {{ z }}" title="{{ f.zustaende[z] }} Halte: {{ name }}">{{ f.zustaende[z] }}</span>{% endif %}</td>{% endfor %}
+    <td data-wert="{{ f.erste.isoformat() if f.erste else '' }}">{{ f.erste|ortszeit('%H:%M:%S') }}</td><td data-wert="{{ f.letzte.isoformat() if f.letzte else '' }}">{{ f.letzte|ortszeit('%H:%M:%S') }}</td>
+    {% if analyse.rt %}{% set rt = analyse.rt.je_fahrt.get(f.schluessel) %}<td class="zahl" data-wert="{{ rt.rmv.aktuell if rt else -1 }}">{% if rt %}<span class="rt-wert {{ 'anders' if rt.auffaellig else 'gleich' }}" title="RMV aktuell {{ rt.rmv.aktuell }} min, max. {{ rt.rmv.maximal }} min, nächster Halt {{ rt.rmv.halt_name }} ({{ rt.rmv.art }} {{ rt.rmv.zeit|ortszeit('%H:%M') }}); Mitschnitt {{ '%d min'|format(rt.mitschnitt_min) if rt.mitschnitt_min is not none else 'ohne Prognose' }}{% if not rt.halt_id %} (Halt nicht zugeordnet){% endif %}">{{ rt.rmv.aktuell }} min</span>{% else %}<span class="gedaempft" title="nicht in der RMV-Echtzeitstatistik">–</span>{% endif %}</td>{% endif %}
+    <td class="zahl{{ ' fehlerzahl' if fz['Fehler'] }}">{{ fz['Fehler'] or '' }}</td><td class="zahl">{{ fz['Warnung'] or '' }}</td><td class="zahl">{{ fz['Hinweis'] or '' }}</td>
+    <td>{% if f.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}{% if f.zusatzfahrt %} <span class="marke-schwere hinweis">Zusatzfahrt</span>{% endif %}{% if analyse.rt_aenderungen %}{% for art in analyse.rt_aenderungen.je_fahrt.get(f.schluessel, ()) %} <span class="marke-schwere {{ 'warnung' if art == 'Ausfall' else 'hinweis' }}">RMV: {{ art }}</span>{% endfor %}{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="gedaempft" id="keine-fahrt" hidden>Keine Fahrt passt zum Filter.</p>
+{% endif %}
+</section>
+
+<section class="reiter" id="befunde" aria-label="Befunde">
+<h2 class="reitertitel">Befunde <span class="gedaempft">({{ analyse.befunde|length }})</span></h2>
 {% if quittungen and quittungen.hinweis %}<p class="meldung schlecht">{{ quittungen.hinweis }}</p>{% endif %}
 {% if not analyse.befunde %}
 <p class="meldung gut">Keine Befunde.</p>
 {% else %}
-<form class="berichtsform" id="berichtsform" method="get" action="/analyse/{{ analyse.kennung }}/bericht" target="_blank">
-  <fieldset>
-    <legend>Mängelbericht</legend>
+<details class="berichtsform">
+<summary>Mängelbericht erstellen …</summary>
+<form id="berichtsform" method="get" action="/analyse/{{ analyse.kennung }}/bericht" target="_blank">
     <p class="gedaempft">Regeln oder einzelne Befunde (Häkchen in der Tabelle) wählen – der Bericht enthält Regel, Kapitel und je Regel bis zu 5 Belege mit XML-Ausschnitt; als PDF über „Drucken“.</p>
     <div class="berichtsregeln">
     {% for regel, schwere, anzahl in analyse.regeln %}
@@ -160,8 +172,8 @@
     </div>
     <label class="berichtsanmerkung">Anmerkung (optional)<textarea name="anmerkung" rows="2" maxlength="5000"></textarea></label>
     <button type="submit">Mängelbericht erstellen</button>
-  </fieldset>
 </form>
+</details>
 {% set qs = namespace(n=0) %}{% for g in analyse.gruppen %}{% if quittungen and quittungen.zu_gruppe(g) %}{% set qs.n = qs.n + 1 %}{% endif %}{% endfor %}
 <p class="gedaempft">{{ analyse.befunde|length }} Befunde in {{ analyse.gruppen|length }} Gruppen und {{ analyse.regel_bloecke|length }} Regeln{% if qs.n %}, davon {{ qs.n }} Gruppe{{ 'n' if qs.n != 1 }} quittiert (grau){% endif %}. Klick auf eine Regel zeigt ihre Befunde. Quittieren markiert einen bekannten Mangel, z. B. „gemeldet an … am …“; die Quittung gilt auch für spätere Prüfungen (gleiche Regel, gleicher Text ohne Uhrzeiten).</p>
 <form class="filterleiste" id="befundfilter" role="search" data-kennung="{{ analyse.kennung }}" onsubmit="return false" hidden>
@@ -169,7 +181,7 @@
   <label>Regel <select name="regel"><option value="">alle Regeln</option>{% for r in analyse.regel_bloecke %}<option value="{{ r.regel }}">{{ r.regel }}</option>{% endfor %}</select></label>
   <span class="schwerewahl">{% for s in ['Fehler', 'Warnung', 'Hinweis'] %}<label><input type="checkbox" name="schwere" value="{{ s }}" checked> {{ s }}</label>{% endfor %}</span>
   <label><input type="checkbox" name="ohne_quittierte"> Quittierte ausblenden</label>
-  <button type="reset">Filter zurücksetzen</button>
+  <button type="reset" class="zweit">Filter zurücksetzen</button>
   <span class="gedaempft" id="befundzahl" aria-live="polite"></span>
 </form>
 <div id="befundliste">
@@ -196,14 +208,14 @@
     <td>{% for b in g.befunde[:8] %}<a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if g.anzahl > 8 %} …{% endif %}</td>
     <td class="quittung">{% if q %}
       <span class="vermerk">{{ q.vermerk }}</span> <span class="gedaempft">({{ q.datum_lesbar }}{% if q.ganze_regel %}, ganze Regel{% endif %})</span>
-      <form method="post" action="/analyse/{{ analyse.kennung }}/quittung/aufheben" class="quittungsform"><input type="hidden" name="regel" value="{{ q.regel }}"><input type="hidden" name="text" value="{{ q.muster }}"><button type="submit" class="klein">aufheben</button></form>
+      <form method="post" action="/analyse/{{ analyse.kennung }}/quittung/aufheben" class="quittungsform"><input type="hidden" name="regel" value="{{ q.regel }}"><input type="hidden" name="text" value="{{ q.muster }}"><button type="submit" class="klein zweit">aufheben</button></form>
     {% elif quittungen %}
       <details class="quittieren"><summary>quittieren</summary>
         <form method="post" action="/analyse/{{ analyse.kennung }}/quittung" class="quittungsform">
           <input type="hidden" name="regel" value="{{ g.regel }}"><input type="hidden" name="text" value="{{ g.text }}">
           <label>Vermerk <input type="text" name="vermerk" required maxlength="500" placeholder="gemeldet an … am …"></label>
           <label><input type="checkbox" name="ganze_regel" value="1"> für alle {{ g.regel }}-Befunde</label>
-          <button type="submit">Quittieren</button>
+          <button type="submit" class="zweit">Quittieren</button>
         </form>
       </details>
     {% endif %}</td>
@@ -217,29 +229,96 @@
 </div>
 {% endif %}
 
-{% if analyse.fahrten %}
-<h2 id="linien">Echtzeit je Linie <span class="gedaempft">– Anteil der Halte, deren letzte Meldung eine Prognose oder Ist-Zeit enthält</span></h2>
-<table class="liste sortierbar" id="linientabelle">
-  <thead><tr><th>Linie</th><th class="zahl">Fahrten</th><th class="zahl">ohne Echtzeit</th><th class="zahl">Halte</th>
-  <th class="zahl perlenspalte" title="Halte: Ist-Zeit (Real)" aria-label="Halte: Ist-Zeit (Real)"><span class="perle real"></span></th>
-  <th class="zahl perlenspalte" title="Halte: Prognose" aria-label="Halte: Prognose"><span class="perle prognose"></span></th>
-  <th class="zahl perlenspalte" title="Halte: nur Soll" aria-label="Halte: nur Soll"><span class="perle soll"></span></th>
-  <th class="zahl">Echtzeit</th></tr></thead>
+{% if analyse.objekt_probleme %}
+<h2 id="objekte">Probleme je Objekt <span class="gedaempft">({{ analyse.objekt_probleme|length }})</span> {{ erklaerung('Halte und Linien mit Befunden (ZHV H1–H3, Zuordnungsfehler W1, Halt nicht in der Soll-Fahrt C10, RMV kann Halt nicht umschlüsseln R4), je Quelle, Regel und Objekt') }}</h2>
+<table class="liste objekte" id="objekttabelle">
+  <thead><tr><th>Quelle</th><th>Regel</th><th>Typ</th><th>Objekt</th><th class="zahl">Fahrten</th><th class="zahl">Befunde</th><th>Linien</th><th>Zeitraum</th></tr></thead>
   <tbody>
-  {% for q in analyse.linien %}
+  {% for z in analyse.objekt_probleme %}
   <tr>
-    <td>{{ q.linie }}</td><td class="zahl">{{ q.fahrten }}</td><td class="zahl{{ ' fehlerzahl' if q.ohne_echtzeit }}">{{ q.ohne_echtzeit or '' }}</td><td class="zahl">{{ q.halte }}</td>
-    <td class="zahl">{{ q.real }}</td><td class="zahl">{{ q.prognose }}</td><td class="zahl">{{ q.soll }}</td>
-    <td class="zahl quote" data-wert="{{ '%.4f'|format(q.quote) }}"><span class="balken" aria-hidden="true"><span style="width: {{ '%.1f'|format(q.quote * 100) }}%"></span></span> {{ '%.0f'|format(q.quote * 100) }} %</td>
+    <td>{{ z.quelle or '–' }}</td>
+    <td><span class="marke-schwere {{ z.schwere|lower }}" title="{{ z.schwere }}">{{ z.regel }}</span></td>
+    <td>{{ z.typ }}</td>
+    <td><code>{{ z.objekt }}</code>{% if z.name %}<br><span class="gedaempft">{{ z.name }}</span>{% endif %}
+      <details><summary>{{ z.befunde[0].text|truncate(80) }}</summary>
+      {% for text in z.texte %}<p>{{ text }}</p>{% endfor %}
+      <p class="gedaempft">{% for b in z.befunde[:50] %}{% set fs = analyse.fahrt_seite.get(b|id_von) %}{% if fs %}<a href="/analyse/{{ analyse.kennung }}/fahrt/{{ fs[1] }}">{{ fs[0].fahrt }}</a> {% endif %}(<a href="/analyse/{{ analyse.kennung }}/telegramm/{{ b.telegramm }}#z{{ b.zeile }}">#{{ b.telegramm }}</a>){{ ', ' if not loop.last }}{% endfor %}{% if z.anzahl > 50 %} … {{ z.anzahl - 50 }} weitere{% endif %}</p>
+      </details></td>
+    <td class="zahl">{{ z.fahrten }}</td>
+    <td class="zahl">{{ z.anzahl }}</td>
+    <td>{{ z.linien|join(', ') or '–' }}</td>
+    <td>{% if z.erste %}{{ z.erste|ortszeit('%d.%m. %H:%M') }}{% if z.letzte != z.erste %} – {{ z.letzte|ortszeit('%d.%m. %H:%M') }}{% endif %}{% else %}–{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+</section>
+
+<section class="reiter" id="rmv" aria-label="RMV">
+<h2 class="reitertitel" id="rtstatistik">RMV-Echtzeitstatistik {{ erklaerung('Holt die RMV-Seiten „Verspätungen“, „Nicht gefundene Fahrten“ und „Ausfälle/Zusatzfahrten“: Verspätung je Fahrt (R1, R2), Fahrten/Halte, die die RMV nicht zuordnen kann (R3, R4), Ausfall und Zusatzfahrt (R5, R6). Die Seiten zeigen nur den aktuellen Stand – sinnvoll für einen Mitschnitt von eben.') }}</h2>
+<div class="aktionen">
+  <form action="/analyse/{{ analyse.kennung }}/rtstatistik" method="post">
+    <button type="submit">RMV-Echtzeitstatistik {{ 'neu holen' if mit_rmv else 'holen' }}</button>
+  </form>
+  <a href="/rmv">alle RMV-Probleme ohne Mitschnitt</a>
+</div>
+{% if analyse.rt_fehler %}<div class="hinweise rmv-fehler" role="alert">{{ analyse.rt_fehler }}</div>{% endif %}
+{% if not mit_rmv %}
+<p class="gedaempft">Nicht abgeglichen – holt die RMV-Seiten „Verspätungen“, „Nicht gefundene Fahrten“ und „Ausfälle/Zusatzfahrten“: Verspätung je Fahrt (R1, R2), Fahrten/Halte, die die RMV nicht zuordnen kann (R3, R4), Ausfall und Zusatzfahrt (R5, R6); sinnvoll für einen Mitschnitt von eben.</p>
+{% else %}{% set rf = analyse.rmv_fahrten %}
+<div class="kacheln rmv-kacheln">
+  {% if analyse.rt %}{% set n = rf|selectattr('treffer')|list|length %}{% set a = rf|selectattr('treffer')|selectattr('treffer.auffaellig')|list|length %}
+  <div class="kachel rmv-kachel{{ ' schlecht' if a }}"><span class="name">Verspätungen</span><span class="wert">{{ n }}</span><span class="name">im Mitschnitt gefunden{% if a %}, {{ a }} weich{{ 'en' if a != 1 else 't' }} ab{% endif %}</span>
+    <p class="info">{{ analyse.rt.info }}</p>{% if n %}<span><a href="#rtfahrten">{{ n }} Fahrt{{ 'en' if n != 1 }} ansehen</a></span>{% endif %}</div>
+  {% endif %}
+  {% if analyse.rt_probleme %}{% set rp = analyse.rt_probleme %}{% set n = rp.eigene_eintraege|rejectattr('problem.gematcht')|list|length %}
+  <div class="kachel rmv-kachel{{ ' schlecht' if n }}"><span class="name">Nicht gefundene Fahrten</span><span class="wert">{{ n }}</span><span class="name">der Quellen des Mitschnitts nicht zugeordnet</span>
+    <p class="info">{{ rp.info }}</p><span><a href="#rtprobleme">alle {{ rp.eintraege|length }} ansehen</a>{% set m = rf|selectattr('problem')|list|length %}{% if m %} · <a href="#rtfahrten">{{ m }} im Mitschnitt</a>{% endif %}</span></div>
+  {% endif %}
+  {% if analyse.rt_aenderungen %}{% set n = rf|selectattr('arten')|list|length %}
+  <div class="kachel rmv-kachel"><span class="name">Ausfälle/Zusatzfahrten</span><span class="wert">{{ n }}</span><span class="name">Fahrt{{ 'en' if n != 1 }} im Mitschnitt betroffen</span>
+    <p class="info">{{ analyse.rt_aenderungen.info }}</p>{% if n %}<span><a href="#rtfahrten">{{ n }} Fahrt{{ 'en' if n != 1 }} ansehen</a></span>{% endif %}</div>
+  {% endif %}
+</div>
+{% if analyse.rt and analyse.rt.fehlt_im_mitschnitt %}
+    <details><summary>{{ analyse.rt.fehlt_im_mitschnitt|length }} RMV-Fahrt{{ 'en' if analyse.rt.fehlt_im_mitschnitt|length != 1 }} der Quelle{{ 'n' if analyse.rt.quellen|length != 1 }} {{ analyse.rt.quellen|map('first')|join(', ') }} {{ 'fehlt' if analyse.rt.fehlt_im_mitschnitt|length == 1 else 'fehlen' }} im Mitschnitt</summary>
+      <ul>{% for r in analyse.rt.fehlt_im_mitschnitt %}<li>{{ r.linie }} · {{ r.kennung }} · {{ r.aktuell }} min · nächster Halt {{ r.halt_name }} ({{ r.art }} {{ r.zeit|ortszeit('%H:%M') }})</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+{% endif %}
+
+{% if analyse.rmv_fahrten %}
+<h2 id="rtfahrten">RMV-Abgleich je Fahrt <span class="gedaempft">({{ analyse.rmv_fahrten|length }})</span> {{ erklaerung('Fahrten des Mitschnitts, zu denen eine RMV-Seite etwas meldet: Wert der RMV, Wert im Mitschnitt, Problem (Regeln R1–R6)') }}</h2>
+<table class="liste sortierbar" id="rtfahrtentabelle">
+  <thead><tr><th>Linie</th><th>Fahrt</th><th>RMV: Verspätung</th><th>Mitschnitt dort</th><th>RMV: Zuordnung</th><th>RMV: Kennzeichen</th><th>Problem</th></tr></thead>
+  <tbody>
+  {% for z in analyse.rmv_fahrten %}{% set t = z.treffer %}{% set p = z.problem %}
+  <tr data-rmv="{{ z.marken|join(' ') }}">
+    <td>{{ z.fahrt.linie }}</td>
+    <td><a href="/analyse/{{ analyse.kennung }}/fahrt/{{ z.seite }}">{{ z.fahrt.fahrt }}</a></td>
+    <td data-wert="{{ t.rmv.aktuell if t else -1 }}">{% if t %}<span class="rt-wert {{ 'anders' if t.auffaellig else 'gleich' }}">RMV {{ t.rmv.aktuell }} min</span> <span class="gedaempft">(max. {{ t.rmv.maximal }} min) · nächster Halt {{ t.rmv.halt_name }} ({{ t.rmv.art }} {{ t.rmv.zeit|ortszeit('%H:%M') }})</span>{% else %}<span class="gedaempft">nicht in der Verspätungsseite</span>{% endif %}</td>
+    <td data-wert="{{ t.mitschnitt_min if t and t.mitschnitt_min is not none else -1 }}">{% if t %}{% if t.mitschnitt_min is not none %}Mitschnitt {{ t.mitschnitt_min }} min{% else %}<span class="gedaempft">ohne Prognose</span>{% endif %} <span class="gedaempft">{% if t.halt_id %}am Halt {{ t.halt_id }}{% else %}(Halt nicht zugeordnet){% endif %}{% if t.abweichung is not none %} · Abweichung {{ t.abweichung }} min{% endif %}</span>{% else %}–{% endif %}</td>
+    <td>{% if p %}<a href="#rtprobleme">{% if p.problem.gematcht %}<span class="marke-schwere hinweis">zugeordnet trotz Problem</span>{% else %}<span class="marke-schwere warnung">nicht zugeordnet</span>{% endif %}</a> <span class="gedaempft">{{ p.problem.meldung }}{% for r in p.problem.markiert %} · {{ r.text }}{% endfor %}</span>{% else %}–{% endif %}</td>
+    <td>{% for art in z.arten %}<span class="marke-schwere {{ 'warnung' if art == 'Ausfall' else 'hinweis' }}">RMV: {{ art }}</span> {% else %}–{% endfor %}</td>
+    <td>{% if z.befunde %}<ul class="knapp">{% for b in z.befunde %}<li><span class="marke-schwere {{ b.schwere|lower }}">{{ b.regel }}</span> {{ b.text }}</li>{% endfor %}</ul>{% else %}<span class="gedaempft">keins</span>{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 {% endif %}
 
-{% set k = analyse.kommunikation %}
+{% if analyse.rt_probleme %}{% set rp = analyse.rt_probleme %}
+<h2 id="rtprobleme">Bei der RMV nicht zugeordnet {{ erklaerung('Alle Fahrten der RMV-Seite „Nicht gefundene Fahrten“; vorgewählt die Quellen des Mitschnitts; rot = Rohzeile, an der die Zuordnung scheitert (Regeln R3, R4)') }}</h2>
+<p>{{ rp.info }}</p>
+{% with kennung = analyse.kennung, standard = 'eigen' if rp.quellen else 'alle' %}{% include "_rtprobleme.html" %}{% endwith %}
+{% endif %}
+</section>
+
+<section class="reiter" id="kommunikation" aria-label="Kommunikation">
+<h2 class="reitertitel">Kommunikation</h2>
 {% if k.zeilen %}
-<h2 id="kommunikation">Kommunikation <span class="gedaempft">– Anfragen und Antworten je Dienst (Regeln D1–D4); Antwortzeit = Empfang Antwort − Empfang Anfrage</span></h2>
+<h2>Anfragen und Antworten {{ erklaerung('Je Dienst und Art (Regeln D1–D4); Antwortzeit = Empfang Antwort − Empfang Anfrage') }}</h2>
 <table class="liste sortierbar" id="kommunikationstabelle">
   <thead><tr><th>Dienst</th><th>Art</th><th class="zahl">Anfragen</th><th class="zahl">Antworten</th><th class="zahl">ohne Antwort</th>
   <th class="zahl">Antwortzeit Median</th><th class="zahl">Antwortzeit max.</th></tr></thead>
@@ -271,8 +350,14 @@
 {% endif %}
 {% endif %}
 
+<h2 id="arten">Telegramme nach Art</h2>
+<table class="liste">
+  <thead><tr><th>Dienst</th><th>Art</th><th class="zahl">Anzahl</th></tr></thead>
+  <tbody>{% for dienst, art, anzahl in analyse.arten %}<tr><td>{{ dienst }}</td><td>{{ art }}</td><td class="zahl">{{ anzahl }}</td></tr>{% endfor %}</tbody>
+</table>
+
 {% if analyse.werkzeug %}
-<h2 id="werkzeug">Meldungen des Überwachungswerkzeugs <span class="gedaempft">({{ analyse.werkzeug|length }}) – Zeilen ohne VDV-XML, übersetzt und zusammengefasst: Abo-Störungen, Zuordnungsfehler der Datendrehscheibe je Linie, Inhaltsfehler; Original im Tooltip, Einzelmeldungen aufklappbar</span></h2>
+<h2 id="werkzeug">Meldungen des Überwachungswerkzeugs <span class="gedaempft">({{ analyse.werkzeug|length }})</span> {{ erklaerung('Zeilen ohne VDV-XML, übersetzt und zusammengefasst: Abo-Störungen, Zuordnungsfehler der Datendrehscheibe je Linie, Inhaltsfehler; Original im Tooltip, Einzelmeldungen aufklappbar') }}</h2>
 <table class="liste werkzeug" id="werkzeugtabelle">
   <thead><tr><th>Art</th><th>Meldung</th><th class="zahl">Anzahl</th><th>Zeitraum</th><th>Fahrten</th></tr></thead>
   {% for g in analyse.werkzeug_gruppen %}
@@ -300,9 +385,11 @@
   {% endfor %}
 </table>
 {% endif %}
+</section>
 
 {% if analyse.anzeiger %}
-<h2 id="anzeiger">Anzeiger (DFI) <span class="gedaempft">({{ analyse.anzeiger|length }}) – Abfahrten je Anzeiger; abonnierte Anzeiger ohne Abfahrten sind stumm; Klick auf den Anzeiger zeigt die Tafel</span></h2>
+<section class="reiter" id="anzeiger" aria-label="Anzeiger (DFI)">
+<h2 class="reitertitel">Anzeiger (DFI) <span class="gedaempft">({{ analyse.anzeiger|length }})</span> {{ erklaerung('Abfahrten je Anzeiger; abonnierte Anzeiger ohne Abfahrten sind stumm; Klick auf den Anzeiger zeigt die Tafel') }}</h2>
 <table class="liste sortierbar" id="anzeigertabelle">
   <thead><tr><th>Anzeiger (AZBID)</th><th>Haltestelle</th><th>Abo</th><th class="zahl">Abfahrten</th><th class="zahl">Meldungen</th>
   <th class="zahl">Ist-Anteil</th><th>erste Meldung</th><th>letzte Meldung</th>
@@ -322,49 +409,6 @@
   {% endfor %}
   </tbody>
 </table>
-{% endif %}
-
-<h2 id="fahrten">Fahrten <span class="gedaempft">({{ analyse.fahrten|length }}) – Klick auf die Fahrt zeigt die Perlenschnur, Klick auf eine Spaltenüberschrift sortiert</span></h2>
-{% if not analyse.fahrten %}
-<p class="gedaempft">Keine IstFahrt-Meldungen enthalten.</p>
-{% else %}
-{% set perlen = {'real': 'Ist-Zeit (Real)', 'prognose': 'Prognose', 'soll': 'nur Soll', 'hinweis': 'Hinweis', 'warnung': 'Warnung', 'fehler': 'Fehler'} %}
-<form class="filterleiste" id="fahrtenfilter" role="search" data-kennung="{{ analyse.kennung }}" onsubmit="return false">
-  <label>Suche <input type="search" name="suche" placeholder="Linie, Richtung oder Fahrt" autocomplete="off"></label>
-  <label>Zeigen <select name="auswahl">
-    <option value="alle">alle Fahrten</option>
-    <option value="fehler">mit Fehlern</option>
-    <option value="auffaellig">mit Fehlern oder Warnungen</option>
-    <option value="ohne-echtzeit">ohne Echtzeit (nur Soll)</option>
-    <option value="faellt-aus">fällt aus</option>
-    {% if analyse.rmv_fahrten %}<option value="rmv-auffaellig">RMV: auffällig (R1–R6)</option>
-    <option value="rmv-nicht-zugeordnet">RMV: nicht zugeordnet</option>
-    <option value="rmv-ausfall-umleitung">RMV: Ausfall/Umleitung</option>{% endif %}
-  </select></label>
-  <button type="reset">Filter zurücksetzen</button>
-  <span class="gedaempft" id="fahrtenzahl" aria-live="polite"></span>
-</form>
-<table class="liste sortierbar" id="fahrtentabelle">
-  <thead>
-  <tr class="gruppen"><th colspan="6"></th><th colspan="6" class="gruppe">Halte je Perlenfarbe</th><th colspan="{{ 3 if analyse.rt else 2 }}"></th><th colspan="3" class="gruppe">Befunde</th><th></th></tr>
-  <tr><th>Linie</th><th>Richtung</th><th>Fahrt</th><th>Betriebstag</th><th class="zahl">Meldungen</th><th class="zahl">Halte</th>
-  {% for z, name in perlen.items() %}<th class="zahl perlenspalte" title="Halte: {{ name }}" aria-label="Halte: {{ name }}"><span class="perle {{ z }}"></span></th>{% endfor %}
-  <th>Erste Meldung</th><th>Letzte Meldung</th>{% if analyse.rt %}<th class="zahl" title="Verspätung laut RMV-Echtzeitstatistik; rot: weicht ab {{ rt_schwelle }} min vom Mitschnitt ab">RMV</th>{% endif %}<th class="zahl">Fehler</th><th class="zahl">Warn.</th><th class="zahl">Hinw.</th><th>Kennzeichen</th></tr></thead>
-  <tbody>
-  {% for f in analyse.fahrten %}
-  {% set fz = f.zaehler_schwere %}
-  <tr data-suche="{{ [f.linie, f.richtung, f.fahrt]|join(' ')|lower }}" data-fehler="{{ fz['Fehler'] }}" data-warnung="{{ fz['Warnung'] }}" data-echtzeit="{{ 1 if f.hat_echtzeit else 0 }}" data-faellt-aus="{{ 1 if f.faellt_aus else 0 }}" data-rmv="{{ analyse.rmv_marken.get(f.schluessel, '') }}">
-    <td>{{ f.linie }}</td><td>{{ f.richtung }}</td><td><a href="/analyse/{{ analyse.kennung }}/fahrt/{{ loop.index }}">{{ f.fahrt }}</a></td><td>{{ f.betriebstag }}</td>
-    <td class="zahl">{{ f.meldungen|length }}</td><td class="zahl">{{ f.zustaende.values()|sum }}</td>
-    {% for z, name in perlen.items() %}<td class="zahl perlenspalte" data-wert="{{ f.zustaende[z] }}">{% if f.zustaende[z] %}<span class="zahlperle {{ z }}" title="{{ f.zustaende[z] }} Halte: {{ name }}">{{ f.zustaende[z] }}</span>{% endif %}</td>{% endfor %}
-    <td data-wert="{{ f.erste.isoformat() if f.erste else '' }}">{{ f.erste|ortszeit('%H:%M:%S') }}</td><td data-wert="{{ f.letzte.isoformat() if f.letzte else '' }}">{{ f.letzte|ortszeit('%H:%M:%S') }}</td>
-    {% if analyse.rt %}{% set rt = analyse.rt.je_fahrt.get(f.schluessel) %}<td class="zahl" data-wert="{{ rt.rmv.aktuell if rt else -1 }}">{% if rt %}<span class="rt-wert {{ 'anders' if rt.auffaellig else 'gleich' }}" title="RMV aktuell {{ rt.rmv.aktuell }} min, max. {{ rt.rmv.maximal }} min, nächster Halt {{ rt.rmv.halt_name }} ({{ rt.rmv.art }} {{ rt.rmv.zeit|ortszeit('%H:%M') }}); Mitschnitt {{ '%d min'|format(rt.mitschnitt_min) if rt.mitschnitt_min is not none else 'ohne Prognose' }}{% if not rt.halt_id %} (Halt nicht zugeordnet){% endif %}">{{ rt.rmv.aktuell }} min</span>{% else %}<span class="gedaempft" title="nicht in der RMV-Echtzeitstatistik">–</span>{% endif %}</td>{% endif %}
-    <td class="zahl{{ ' fehlerzahl' if fz['Fehler'] }}">{{ fz['Fehler'] or '' }}</td><td class="zahl">{{ fz['Warnung'] or '' }}</td><td class="zahl">{{ fz['Hinweis'] or '' }}</td>
-    <td>{% if f.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}{% if f.zusatzfahrt %} <span class="marke-schwere hinweis">Zusatzfahrt</span>{% endif %}{% if analyse.rt_aenderungen %}{% for art in analyse.rt_aenderungen.je_fahrt.get(f.schluessel, ()) %} <span class="marke-schwere {{ 'warnung' if art == 'Ausfall' else 'hinweis' }}">RMV: {{ art }}</span>{% endfor %}{% endif %}</td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-<p class="gedaempft" id="keine-fahrt" hidden>Keine Fahrt passt zum Filter.</p>
+</section>
 {% endif %}
 {% endblock %}

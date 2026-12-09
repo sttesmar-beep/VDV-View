@@ -194,7 +194,8 @@ def test_oberflaeche_zeigt_kennzeichen(tmp_path: Path) -> None:
     alt = lade_hoch(client)
     ziel = client.post(alt + "/rtstatistik", follow_redirects=False).headers["location"]
     seite = client.get(ziel.split("#")[0]).text
-    assert "Ausfälle/Zusatzfahrten: Stand 15.01.2026 10:05" in seite
+    kachel = seite.split('<span class="name">Ausfälle/Zusatzfahrten</span>')[1].split("</div>")[0]
+    assert '<p class="info">Stand 15.01.2026 10:05: 2 Ausfälle' in kachel
     assert '<span class="marke-schwere warnung">RMV: Ausfall</span>' in seite
     assert '<span class="marke-schwere hinweis">RMV: Umleitung</span>' in seite
     fahrt = client.get(ziel.split("#")[0] + "/fahrt/1").text

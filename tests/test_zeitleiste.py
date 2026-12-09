@@ -91,3 +91,18 @@ def test_seite_zeigt_zeitleiste_mit_links() -> None:
     assert "Neustart DFI um 09:04:00" in seite and 'class="saeule hinweis"' in seite
     anzeiger = client.get(f"{ort}/anzeiger/11").text
     assert 'class="streifen"' in anzeiger and anzeiger.count("data-zeit=") >= 2
+
+
+def test_kurzer_mitschnitt_wird_nicht_aufgeblasen() -> None:
+    """Wenige Säulen: Grafik bleibt mindestens 1100 Einheiten breit, sonst wächst die Schrift."""
+    client = TestClient(erstelle_app(lade_konfiguration()))
+    text = "".join(
+        f'{zst(s)},DATA,S,DFI,IN,1,"{xml.replace(chr(34), chr(34) * 2)}"\n'
+        for s, xml in _dfi_mitschnitt()
+    )
+    ort = client.post(
+        "/pruefen", files={"dateien": ("m.csv", text.encode())}, follow_redirects=False
+    ).headers["location"]
+    seite = client.get(ort).text
+    breite = float(seite.split('viewBox="0 0 ')[1].split(" ")[0])
+    assert breite >= 1100

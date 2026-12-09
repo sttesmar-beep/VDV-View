@@ -48,6 +48,13 @@ oder Telegramme in das Textfeld einfügen, dann **Prüfen**. Erkannt werden:
 | CSV-Export (`.csv`) | 7 Spalten ohne Kopfzeile, XML in der letzten Spalte |
 | Reines XML | ein oder mehrere Telegramme hintereinander |
 
+**Prüfergebnis**: oben die Zahlen-Kacheln (Klick führt zum passenden Bereich), darunter Reiter:
+Übersicht (Eingabe, Version, Zeitleiste, Echtzeit je Linie) · Fahrten (vorgewählt) · Befunde (mit
+Mängelbericht und Probleme je Objekt) · RMV · Kommunikation (Anfragen/Antworten, Telegramme nach Art,
+Meldungen des Werkzeugs) · DFI (nur mit Anzeigern). Der Reiter steht in der Adresse (`#befunde`), der
+Zurück-Knopf und Links auf Abschnitte (z. B. `#rtprobleme`) öffnen den richtigen Reiter. Erklärungen zu
+Überschriften stehen hinter dem kleinen „i“.
+
 Ein Klick auf eine Fahrt in der Fahrtenliste öffnet ihre **Perlenschnur**: alle Halte in
 Fahrtreihenfolge mit Name (sofern gesendet), Soll- und Prognosezeiten, Abweichung, Merkmalen
 (Durchfahrt, Ein-/Aussteigeverbot) und den Befunden am Halt. Je Halt lassen sich alle Meldungen
@@ -99,14 +106,14 @@ Zeilen der Haltestellen im Mitschnitt (gut 1 s für die ganze ZHV). Im Prüferge
 „Haltestellenverzeichnis“, wie viele DHIDs geprüft wurden. Die ZHV gehört wie alle echten Daten nicht
 ins Repository.
 
-**RMV-Echtzeitstatistik** (Knopf im Prüfergebnis, nur auf dem Notebook): holt die öffentliche
+**RMV-Echtzeitstatistik** (Knopf im Reiter RMV des Prüfergebnisses, nur auf dem Notebook): holt die öffentliche
 HAFAS-Seite „Realtime Statistik“ des RMV (Ansicht „alle Fahrten“, ohne Schlüssel; andere Adresse in
 `VDV_VIEW_RTSTATISTIK`, nur https) und prüft den Mitschnitt damit neu. Jede RMV-Fahrt-ID
 (`MMTT-<FahrtBezeichner>#<Quelle>`) wird über FahrtBezeichner und Betriebstag einer Fahrt des
 Mitschnitts zugeordnet. Die Fahrtenliste zeigt dann die RMV-Verspätung (rot bei Abweichung), die
 Fahrtseite dazu den nächsten Halt und die Verspätung dort im Mitschnitt. Regeln R1 (Verspätung weicht
 ab 3 min ab) und R2 (Fahrt unterwegs, fehlt aber bei der RMV); RMV-Fahrten derselben Quelle, die im
-Mitschnitt fehlen, stehen aufklappbar unter „RMV-Echtzeitstatistik“. Die Seite zeigt nur den
+Mitschnitt fehlen, stehen aufklappbar im Reiter RMV. Die Seite zeigt nur den
 aktuellen Stand – sinnvoll ist der Abgleich für einen Mitschnitt, der bis eben läuft.
 Derselbe Knopf holt auch die Seite „Nicht gefundene Fahrten“ (`staType=trouble`, Adresse in
 `VDV_VIEW_RTPROBLEME`): Fahrten, die die RMV nicht oder nur mit Problemen zuordnen kann, mit Grund und
@@ -131,7 +138,7 @@ vorgewählt die Quellen des Mitschnitts; die Auswahl darüber wechselt auf alle 
 und zeigt nicht gefundene Fahrten mit Rohzeilen, Ausfälle/neue Fahrten und Verspätungen (größte zuerst),
 jeweils filterbar nach Quelle (z. B. DBRM) und Text. Nur der letzte Stand bleibt im Arbeitsspeicher.
 
-**Probleme je Objekt** (im Prüfergebnis über den Befunden): Befunde zu Halten und Linien (H1–H3, R4,
+**Probleme je Objekt** (im Reiter Befunde unter den Befunden): Befunde zu Halten und Linien (H1–H3, R4,
 Zuordnungsfehler W1, Halt nicht in der Soll-Fahrt C10) je Quelle (Lieferant laut Mitschnitt), Regel und
 Objekt – mit Anzahl Fahrten und Befunde, Linien und Zeitraum; aufgeklappt der Text und die Fahrten.
 
@@ -185,7 +192,7 @@ nimmt die Quittung zurück. Eine Quittung für eine Liniengruppe gilt für alle 
 Ablage: `%LOCALAPPDATA%\VDV-View\quittungen.json` oder `VDV_VIEW_QUITTUNGEN`. Eine unlesbare
 Datei wird vor dem nächsten Speichern als `quittungen.json.kaputt-<Zeit>` aufgehoben.
 
-**Mängelbericht** (im Prüfergebnis über der Befundtabelle): ganze Regeln oder einzelne Befunde
+**Mängelbericht** (im Reiter Befunde, aufklappbar über der Befundliste): ganze Regeln oder einzelne Befunde
 ankreuzen, optional eine Anmerkung schreiben, „Mängelbericht erstellen“. Der Bericht öffnet sich in
 einem neuen Fenster: Kopfdaten des Mitschnitts, je Regel Beschreibung und Kapitel, bis zu 5 Belege mit
 XML-Ausschnitt (Zeilennummern wie im Telegramm, Befundzeile hervorgehoben) und die Liste aller

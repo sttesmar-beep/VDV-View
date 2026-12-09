@@ -31,7 +31,8 @@ def test_datei_hochladen(client: TestClient) -> None:
     assert "liste.txt" in seite.text and "Event-Liste" in seite.text
     assert "DatenAbrufenAntwort" in seite.text
     assert seite.text.count("<h1>") == 1
-    assert 'id="fahrten">Fahrten' in seite.text
+    assert '<section class="reiter" id="fahrten"' in seite.text
+    assert '<a href="#fahrten" data-reiter="fahrten">Fahrten' in seite.text
 
 
 def test_mehrere_dateien_und_text(client: TestClient) -> None:
