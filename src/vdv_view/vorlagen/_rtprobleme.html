@@ -1,0 +1,35 @@
+{# RMV „Nicht gefundene Fahrten“: rp = ProblemAbgleich, kennung = Prüfergebnis oder none,
+   standard = eigen | alle #}
+<div class="rtbereich">
+{% with ziel = 'rtproblemhalte rtproblemfahrten', auswahl = rp.quellen_auswahl, mit_eigen = rp.quellen|length > 0 %}{% include "_rtfilter.html" %}{% endwith %}
+{% if rp.halte %}
+<h3>Halte, an denen die Zuordnung scheitert</h3>
+<table class="liste" id="rtproblemhalte" data-name="Halte">
+  <thead><tr><th>Halt (RMV)</th>{% if kennung %}<th>Halt im Mitschnitt</th>{% endif %}<th>Gleis</th><th class="zahl">Fahrten</th><th>Quelle (ID)</th><th>Meldung der RMV</th></tr></thead>
+  <tbody>
+  {% for h in rp.halte %}<tr data-quelle="|{{ h.quellen|join('|') }}|" data-eigen="{{ 1 if h.eigen else 0 }}" data-suche="{{ [h.halt_nr, h.halt_id, h.name, h.gleise|join(' '), h.quellen|join(' '), h.meldungen|join(' ')]|join(' ')|lower }}"><td>{{ h.halt_nr }}</td>{% if kennung %}<td>{{ h.halt_id or '–' }}{% if h.name %} <span class="gedaempft">{{ h.name }}</span>{% endif %}</td>{% endif %}<td>{{ h.gleise|join(', ') or '–' }}</td><td class="zahl">{{ h.fahrten }}</td><td>{{ h.quellen|join(', ') }}</td><td>{{ h.meldungen|join('; ') }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% if rp.eintraege %}
+<h3>Fahrten</h3>
+<table class="liste" id="rtproblemfahrten" data-name="Fahrten">
+  <thead><tr><th>Linie</th>{% if kennung %}<th>Fahrt im Mitschnitt</th>{% endif %}<th>RMV-Fahrt-ID</th><th>Quelle (RMV)</th><th>Zustand</th><th>letztes Problem</th><th>Grund laut RMV</th><th>Rohzeilen (rot = hier scheitert die Zuordnung)</th></tr></thead>
+  <tbody>
+  {% for e in rp.eintraege %}{% set pr = e.problem %}
+  <tr data-quelle="|{{ e.quelle_id }}|" data-eigen="{{ 1 if e.eigen else 0 }}" data-suche="{{ [pr.linie, pr.kennung, pr.quelle, pr.meldung, pr.markiert|map(attribute='text')|join(' ')]|join(' ')|lower }}"{% if not pr.gematcht %} class="nicht-zugeordnet"{% endif %}>
+    <td>{{ pr.linie }}</td>
+    {% if kennung %}<td>{% if e.fahrt %}<a href="/analyse/{{ kennung }}/fahrt/{{ e.fahrt_seite }}">{{ e.fahrt.fahrt }}</a>{% else %}<span class="gedaempft">nicht im Mitschnitt</span>{% endif %}</td>{% endif %}
+    <td>{{ pr.kennung }}</td><td>{{ pr.quelle }}</td>
+    <td>{% if pr.gematcht %}<span class="marke-schwere hinweis">zugeordnet</span>{% else %}<span class="marke-schwere warnung">nicht zugeordnet</span>{% endif %}</td>
+    <td>{{ pr.zeit|ortszeit('%d.%m. %H:%M') }}</td><td>{{ pr.meldung }}</td>
+    <td><details><summary>{% for z in pr.markiert %}{{ z.text }}{% if z.anmerkung %} ({{ z.anmerkung }}){% endif %}{% if not loop.last %} · {% endif %}{% else %}{{ pr.zeilen|length }} Zeilen{% endfor %}</summary>
+      <pre class="rohzeilen">{% for z in pr.zeilen %}{% if z.markiert %}<span class="rot">{{ z.text }}</span>{% if z.anmerkung %}  ← {{ z.anmerkung }}{% endif %}{% else %}{{ z.text }}{% endif %}
+{% endfor %}</pre></details></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+<p class="gedaempft rtkeine" hidden>Nichts passt zum Filter.</p>
+</div>

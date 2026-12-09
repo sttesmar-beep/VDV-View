@@ -60,8 +60,15 @@ from vdv_view.pruefung import (
     vermutete_version,
 )
 from vdv_view.regelkatalog import katalog
-from vdv_view.rtprobleme import ProblemAbgleich, RtProbleme, gleiche_probleme_ab
-from vdv_view.rtstatistik import RtAbgleich, RtStatistik, gleiche_ab
+from vdv_view.rtaenderungen import (
+    AUSFALL,
+    UMLEITUNG,
+    AenderungsAbgleich,
+    RtAenderungen,
+    gleiche_aenderungen_ab,
+)
+from vdv_view.rtprobleme import ProblemAbgleich, ProblemEintrag, RtProbleme, gleiche_probleme_ab
+from vdv_view.rtstatistik import RtAbgleich, RtStatistik, RtTreffer, gleiche_ab
 from vdv_view.schemas import SchemaVerzeichnis, VersionsErgebnis, erkenne_version
 from vdv_view.sollfahrten import SollFahrt, pruefe_soll_ist, sammle_sollfahrten
 from vdv_view.werkzeug import (
@@ -169,6 +176,35 @@ class ObjektProblem:
         return tuple(sorted({f.linie for f, _ in self.fahrt_seiten if f.linie}, key=_natuerlich))
 
 
+RMV_REGELN = ("R1", "R2", "R3", "R4", "R5", "R6")
+
+
+@dataclass(frozen=True)
+class RmvFahrt:
+    """Was die RMV-Seiten über eine Fahrt des Mitschnitts sagen (Zeile von „RMV je Fahrt“)."""
+
+    fahrt: Fahrt
+    seite: int  # Nummer der Fahrtseite
+    treffer: RtTreffer | None  # Verspätungsseite
+    problem: ProblemEintrag | None  # „Nicht gefundene Fahrten“
+    arten: tuple[str, ...]  # „Ausfälle/Zusatzfahrten“: Ausfall, Umleitung, …
+    befunde: tuple[Befund, ...]  # R1–R6
+
+    @property
+    def marken(self) -> tuple[str, ...]:
+        """Filterwerte: auffaellig (R1–R6), nicht-zugeordnet, ausfall-umleitung."""
+        marken = []
+        if self.befunde:
+            marken.append("auffaellig")
+        if (self.problem and not self.problem.problem.gematcht) or any(
+            b.regel == "R2" for b in self.befunde
+        ):
+            marken.append("nicht-zugeordnet")
+        if {AUSFALL, UMLEITUNG} & set(self.arten):
+            marken.append("ausfall-umleitung")
+        return tuple(marken)
+
+
 @dataclass
 class Analyse:
     """Ergebnis einer Prüfung."""
@@ -194,6 +230,7 @@ class Analyse:
     # RMV-Echtzeitstatistik: Abgleich (R1, R2), Fehler beim letzten Abruf, gewählte Version
     rt: RtAbgleich | None = field(default=None, repr=False)
     rt_probleme: ProblemAbgleich | None = field(default=None, repr=False)  # R3, R4
+    rt_aenderungen: AenderungsAbgleich | None = field(default=None, repr=False)  # R5, R6
     rt_fehler: str = ""
     vorgabe: str = ""
 
@@ -367,6 +404,35 @@ class Analyse:
         )
         return ergebnis
 
+    @cached_property
+    def rmv_fahrten(self) -> list[RmvFahrt]:
+        """Fahrten, zu denen eine RMV-Seite etwas sagt, in der Reihenfolge der Fahrtenliste."""
+        if not (self.rt or self.rt_probleme or self.rt_aenderungen):
+            return []
+        probleme = {
+            e.fahrt.schluessel: e
+            for e in (self.rt_probleme.eintraege if self.rt_probleme else [])
+            if e.fahrt is not None
+        }
+        zeilen = []
+        for seite, fahrt in enumerate(self.fahrten, start=1):
+            treffer = self.rt.je_fahrt.get(fahrt.schluessel) if self.rt else None
+            arten = (
+                self.rt_aenderungen.je_fahrt.get(fahrt.schluessel, ())
+                if self.rt_aenderungen
+                else ()
+            )
+            befunde = tuple(b for b in fahrt.befunde if b.regel in RMV_REGELN)
+            problem = probleme.get(fahrt.schluessel)
+            if treffer or problem or arten or befunde:
+                zeilen.append(RmvFahrt(fahrt, seite, treffer, problem, arten, befunde))
+        return zeilen
+
+    @cached_property
+    def rmv_marken(self) -> dict[str, str]:
+        """Filterwerte der Fahrtenliste je Fahrt.schluessel (mit Leerzeichen getrennt)."""
+        return {z.fahrt.schluessel: " ".join(z.marken) for z in self.rmv_fahrten}
+
     def telegramm(self, nummer: int) -> Telegramm | None:
         if 1 <= nummer <= len(self.telegramme):
             return self.telegramme[nummer - 1]
@@ -381,6 +447,7 @@ def analysiere(
     zhv: Path | None = None,
     rt: RtStatistik | None = None,
     rt_probleme: RtProbleme | None = None,
+    rt_aenderungen: RtAenderungen | None = None,
 ) -> Analyse:
     """Führt alle Schritte aus. Wirft EinleseFehler, wenn nichts lesbar ist.
 
@@ -388,6 +455,7 @@ def analysiere(
     `zhv`: Datei des zentralen Haltestellenverzeichnisses für H1–H3 (ohne: nicht geprüft).
     `rt`: RMV-Echtzeitstatistik für R1 und R2 (ohne: nicht geprüft).
     `rt_probleme`: RMV „Nicht gefundene Fahrten“ für R3 und R4 (ohne: nicht geprüft).
+    `rt_aenderungen`: RMV „Ausfälle/Zusatzfahrten“ für R5 und R6 (ohne: nicht geprüft).
     """
     beginn = time.perf_counter()
     eingaben: list[Eingabe] = []
@@ -452,6 +520,11 @@ def analysiere(
         quellen = rt_abgleich.eigene if rt_abgleich else None
         p_abgleich = gleiche_probleme_ab(rt_probleme, fahrten, telegramme, namen, quellen)
         befunde += p_abgleich.befunde
+    a_abgleich = None
+    if rt_aenderungen is not None:
+        quellen = rt_abgleich.eigene if rt_abgleich else None
+        a_abgleich = gleiche_aenderungen_ab(rt_aenderungen, fahrten, telegramme, quellen)
+        befunde += a_abgleich.befunde
     ordne_befunde(fahrten, befunde)
     zaehle_zustaende(fahrten, telegramme)
     dauer = time.perf_counter() - beginn
@@ -472,6 +545,7 @@ def analysiere(
         zhv_info=zhv_info(zhv_daten, halte, h_befunde),
         rt=rt_abgleich,
         rt_probleme=p_abgleich,
+        rt_aenderungen=a_abgleich,
         vorgabe=version,
         zhv_namen={
             b.objekt: zhv_daten.eintraege[station].name

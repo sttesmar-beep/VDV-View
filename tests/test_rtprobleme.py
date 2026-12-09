@@ -180,10 +180,17 @@ def test_r3_r4_und_uebersicht(tmp_path: Path) -> None:
     p = analyse.rt_probleme
     assert p is not None
     # nicht zugeordnete zuerst
-    assert [e.problem.rest for e in p.eintraege] == ["1#L1#SRC", "4#L1#SRC", "2#L1#SRC"]
-    assert [e.fahrt_seite for e in p.eintraege] == [1, None, 2]
-    assert [(h.halt_nr, h.gleise, h.fahrten, h.halt_id) for h in p.halte] == [
-        ("003017519", ("2",), 2, "de:06533:17519:1:1")
+    assert [e.problem.rest for e in p.eigene_eintraege] == ["1#L1#SRC", "4#L1#SRC", "2#L1#SRC"]
+    assert [e.fahrt_seite for e in p.eigene_eintraege] == [1, None, 2]
+    # alle Probleme bleiben sichtbar, fremde Quellen zuletzt
+    assert [(e.problem.rest, e.eigen, e.quelle_id) for e in p.eintraege][-1] == (
+        "99#X#FREMD",
+        False,
+        "FREMD",
+    )
+    assert p.quellen_auswahl == [("FREMD", "Fremd 12"), ("SRC", QUELLE)]
+    assert [(h.halt_nr, h.gleise, h.fahrten, h.halt_id, h.quellen) for h in p.halte] == [
+        ("003017519", ("2",), 2, "de:06533:17519:1:1", ("SRC",))
     ]
     assert p.info == (
         "Stand 15.01.2026 10:06: 4 Fahrten mit Zuordnungsproblem, davon 3 der Quelle SRC "
@@ -196,13 +203,14 @@ def test_quelle_aus_der_verspaetungsseite(tmp_path: Path) -> None:
     nur_fehlende = probleme_seite(problem(0, "4#L1#SRC", kopf("4#L1#SRC")))
     analyse = pruefe(tmp_path, nur_fehlende, lies_statistik(SEITE, ADRESSE))
     assert analyse.rt_probleme is not None
-    assert [e.problem.rest for e in analyse.rt_probleme.eintraege] == ["4#L1#SRC"]
+    assert [e.problem.rest for e in analyse.rt_probleme.eigene_eintraege] == ["4#L1#SRC"]
     assert r_befunde(analyse) == []
 
 
 def test_ohne_treffer(tmp_path: Path) -> None:
     analyse = pruefe(tmp_path, probleme_seite(problem(0, "99#X#FREMD", [], quelle="Fremd")))
-    assert analyse.rt_probleme is not None and analyse.rt_probleme.eintraege == []
+    assert analyse.rt_probleme is not None and analyse.rt_probleme.eigene_eintraege == []
+    assert len(analyse.rt_probleme.eintraege) == 1  # trotzdem sichtbar
     assert analyse.rt_probleme.info.endswith("keine davon betrifft den Mitschnitt")
 
 

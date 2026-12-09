@@ -344,9 +344,52 @@ def ordne_kennungen[T](
     }
 
 
+def eigene_quellen[T](
+    kandidaten: Mapping[str, list[tuple[T, str]]], vorgabe: set[str] | None = None
+) -> set[str]:
+    """Quellen (Ende der RMV-ID), die zum Mitschnitt gehören.
+
+    Mit `vorgabe` (Quellen laut Verspätungsseite) genau diese. Sonst die Quellen, denen mehr als
+    halb so viele Fahrten zugeordnet sind wie der häufigsten: FahrtBezeichner sind über Lieferanten
+    hinweg nicht eindeutig (RMS: `TTMMJJ_Linie_Nr` bei mehreren Lieferanten).
+    """
+    if vorgabe:
+        return set(vorgabe)
+    zaehler = Counter(q for liste in kandidaten.values() for q in {q for _, q in liste})
+    oben = max(zaehler.values(), default=0)
+    return {q for q, n in zaehler.items() if 2 * n > oben}
+
+
+def quelle_aus_id(rest: str, eigene: set[str] | None = None) -> str:
+    """Quelle laut Ende der RMV-ID: eine bekannte Quelle, sonst der Teil nach dem letzten #.
+
+    FahrtBezeichner können selbst # enthalten (ALVOH: `44#1042#ALVOH_#8006#ALV` → ALV).
+    """
+    for quelle in sorted(eigene or set(), key=len, reverse=True):
+        if quelle and rest.endswith("#" + quelle):
+            return quelle
+    return rest.rsplit("#", 1)[1] if "#" in rest else ""
+
+
 def gehoert_zu(rest: str, quellen: set[str]) -> bool:
     """RMV-Fahrt-ID (ohne MMTT-) endet mit einer der Quellen."""
     return any(rest.endswith("#" + q) for q in quellen if q)
+
+
+def ort_fahrt(fahrt: Fahrt, telegramme: list[Telegramm], bis: datetime | None) -> tuple[int, int]:
+    """(Telegramm, Zeile) der letzten IstFahrt bis zum Problem, sonst der ersten."""
+    zeit = {t.nummer: t.zeit for t in telegramme}
+    davor = [
+        (n, e) for n, e in fahrt.ist_fahrten if bis is None or ((z := zeit.get(n)) and z <= bis)
+    ]
+    nummer, element = (davor or fahrt.ist_fahrten[:1])[-1]
+    return nummer, zeilenbereich(element)[0]
+
+
+def stand_im_mitschnitt(stand: datetime | None, telegramme: list[Telegramm]) -> bool:
+    """Stand einer RMV-Seite liegt im Mitschnitt (bis NACHLAUF nach dem Ende)."""
+    zeiten = [t.zeit for t in telegramme if t.zeit is not None]
+    return bool(stand is not None and zeiten and min(zeiten) <= stand <= max(zeiten) + NACHLAUF)
 
 
 def gleiche_ab(
@@ -359,14 +402,9 @@ def gleiche_ab(
     abgleich = RtAbgleich(statistik)
     stand = statistik.stand
     kandidaten = ordne_kennungen([(r.tag, r.rest, r) for r in statistik.fahrten], fahrten)
-    zaehler = Counter(q for liste in kandidaten.values() for q in {q for _, q in liste})
-    oben = max(zaehler.values(), default=0)
-    eigene = {q for q, n in zaehler.items() if 2 * n > oben}
+    eigene = eigene_quellen(kandidaten)
     abgleich.eigene = eigene
-    zeiten = [t.zeit for t in telegramme if t.zeit is not None]
-    bewertbar = bool(
-        stand is not None and zeiten and min(zeiten) <= stand <= max(zeiten) + NACHLAUF
-    )
+    bewertbar = stand_im_mitschnitt(stand, telegramme)
     getroffen: set[int] = set()
     anzahl_quelle: Counter[str] = Counter()
     for fahrt in fahrten:

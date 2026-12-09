@@ -18,7 +18,8 @@
   <tr><th scope="row">Befunde</th><td>
     {% if f.befunde %}{% for s, n in fz.items() if n %}<span class="marke-schwere {{ s|lower }}">{{ n }} {{ s }}</span> {% endfor %}{% else %}<span class="marke-schwere gut">keine</span>{% endif %}
   </td></tr>
-  {% if f.faellt_aus or f.zusatzfahrt %}<tr><th scope="row">Kennzeichen</th><td>{% if f.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}{% if f.zusatzfahrt %} <span class="marke-schwere hinweis">Zusatzfahrt</span>{% endif %}</td></tr>{% endif %}
+  {% set rmv_arten = analyse.rt_aenderungen.je_fahrt.get(f.schluessel, ()) if analyse.rt_aenderungen else () %}
+  {% if f.faellt_aus or f.zusatzfahrt or rmv_arten %}<tr><th scope="row">Kennzeichen</th><td>{% if f.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}{% if f.zusatzfahrt %} <span class="marke-schwere hinweis">Zusatzfahrt</span>{% endif %}{% for art in rmv_arten %} <span class="marke-schwere {{ 'warnung' if art == 'Ausfall' else 'hinweis' }}">RMV: {{ art }}</span>{% endfor %}</td></tr>{% endif %}
 </table>
 
 <section class="rmv" aria-label="RMV-Fahrgastinformation">

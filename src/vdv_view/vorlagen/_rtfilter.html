@@ -1,0 +1,11 @@
+{# Filter über RMV-Tabellen: ziel = Tabellen-IDs (mit Leerzeichen), auswahl = [(Quelle, Name)],
+   standard = eigen | alle, mit_eigen = Auswahl „Quellen des Mitschnitts“ anbieten #}
+<form class="filterleiste rtfilter" role="search" onsubmit="return false" data-ziel="{{ ziel }}">
+  <label>Quelle <select name="quelle">
+    {% if mit_eigen %}<option value="eigen"{{ ' selected' if standard == 'eigen' }}>Quellen des Mitschnitts</option>{% endif %}
+    <option value="alle"{{ ' selected' if standard == 'alle' }}>alle Quellen</option>
+    {% for q, name in auswahl %}<option value="q:{{ q }}">{{ name }}</option>{% endfor %}
+  </select></label>
+  <label>Suche <input type="search" name="suche" placeholder="Linie, Fahrt-ID, Halt oder Meldung" autocomplete="off"></label>
+  <span class="gedaempft rtzahl" aria-live="polite"></span>
+</form>

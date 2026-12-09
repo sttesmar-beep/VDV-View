@@ -114,6 +114,22 @@ den Rohzeilen, die bei der RMV ankamen; die Zeile, an der es scheitert, ist rot.
 Mitschnitts zeigt der Abschnitt „Bei der RMV nicht zugeordnet“ alle diese Fahrten und die markierten
 Halte; im Mitschnitt markieren R3 (Fahrt) und R4 (Halt bzw. Gleis, mit Objekt für „Probleme je
 Objekt“, also neben dem ZHV-Ergebnis) die Stellen.
+Als Drittes holt der Knopf „Ausfälle/Zusatzfahrten“ (`staType=canrt`, Adresse in
+`VDV_VIEW_RTAENDERUNGEN`): Fahrten mit Ausfall, Zusatzfahrt oder Umleitung bei der RMV bekommen in der
+Fahrtenliste und auf der Fahrtseite ein Kennzeichen „RMV: …“; R5 meldet einen abweichenden Ausfall,
+R6 eine abweichende Zusatzfahrt. Gleiche FahrtBezeichner gibt es bei mehreren Lieferanten (RMS:
+`TTMMJJ_Linie_Nr`) – als Quellen des Mitschnitts gelten die der Verspätungsseite, sonst die mit den
+meisten Treffern.
+Die Infozeilen verlinken auf „RMV-Abgleich je Fahrt“: je Fahrt des Mitschnitts der Wert der RMV
+(Verspätung, Zuordnung mit Grund und roter Rohzeile, Kennzeichen), der Wert im Mitschnitt und die
+Befunde R1–R6 im Klartext. Die Fahrtenliste lässt sich nach „RMV: auffällig“, „RMV: nicht zugeordnet“
+und „RMV: Ausfall/Umleitung“ filtern. „Bei der RMV nicht zugeordnet“ zeigt alle Fahrten der Seite,
+vorgewählt die Quellen des Mitschnitts; die Auswahl darüber wechselt auf alle oder eine Quelle (Quelle
+= letzter Teil der RMV-Fahrt-ID).
+
+**RMV-Probleme** (Knopf auf der Startseite, Seite `/rmv`): holt dieselben drei Seiten ohne Mitschnitt
+und zeigt nicht gefundene Fahrten mit Rohzeilen, Ausfälle/neue Fahrten und Verspätungen (größte zuerst),
+jeweils filterbar nach Quelle (z. B. DBRM) und Text. Nur der letzte Stand bleibt im Arbeitsspeicher.
 
 **Probleme je Objekt** (im Prüfergebnis über den Befunden): Befunde zu Halten und Linien (H1–H3, R4,
 Zuordnungsfehler W1, Halt nicht in der Soll-Fahrt C10) je Quelle (Lieferant laut Mitschnitt), Regel und

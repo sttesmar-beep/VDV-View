@@ -486,6 +486,8 @@ def pruefe_plausibilitaet(telegramme: list[Telegramm]) -> list[Befund]:
 # Befunde, deren Text je eine Fahrt nennt, werden je Linie zu einer Gruppe: Regel → (Muster, Text);
 # der Text darf Gruppen des Musters verwenden (\1, siehe re.Match.expand)
 JE_LINIE: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
+    "R5": ((re.compile(r"^(.*(?:Ausfall|fällt laut Mitschnitt aus).*): [^:]+$"), r"\1"),),
+    "R6": ((re.compile(r"^(.*Zusatzfahrt.*): [^:]+$"), r"\1"),),
     "R3": (
         (
             re.compile(

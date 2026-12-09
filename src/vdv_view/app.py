@@ -27,6 +27,8 @@ from vdv_view.meldungen import vermerk_lesbar
 from vdv_view.perlenschnur import baue_perlenschnur
 from vdv_view.quittungen import GANZE_REGEL, VERMERK_MAX, Quittungen, quittungsdatei
 from vdv_view.rmv import Abgleich, Abruf, RmvFehler, gleiche_ab, https_abruf, lies_zugang
+from vdv_view.rmvseite import RmvSeite
+from vdv_view.rtaenderungen import RtAenderungen, hole_aenderungen
 from vdv_view.rtprobleme import RtProbleme, hole_probleme
 from vdv_view.rtstatistik import SCHWELLE as RT_SCHWELLE
 from vdv_view.rtstatistik import RtFehler, RtStatistik, hole_statistik
@@ -68,6 +70,7 @@ def erstelle_app(
     rmv_abruf: Callable[[], Abruf | None] = _rmv_abruf_aus_zugang,
     rt_holen: Callable[[], RtStatistik] = hole_statistik,
     rt_probleme_holen: Callable[[], RtProbleme] = hole_probleme,
+    rt_aenderungen_holen: Callable[[], RtAenderungen] = hole_aenderungen,
 ) -> FastAPI:
     """Erzeugt die App. Konfiguration, RMV-Abruf und Echtzeitstatistik sind für Tests übergebbar."""
     konf = konfiguration or lade_konfiguration()
@@ -105,6 +108,7 @@ def erstelle_app(
         version: str,
         rt: RtStatistik | None = None,
         rt_probleme: RtProbleme | None = None,
+        rt_aenderungen: RtAenderungen | None = None,
     ) -> Analyse:
         """Prüfung mit Haltestellenliste und ZHV, falls eingerichtet (sonst ohne)."""
         liste = lade_liste()
@@ -117,6 +121,7 @@ def erstelle_app(
             zhv if zhv.exists() else None,
             rt,
             rt_probleme,
+            rt_aenderungen,
         )
         if liste is not None and liste.hinweis:
             analyse.hinweise.append(liste.hinweis)
@@ -165,23 +170,21 @@ def erstelle_app(
         version = version if isinstance(version, str) and version in VERSIONEN else ""
         rt = alt.rt.statistik if alt.rt else None
         probleme = alt.rt_probleme.seite if alt.rt_probleme else None
-        analyse = await run_in_threadpool(pruefe_mit_liste, alt.rohdaten, version, rt, probleme)
+        aenderungen = alt.rt_aenderungen.seite if alt.rt_aenderungen else None
+        analyse = await run_in_threadpool(
+            pruefe_mit_liste, alt.rohdaten, version, rt, probleme, aenderungen
+        )
         ablage.lege_ab(analyse)
         return RedirectResponse(f"/analyse/{analyse.kennung}", status_code=303)
 
-    @app.post("/analyse/{kennung}/rtstatistik", response_model=None)
-    async def rtstatistik(kennung: str) -> Response:
-        """Beide RMV-Seiten holen und den Mitschnitt damit neu prüfen (R1–R4).
-
-        Scheitert eine Seite, wird mit der anderen geprüft; scheitern beide, bleibt alles,
-        wie es ist.
-        """
-        alt = ablage.hole(kennung)
-        if alt is None:
-            raise HTTPException(404, "Analyse nicht (mehr) vorhanden")
+    async def hole_rmv_seiten() -> tuple[
+        RtStatistik | None, RtProbleme | None, RtAenderungen | None, list[str]
+    ]:
+        """Die drei RMV-Seiten holen; was scheitert, landet als Text in der Fehlerliste."""
         fehler: list[str] = []
         statistik: RtStatistik | None = None
         probleme: RtProbleme | None = None
+        aenderungen: RtAenderungen | None = None
         try:
             statistik = await run_in_threadpool(rt_holen)
         except RtFehler as grund:
@@ -190,11 +193,52 @@ def erstelle_app(
             probleme = await run_in_threadpool(rt_probleme_holen)
         except RtFehler as grund:
             fehler.append(str(grund))
-        if statistik is None and probleme is None:
+        try:
+            aenderungen = await run_in_threadpool(rt_aenderungen_holen)
+        except RtFehler as grund:
+            fehler.append(str(grund))
+        return statistik, probleme, aenderungen, fehler
+
+    rmv_stand = [RmvSeite()]  # nur der letzte Stand, im Arbeitsspeicher
+
+    @app.get("/rmv", response_class=HTMLResponse)
+    def rmv_zeigen(request: Request) -> HTMLResponse:
+        return vorlagen.TemplateResponse(
+            request, "rmv.html", {"version": __version__, "rmv": rmv_stand[0]}
+        )
+
+    @app.post("/rmv/holen", response_model=None)
+    async def rmv_holen() -> Response:
+        """Die drei RMV-Seiten ohne Mitschnitt holen (Seite „RMV-Probleme“)."""
+        statistik, probleme, aenderungen, fehler = await hole_rmv_seiten()
+        neu = RmvSeite(statistik, probleme, aenderungen, fehler, datetime.now(UTC))
+        if neu.leer:  # alles gescheitert: alten Stand behalten, Fehler zeigen
+            neu = RmvSeite(
+                rmv_stand[0].statistik,
+                rmv_stand[0].probleme,
+                rmv_stand[0].aenderungen,
+                fehler,
+                rmv_stand[0].geholt,
+            )
+        rmv_stand[0] = neu
+        return RedirectResponse("/rmv", status_code=303)
+
+    @app.post("/analyse/{kennung}/rtstatistik", response_model=None)
+    async def rtstatistik(kennung: str) -> Response:
+        """Die drei RMV-Seiten holen und den Mitschnitt damit neu prüfen (R1–R6).
+
+        Scheitert eine Seite, wird mit den anderen geprüft; scheitern alle, bleibt alles,
+        wie es ist.
+        """
+        alt = ablage.hole(kennung)
+        if alt is None:
+            raise HTTPException(404, "Analyse nicht (mehr) vorhanden")
+        statistik, probleme, aenderungen, fehler = await hole_rmv_seiten()
+        if statistik is None and probleme is None and aenderungen is None:
             alt.rt_fehler = " · ".join(fehler)
             return RedirectResponse(f"/analyse/{kennung}#rtstatistik", status_code=303)
         analyse = await run_in_threadpool(
-            pruefe_mit_liste, alt.rohdaten, alt.vorgabe, statistik, probleme
+            pruefe_mit_liste, alt.rohdaten, alt.vorgabe, statistik, probleme, aenderungen
         )
         analyse.rt_fehler = " · ".join(fehler)
         ablage.lege_ab(analyse)

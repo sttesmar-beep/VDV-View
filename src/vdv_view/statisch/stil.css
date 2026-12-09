@@ -311,3 +311,8 @@ details.regelblock > table { margin: 0; }
 .schwerewahl label { margin-right: 0.6rem; }
 .einzelbefunde { font-size: 0.85em; margin-top: 0.25rem; }
 .einzelbefunde ul { margin: 0.3rem 0 0; padding-left: 1.2rem; max-height: 24rem; overflow-y: auto; }
+/* RMV-Abgleich je Fahrt und Seite „RMV-Probleme“ */
+ul.knapp { margin: 0; padding-left: 1rem; }
+tr.nicht-zugeordnet > td:first-child { box-shadow: inset 4px 0 0 var(--fehler); }
+.sprungmarken { margin: 0.75rem 0; }
+p.weiter { margin-top: 1.5rem; }

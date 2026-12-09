@@ -275,6 +275,8 @@ liegt (bis 10 min nach dem Ende).
 | R2 | Fahrt ist laut Mitschnitt zum Stand unterwegs (Meldung bis 10 min davor oder danach, Stand zwischen erster und letzter Sollzeit + 10 min, fällt nicht aus), fehlt aber in der Statistik; nur Ansicht „alle Fahrten“ | RMV | Warnung | alle | umgesetzt (mit Test) |
 | R3 | Fahrt steht in der RMV-Liste „Nicht gefundene Fahrten“; mit Meldung der RMV und Zeit des letzten Problems; an der letzten Meldung der Fahrt bis zu diesem Zeitpunkt | RMV | Warnung (aktuell nicht zugeordnet), Hinweis (trotz Problem zugeordnet) | alle | umgesetzt (mit Test) |
 | R4 | Halt- oder Gleis-Zeile der Rohdaten ist dort rot markiert (die RMV kann sie nicht umschlüsseln); am IstHalt der Fahrt (Ortsnummer, sonst Soll-Zeit), mit Objekt = HaltID | RMV | Warnung | alle | umgesetzt (mit Test) |
+| R5 | Ausfall weicht ab: RMV meldet die Fahrt unter „Ausfälle“, laut Mitschnitt (letztes `FaelltAus` bis zum Stand) fällt sie nicht aus – oder umgekehrt | RMV | Warnung | alle | umgesetzt (mit Test) |
+| R6 | Zusatzfahrt weicht ab: RMV führt die Fahrt als Zusatzfahrt (Typ 1), im Mitschnitt ist `Zusatzfahrt` nicht true – oder umgekehrt | RMV | Hinweis | alle | umgesetzt (mit Test) |
 
 „Nicht gefundene Fahrten“ (`rtprobleme.py`, `staType=trouble`): je Fahrt ID, Quelle mit Quellnummer
 (= `source_idx` im RTCockpit), zugeordnet ja/nein, letztes Problem, Meldung und die Rohzeilen (Halt-Zeile
@@ -284,6 +286,20 @@ passt. Fahrten dieser Quellen, die im Mitschnitt fehlen, stehen nur in der Über
 Gegenprobe Seite vom 09.12. 11:24 (327 Fahrten, 229 nicht zugeordnet, 19 Quellen): DBRM 33_214 und
 33_215 mit Halt 003017518 Gleis 2 rot („Rohdaten nicht konvertierbar“) – derselbe Halt, den RTCockpit
 als CONVERT/STOP meldet; der Halt davor ist der Ersatzhalt 003047112.
+
+„Ausfälle/Zusatzfahrten“ (`rtaenderungen.py`, `staType=canrt`): Tabelle „Neue Fahrten“ mit Typ-Code
+(1 Zusatzfahrt, 2 Umleitung, 4 und 5 auf der Seite ohne Bezeichnung) und Tabelle „Ausfälle“; eine Zeile
+kann mehrere IDs haben (mit | getrennt). Umleitungen sind nur ein Kennzeichen, kein Befund. R5/R6 nur,
+wenn der Stand der Seite im Mitschnitt liegt. Quellen des Mitschnitts: die der Verspätungsseite, sonst
+die mit mehr als halb so vielen Treffern wie die häufigste – RMS-FahrtBezeichner (`TTMMJJ_Linie_Nr`)
+gibt es bei mehreren Lieferanten (Gegenprobe Gass 9.12.: ohne die Regel zählten Medenbach und OVG mit).
+Gegenprobe Seite vom 09.12. 12:01: 210 Ausfälle (darunter DBRM 33_219, Linie LM-33), 2322 neue Fahrten
+(2147 Umleitungen, 24 Zusatzfahrten, 148 Typ 4, 3 Typ 5), 94 Zeilen mit mehreren IDs.
+
+Anzeige: „RMV-Abgleich je Fahrt“ fasst je Fahrt die Werte der drei Seiten und die Befunde R1–R6
+zusammen (`Analyse.rmv_fahrten`); daraus kommen auch die Filter der Fahrtenliste (auffällig = ein
+R-Befund, nicht zugeordnet = R3 ohne Zuordnung oder R2, Ausfall/Umleitung = Kennzeichen der RMV).
+Quelle einer RMV-Fahrt-ID = eine bekannte Quelle des Mitschnitts, sonst der letzte Teil nach `#`.
 
 RMV-Fahrten der Quellen des Mitschnitts, die im Mitschnitt fehlen, sind kein Befund (der Mitschnitt
 kann gefiltert sein); sie stehen im Prüfergebnis unter „RMV-Echtzeitstatistik“. Ansicht „nur

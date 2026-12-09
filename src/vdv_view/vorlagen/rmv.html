@@ -1,0 +1,68 @@
+{% extends "basis.html" %}
+{% block titel %}RMV-Probleme – VDV-View{% endblock %}
+{% block inhalt %}
+<h1>RMV-Probleme</h1>
+<p class="hinweis">Die drei Seiten der RMV-Echtzeitstatistik ohne Mitschnitt: „Nicht gefundene Fahrten“,
+  „Ausfälle/Zusatzfahrten“ und „Verspätungen“. Die Quelle ist das Ende der RMV-Fahrt-ID (z. B. eine
+  DBRM-Quelle); die Auswahl über jeder Tabelle filtert danach. Nur der letzte Stand bleibt im Arbeitsspeicher.</p>
+<form class="inline" action="/rmv/holen" method="post">
+  <button type="submit">RMV-Seiten {{ 'neu holen' if not rmv.leer else 'holen' }}</button>
+  {% if rmv.geholt %}<span class="gedaempft">geholt {{ rmv.geholt|ortszeit }}</span>{% endif %}
+</form>
+{% if rmv.fehler %}<div class="hinweise rmv-fehler" role="alert">{% for f in rmv.fehler %}<p>{{ f }}</p>{% endfor %}</div>{% endif %}
+
+{% if rmv.leer %}
+<p class="gedaempft">Die RMV-Seiten sind noch nicht geholt.</p>
+{% else %}
+<nav class="sprungmarken"><a href="#rtprobleme">Nicht gefundene Fahrten</a> · <a href="#rmvaenderungen-titel">Ausfälle/Zusatzfahrten</a> · <a href="#rmvverspaetungen-titel">Verspätungen</a></nav>
+
+{% set rp = rmv.problem_abgleich %}
+<h2 id="rtprobleme">Nicht gefundene Fahrten <span class="gedaempft">– Fahrten, die die RMV nicht oder nur mit Problem zuordnet; rot = Rohzeile, an der die Zuordnung scheitert</span></h2>
+{% if rp %}
+<p>Stand {{ rp.seite.stand|ortszeit('%d.%m.%Y %H:%M') if rp.seite.stand else 'unbekannt' }}: {{ rp.seite.anzahl }} Fahrten mit Zuordnungsproblem, davon {{ rp.seite.trotzdem }} trotzdem zugeordnet; {{ rp.halte|length }} Halt{{ 'e' if rp.halte|length != 1 }} markiert.</p>
+{% with kennung = none, standard = 'alle' %}{% include "_rtprobleme.html" %}{% endwith %}
+{% else %}<p class="gedaempft">nicht geholt</p>{% endif %}
+
+<h2 id="rmvaenderungen-titel">Ausfälle und neue Fahrten <span class="gedaempft">– Ausfälle, Umleitungen und Zusatzfahrten laut RMV</span></h2>
+{% if rmv.aenderungen %}{% set ae = rmv.aenderungen %}
+<p>Stand {{ ae.stand|ortszeit('%d.%m.%Y %H:%M') if ae.stand else 'unbekannt' }}: {{ ae.ausfaelle|length }} Ausfälle, {{ ae.neu|length }} neue Fahrten{% if ae.ungematcht is not none %}, {{ ae.ungematcht }} nicht zugeordnet{% endif %}.</p>
+<div class="rtbereich">
+{% with ziel = 'rmvaenderungen', auswahl = rmv.aenderung_quellen, mit_eigen = false, standard = 'alle' %}{% include "_rtfilter.html" %}{% endwith %}
+<table class="liste sortierbar" id="rmvaenderungen" data-name="Meldungen">
+  <thead><tr><th>Art</th><th>Linie</th><th>RMV-Fahrt-ID</th><th>Quelle (ID)</th><th>Provider</th></tr></thead>
+  <tbody>
+  {% for z in rmv.aenderungen_zeilen %}{% set a = z.aenderung %}
+  <tr data-quelle="|{{ z.quellen|join('|') }}|" data-eigen="0" data-suche="{{ [a.art, a.linie, a.kennungen|map('join', '-')|join(' '), a.provider]|join(' ')|lower }}">
+    <td><span class="marke-schwere {{ 'warnung' if a.art == 'Ausfall' else 'hinweis' }}">{{ a.art }}</span></td><td>{{ a.linie }}</td>
+    <td>{% for tag, rest in a.kennungen %}{{ tag }}-{{ rest }}{% if not loop.last %}<br>{% endif %}{% else %}<span class="gedaempft">ohne ID</span>{% endfor %}</td>
+    <td>{{ z.quellen|join(', ') or '–' }}</td><td>{{ a.provider or '–' }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="gedaempft rtkeine" hidden>Nichts passt zum Filter.</p>
+</div>
+{% else %}<p class="gedaempft">nicht geholt</p>{% endif %}
+
+<h2 id="rmvverspaetungen-titel">Verspätungen <span class="gedaempft">– größte aktuelle Verspätung zuerst</span></h2>
+{% if rmv.statistik %}
+<p>Stand {{ rmv.statistik.stand|ortszeit('%d.%m.%Y %H:%M') if rmv.statistik.stand else 'unbekannt' }}: {{ rmv.statistik.fahrten|length }} Fahrten{% if not rmv.statistik.alle %} (nur verspätete){% endif %}.</p>
+<div class="rtbereich">
+{% with ziel = 'rmvverspaetungen', auswahl = rmv.verspaetung_quellen, mit_eigen = false, standard = 'alle' %}{% include "_rtfilter.html" %}{% endwith %}
+<table class="liste sortierbar" id="rmvverspaetungen" data-name="Fahrten">
+  <thead><tr><th>Linie</th><th>RMV-Fahrt-ID</th><th>Quelle (ID)</th><th>Provider</th><th class="zahl">aktuell</th><th class="zahl">max.</th><th>nächster Halt</th></tr></thead>
+  <tbody>
+  {% for z in rmv.verspaetungen %}{% set f = z.fahrt %}
+  <tr data-quelle="|{{ z.quelle }}|" data-eigen="0" data-suche="{{ [f.linie, f.kennung, f.provider, f.halt_name, f.halt_nr]|join(' ')|lower }}">
+    <td>{{ f.linie }}</td><td>{{ f.kennung }}</td><td>{{ z.quelle or '–' }}</td><td>{{ f.provider }}</td>
+    <td class="zahl" data-wert="{{ f.aktuell }}">{{ f.aktuell }} min</td><td class="zahl" data-wert="{{ f.maximal }}">{{ f.maximal }} min</td>
+    <td>{{ f.halt_name }} <span class="gedaempft">({{ f.halt_nr }}, {{ f.art }} {{ f.zeit|ortszeit('%H:%M') }})</span></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="gedaempft rtkeine" hidden>Nichts passt zum Filter.</p>
+</div>
+{% else %}<p class="gedaempft">nicht geholt</p>{% endif %}
+{% endif %}
+{% endblock %}

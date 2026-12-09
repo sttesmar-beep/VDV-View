@@ -28,6 +28,7 @@ def umgelenkte_ordner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
         "VDV_VIEW_QUITTUNGEN",
         "VDV_VIEW_RTSTATISTIK",
         "VDV_VIEW_RTPROBLEME",
+        "VDV_VIEW_RTAENDERUNGEN",
     ):
         monkeypatch.delenv(name, raising=False)  # sonst griffe ein Test auf echte Dateien zu
     yield tmp_path

@@ -14,6 +14,9 @@
     auffaellig: (d) => Number(d.fehler) + Number(d.warnung) > 0,
     "ohne-echtzeit": (d) => Number(d.echtzeit) === 0,
     "faellt-aus": (d) => d.faelltAus === "1",
+    "rmv-auffaellig": (d) => (d.rmv || "").split(" ").includes("auffaellig"),
+    "rmv-nicht-zugeordnet": (d) => (d.rmv || "").split(" ").includes("nicht-zugeordnet"),
+    "rmv-ausfall-umleitung": (d) => (d.rmv || "").split(" ").includes("ausfall-umleitung"),
   };
   const anwenden = () => {
     const woerter = form.suche.value.toLowerCase().split(/\s+/).filter(Boolean);

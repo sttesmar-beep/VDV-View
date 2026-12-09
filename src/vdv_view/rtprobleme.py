@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from vdv_view.einlesen import Telegramm
-from vdv_view.fahrten import Fahrt, zeilenbereich
+from vdv_view.fahrten import Fahrt
 from vdv_view.perlenschnur import baue_perlenschnur
 from vdv_view.pruefung import HINWEIS, WARNUNG, Befund
 from vdv_view.rtstatistik import (
@@ -33,10 +33,13 @@ from vdv_view.rtstatistik import (
     _anzahl,
     _ortszeit,
     _uhr,
+    eigene_quellen,
     finde_halt,
     gehoert_zu,
     hole_seite,
     ordne_kennungen,
+    ort_fahrt,
+    quelle_aus_id,
 )
 
 UMGEBUNG_PROBLEME = "VDV_VIEW_RTPROBLEME"
@@ -198,12 +201,14 @@ def hole_probleme(adresse: str | None = None) -> RtProbleme:
 
 @dataclass(frozen=True)
 class ProblemEintrag:
-    """Ein Problem der Quellen des Mitschnitts, mit der Fahrt im Mitschnitt (falls vorhanden)."""
+    """Ein Problem der Seite, mit der Fahrt im Mitschnitt (falls vorhanden)."""
 
     problem: RtProblem
     fahrt: Fahrt | None
     fahrt_seite: int | None  # Nummer der Fahrtseite
     zugeordnet: tuple[tuple[str, str], ...]  # (RMV-Haltnummer, HaltID im Mitschnitt)
+    eigen: bool = False  # Quelle des Mitschnitts
+    quelle_id: str = ""  # Quelle laut Ende der RMV-ID, z. B. RMS_IVU_DBRM_cloud_Server
 
 
 @dataclass(frozen=True)
@@ -216,26 +221,30 @@ class ProblemHaltZeile:
     halt_id: str  # HaltID im Mitschnitt, falls zugeordnet
     name: str
     meldungen: tuple[str, ...]
+    quellen: tuple[str, ...] = ()  # Quellen laut Ende der RMV-ID
+    eigen: bool = False  # mindestens eine Fahrt einer Quelle des Mitschnitts
 
 
 @dataclass
 class ProblemAbgleich:
     seite: RtProbleme
     quellen: list[str] = field(default_factory=list)
-    eintraege: list[ProblemEintrag] = field(default_factory=list)
-    halte: list[ProblemHaltZeile] = field(default_factory=list)
+    eintraege: list[ProblemEintrag] = field(default_factory=list)  # alle Probleme der Seite
+    halte: list[ProblemHaltZeile] = field(default_factory=list)  # alle markierten Halte
     befunde: list[Befund] = field(default_factory=list)
     info: str = ""
 
+    @property
+    def eigene_eintraege(self) -> list[ProblemEintrag]:
+        return [e for e in self.eintraege if e.eigen]
 
-def _ort_fahrt(fahrt: Fahrt, telegramme: list[Telegramm], bis: datetime | None) -> tuple[int, int]:
-    """(Telegramm, Zeile) der letzten IstFahrt bis zum Problem, sonst der ersten."""
-    zeit = {t.nummer: t.zeit for t in telegramme}
-    davor = [
-        (n, e) for n, e in fahrt.ist_fahrten if bis is None or ((z := zeit.get(n)) and z <= bis)
-    ]
-    nummer, element = (davor or fahrt.ist_fahrten[:1])[-1]
-    return nummer, zeilenbereich(element)[0]
+    @property
+    def quellen_auswahl(self) -> list[tuple[str, str]]:
+        """(Quelle laut ID, Name bei der RMV) für die Auswahlliste, nach Name."""
+        namen: dict[str, str] = {}
+        for eintrag in self.eintraege:
+            namen.setdefault(eintrag.quelle_id, eintrag.problem.quelle)
+        return sorted(namen.items(), key=lambda e: (e[1].casefold(), e[0]))
 
 
 def gleiche_probleme_ab(
@@ -248,7 +257,7 @@ def gleiche_probleme_ab(
     """Probleme den Fahrten zuordnen; `quellen`: Quellen des Mitschnitts (Verspätungsseite)."""
     abgleich = ProblemAbgleich(seite)
     kandidaten = ordne_kennungen([(p.tag, p.rest, p) for p in seite.probleme], fahrten)
-    eigene = set(quellen or set()) | {q for liste in kandidaten.values() for _, q in liste}
+    eigene = eigene_quellen(kandidaten, quellen)
     abgleich.quellen = sorted(q for q in eigene if q)
     seiten = {id(f): i for i, f in enumerate(fahrten, start=1)}
     je_problem: dict[int, tuple[Fahrt, tuple[tuple[str, str], ...]]] = {}
@@ -267,7 +276,7 @@ def gleiche_probleme_ab(
                 schwere,
                 f"{kopf}: {fahrt.fahrt} – „{problem.meldung}“ "
                 f"(letztes Problem {_uhr(problem.zeit)})",
-                *_ort_fahrt(fahrt, telegramme, problem.zeit),
+                *ort_fahrt(fahrt, telegramme, problem.zeit),
             )
         )
         perlenschnur = baue_perlenschnur(fahrt, telegramme, namen)
@@ -294,15 +303,19 @@ def gleiche_probleme_ab(
             )
         je_problem[id(problem)] = (fahrt, tuple(halt_ids))
     for problem in seite.probleme:
-        if not gehoert_zu(problem.rest, eigene):
-            continue
+        eigen = gehoert_zu(problem.rest, eigene)
+        quelle = quelle_aus_id(problem.rest, eigene)
         gefunden = je_problem.get(id(problem))
         abgleich.eintraege.append(
-            ProblemEintrag(problem, None, None, ())
+            ProblemEintrag(problem, None, None, (), eigen, quelle)
             if gefunden is None
-            else ProblemEintrag(problem, gefunden[0], seiten.get(id(gefunden[0])), gefunden[1])
+            else ProblemEintrag(
+                problem, gefunden[0], seiten.get(id(gefunden[0])), gefunden[1], eigen, quelle
+            )
         )
-    abgleich.eintraege.sort(key=lambda e: (e.problem.gematcht, e.problem.linie, e.problem.rest))
+    abgleich.eintraege.sort(
+        key=lambda e: (not e.eigen, e.problem.gematcht, e.problem.linie, e.problem.rest)
+    )
     abgleich.halte = _halte(abgleich.eintraege, namen or {})
     abgleich.info = _info(abgleich)
     return abgleich
@@ -327,9 +340,11 @@ def _halte(eintraege: list[ProblemEintrag], namen: Mapping[str, str]) -> list[Pr
                 halt_id=halt_id,
                 name=namen.get(halt_id, ""),
                 meldungen=tuple(sorted({e.problem.meldung for _, e, _ in liste})),
+                quellen=tuple(sorted({e.quelle_id for _, e, _ in liste})),
+                eigen=any(e.eigen for _, e, _ in liste),
             )
         )
-    zeilen.sort(key=lambda z: (-z.fahrten, z.halt_nr))
+    zeilen.sort(key=lambda z: (not z.eigen, -z.fahrten, z.halt_nr))
     return zeilen
 
 
@@ -337,13 +352,14 @@ def _info(abgleich: ProblemAbgleich) -> str:
     seite = abgleich.seite
     stand = seite.stand.strftime("%d.%m.%Y %H:%M") if seite.stand else "unbekannt"
     text = f"Stand {stand}: {_anzahl(seite.anzahl, 'Fahrt', 'Fahrten')} mit Zuordnungsproblem"
-    if not abgleich.eintraege:
+    eigene = abgleich.eigene_eintraege
+    if not eigene:
         return text + " – keine davon betrifft den Mitschnitt"
-    nicht = sum(not e.problem.gematcht for e in abgleich.eintraege)
-    im_mitschnitt = sum(e.fahrt is not None for e in abgleich.eintraege)
+    nicht = sum(not e.problem.gematcht for e in eigene)
+    im_mitschnitt = sum(e.fahrt is not None for e in eigene)
     quellen = ", ".join(abgleich.quellen)
     return (
-        f"{text}, davon {len(abgleich.eintraege)} "
+        f"{text}, davon {len(eigene)} "
         f"der Quelle{'n' if len(abgleich.quellen) > 1 else ''} "
         f"{quellen} ({nicht} nicht zugeordnet), {im_mitschnitt} im Mitschnitt"
     )
