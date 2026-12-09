@@ -27,6 +27,9 @@ from vdv_view.meldungen import vermerk_lesbar
 from vdv_view.perlenschnur import baue_perlenschnur
 from vdv_view.quittungen import GANZE_REGEL, VERMERK_MAX, Quittungen, quittungsdatei
 from vdv_view.rmv import Abgleich, Abruf, RmvFehler, gleiche_ab, https_abruf, lies_zugang
+from vdv_view.rtprobleme import RtProbleme, hole_probleme
+from vdv_view.rtstatistik import SCHWELLE as RT_SCHWELLE
+from vdv_view.rtstatistik import RtFehler, RtStatistik, hole_statistik
 from vdv_view.schemas import VERSIONEN, SchemaVerzeichnis
 from vdv_view.vergleich import vergleiche
 from vdv_view.werkzeug import art_name, uebersetze
@@ -52,6 +55,7 @@ vorlagen.env.filters["werkzeug_art"] = art_name
 vorlagen.env.filters["werkzeug_deutsch"] = uebersetze
 vorlagen.env.filters["id_von"] = id  # Schlüssel für Analyse.fahrt_seite
 vorlagen.env.globals["vermerk_lesbar"] = vermerk_lesbar
+vorlagen.env.globals["rt_schwelle"] = RT_SCHWELLE
 
 
 def _rmv_abruf_aus_zugang() -> Abruf | None:
@@ -62,8 +66,10 @@ def _rmv_abruf_aus_zugang() -> Abruf | None:
 def erstelle_app(
     konfiguration: Konfiguration | None = None,
     rmv_abruf: Callable[[], Abruf | None] = _rmv_abruf_aus_zugang,
+    rt_holen: Callable[[], RtStatistik] = hole_statistik,
+    rt_probleme_holen: Callable[[], RtProbleme] = hole_probleme,
 ) -> FastAPI:
-    """Erzeugt die App. Konfiguration und RMV-Abruf sind für Tests übergebbar."""
+    """Erzeugt die App. Konfiguration, RMV-Abruf und Echtzeitstatistik sind für Tests übergebbar."""
     konf = konfiguration or lade_konfiguration()
     app = FastAPI(title="VDV-View", version=__version__, docs_url=None, redoc_url=None)
     app.mount("/statisch", StaticFiles(directory=PAKET_ORDNER / "statisch"), name="statisch")
@@ -94,7 +100,12 @@ def erstelle_app(
     def startseite(request: Request) -> HTMLResponse:
         return startseite_zeigen(request)
 
-    def pruefe_mit_liste(rohdaten: list[tuple[str, bytes]], version: str) -> Analyse:
+    def pruefe_mit_liste(
+        rohdaten: list[tuple[str, bytes]],
+        version: str,
+        rt: RtStatistik | None = None,
+        rt_probleme: RtProbleme | None = None,
+    ) -> Analyse:
         """Prüfung mit Haltestellenliste und ZHV, falls eingerichtet (sonst ohne)."""
         liste = lade_liste()
         zhv = zhv_datei()
@@ -104,6 +115,8 @@ def erstelle_app(
             version,
             liste.namen if liste else None,
             zhv if zhv.exists() else None,
+            rt,
+            rt_probleme,
         )
         if liste is not None and liste.hinweis:
             analyse.hinweise.append(liste.hinweis)
@@ -150,9 +163,42 @@ def erstelle_app(
         formular = await request.form()
         version = formular.get("version")
         version = version if isinstance(version, str) and version in VERSIONEN else ""
-        analyse = await run_in_threadpool(pruefe_mit_liste, alt.rohdaten, version)
+        rt = alt.rt.statistik if alt.rt else None
+        probleme = alt.rt_probleme.seite if alt.rt_probleme else None
+        analyse = await run_in_threadpool(pruefe_mit_liste, alt.rohdaten, version, rt, probleme)
         ablage.lege_ab(analyse)
         return RedirectResponse(f"/analyse/{analyse.kennung}", status_code=303)
+
+    @app.post("/analyse/{kennung}/rtstatistik", response_model=None)
+    async def rtstatistik(kennung: str) -> Response:
+        """Beide RMV-Seiten holen und den Mitschnitt damit neu prüfen (R1–R4).
+
+        Scheitert eine Seite, wird mit der anderen geprüft; scheitern beide, bleibt alles,
+        wie es ist.
+        """
+        alt = ablage.hole(kennung)
+        if alt is None:
+            raise HTTPException(404, "Analyse nicht (mehr) vorhanden")
+        fehler: list[str] = []
+        statistik: RtStatistik | None = None
+        probleme: RtProbleme | None = None
+        try:
+            statistik = await run_in_threadpool(rt_holen)
+        except RtFehler as grund:
+            fehler.append(str(grund))
+        try:
+            probleme = await run_in_threadpool(rt_probleme_holen)
+        except RtFehler as grund:
+            fehler.append(str(grund))
+        if statistik is None and probleme is None:
+            alt.rt_fehler = " · ".join(fehler)
+            return RedirectResponse(f"/analyse/{kennung}#rtstatistik", status_code=303)
+        analyse = await run_in_threadpool(
+            pruefe_mit_liste, alt.rohdaten, alt.vorgabe, statistik, probleme
+        )
+        analyse.rt_fehler = " · ".join(fehler)
+        ablage.lege_ab(analyse)
+        return RedirectResponse(f"/analyse/{analyse.kennung}#rtstatistik", status_code=303)
 
     @app.get("/analyse/{kennung}", response_class=HTMLResponse)
     def analyse_zeigen(kennung: str, request: Request) -> HTMLResponse:

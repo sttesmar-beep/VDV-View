@@ -255,9 +255,41 @@ nicht in der ZHV (u. a. Kreisschlüssel 06435 statt 06436 für Bad Soden); Fried
 in der ZHV, 2 Ersatzhalte (Hungen Am Grenzwall, Linie 363); RMS-RBL 8.12. (216 DHIDs) ohne Befund;
 RTV2 und DFI ohne DHIDs, nicht geprüft.
 
-„Probleme je Objekt“ fasst alle Befunde mit Objekt (H1–H3, W1, C10 „Halt nicht in der Soll-Fahrt“)
+„Probleme je Objekt“ fasst alle Befunde mit Objekt (H1–H3, W1, R4, C10 „Halt nicht in der Soll-Fahrt“)
 je Quelle, Regel und Objekt zusammen; Quelle ist der Lieferant laut Mitschnitt (CSV-Spalte System,
 Event-Liste `SATELLITE_SYSTEM`).
+
+## Stufe r – Abgleich mit der RMV-Echtzeitstatistik
+Nur auf Knopfdruck (`rtstatistik.py`): die HAFAS-Seite „Realtime Statistik“ des RMV liefert je Fahrt
+die aktuelle und größte Verspätung in Minuten, den nächsten Halt (RMV-Haltnummer = 3000000 +
+Ortsnummer der DHID, Soll-Zeit) und die Fahrt-ID `MMTT-<FahrtBezeichner>#<Quelle>`. Zuordnung über
+FahrtBezeichner und Betriebstag; da FahrtBezeichner selbst `#` enthalten können, zählt jeder Anfang
+der ID bis zu einem `#`. Gleiche Bezeichner gibt es bei mehreren Quellen (echte Daten: `091226_61_7`
+bei Gass und OVG) – als Quellen des Mitschnitts gelten die, denen mehr als halb so viele Fahrten
+zugeordnet sind wie der häufigsten. Bewertet wird nur, wenn der Stand der Statistik im Mitschnitt
+liegt (bis 10 min nach dem Ende).
+
+| Nr | Regel | Kapitel | Schwere | Ab | Status |
+|---|---|---|---|---|---|
+| R1 | Verspätung laut RMV weicht ab 3 min von der Verspätung im Mitschnitt ab – am nächsten Halt der RMV (über die Ortsnummer, sonst über die Soll-Zeit), aus der letzten Meldung bis zum Stand; RMV mit Verspätung ab 3 min, Mitschnitt ohne Prognose zählt ebenfalls | RMV | Hinweis | alle | umgesetzt (mit Test) |
+| R2 | Fahrt ist laut Mitschnitt zum Stand unterwegs (Meldung bis 10 min davor oder danach, Stand zwischen erster und letzter Sollzeit + 10 min, fällt nicht aus), fehlt aber in der Statistik; nur Ansicht „alle Fahrten“ | RMV | Warnung | alle | umgesetzt (mit Test) |
+| R3 | Fahrt steht in der RMV-Liste „Nicht gefundene Fahrten“; mit Meldung der RMV und Zeit des letzten Problems; an der letzten Meldung der Fahrt bis zu diesem Zeitpunkt | RMV | Warnung (aktuell nicht zugeordnet), Hinweis (trotz Problem zugeordnet) | alle | umgesetzt (mit Test) |
+| R4 | Halt- oder Gleis-Zeile der Rohdaten ist dort rot markiert (die RMV kann sie nicht umschlüsseln); am IstHalt der Fahrt (Ortsnummer, sonst Soll-Zeit), mit Objekt = HaltID | RMV | Warnung | alle | umgesetzt (mit Test) |
+
+„Nicht gefundene Fahrten“ (`rtprobleme.py`, `staType=trouble`): je Fahrt ID, Quelle mit Quellnummer
+(= `source_idx` im RTCockpit), zugeordnet ja/nein, letztes Problem, Meldung und die Rohzeilen (Halt-Zeile
+`Haltnummer 0HHMM …`, Gleis `*GL Haltnummer Gleis …`); rot = Zeile, an der die Zuordnung scheitert.
+Quellen des Mitschnitts: die der Verspätungsseite und alle, bei denen eine Problem-ID zu einer Fahrt
+passt. Fahrten dieser Quellen, die im Mitschnitt fehlen, stehen nur in der Übersicht.
+Gegenprobe Seite vom 09.12. 11:24 (327 Fahrten, 229 nicht zugeordnet, 19 Quellen): DBRM 33_214 und
+33_215 mit Halt 003017518 Gleis 2 rot („Rohdaten nicht konvertierbar“) – derselbe Halt, den RTCockpit
+als CONVERT/STOP meldet; der Halt davor ist der Ersatzhalt 003047112.
+
+RMV-Fahrten der Quellen des Mitschnitts, die im Mitschnitt fehlen, sind kein Befund (der Mitschnitt
+kann gefiltert sein); sie stehen im Prüfergebnis unter „RMV-Echtzeitstatistik“. Ansicht „nur
+verspätete“: kein R2, keine fehlenden Fahrten. Gegenprobe: Seite vom 09.12. 11:14 (1402 verspätete
+Fahrten, 46 Provider) gegen Frieda Gass 09:30 – 2 Bezeichner gefunden, davon einer bei einer fremden
+Quelle; Stand außerhalb des Mitschnitts, daher nichts bewertet.
 
 ## Stufe w – Meldungen des Überwachungswerkzeugs (Datendrehscheibe)
 Nur mit CSV-Export: Zeilen ohne VDV-XML (Ereignisart nicht EXTERNAL_MSG/DATA_REPLY_MSG). Kein

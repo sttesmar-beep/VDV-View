@@ -60,6 +60,8 @@ from vdv_view.pruefung import (
     vermutete_version,
 )
 from vdv_view.regelkatalog import katalog
+from vdv_view.rtprobleme import ProblemAbgleich, RtProbleme, gleiche_probleme_ab
+from vdv_view.rtstatistik import RtAbgleich, RtStatistik, gleiche_ab
 from vdv_view.schemas import SchemaVerzeichnis, VersionsErgebnis, erkenne_version
 from vdv_view.sollfahrten import SollFahrt, pruefe_soll_ist, sammle_sollfahrten
 from vdv_view.werkzeug import (
@@ -189,6 +191,11 @@ class Analyse:
     # ZHV: Ergebnis in einem Satz und Haltestellennamen der ZHV (DHID → Name) für die Objekttabelle
     zhv_info: str = ""
     zhv_namen: dict[str, str] = field(default_factory=dict, repr=False)
+    # RMV-Echtzeitstatistik: Abgleich (R1, R2), Fehler beim letzten Abruf, gewählte Version
+    rt: RtAbgleich | None = field(default=None, repr=False)
+    rt_probleme: ProblemAbgleich | None = field(default=None, repr=False)  # R3, R4
+    rt_fehler: str = ""
+    vorgabe: str = ""
 
     @cached_property
     def werkzeug(self) -> list[Werkzeugereignis]:
@@ -372,11 +379,15 @@ def analysiere(
     version: str = "",
     liste: Mapping[str, str] | None = None,
     zhv: Path | None = None,
+    rt: RtStatistik | None = None,
+    rt_probleme: RtProbleme | None = None,
 ) -> Analyse:
     """Führt alle Schritte aus. Wirft EinleseFehler, wenn nichts lesbar ist.
 
     `liste`: Haltestellennamen (HaltID → Name) für Halte, die im Mitschnitt keinen Namen haben.
     `zhv`: Datei des zentralen Haltestellenverzeichnisses für H1–H3 (ohne: nicht geprüft).
+    `rt`: RMV-Echtzeitstatistik für R1 und R2 (ohne: nicht geprüft).
+    `rt_probleme`: RMV „Nicht gefundene Fahrten“ für R3 und R4 (ohne: nicht geprüft).
     """
     beginn = time.perf_counter()
     eingaben: list[Eingabe] = []
@@ -433,6 +444,14 @@ def analysiere(
         sortiere([w for e in eingaben for w in e.werkzeug]), telegramme, fahrten, namen, a2
     )
     befunde += pruefe_ursache_doppelt(befunde, telegramme, neustarts(telegramme))
+    rt_abgleich = gleiche_ab(rt, fahrten, telegramme, namen) if rt is not None else None
+    if rt_abgleich is not None:
+        befunde += rt_abgleich.befunde
+    p_abgleich = None
+    if rt_probleme is not None:
+        quellen = rt_abgleich.eigene if rt_abgleich else None
+        p_abgleich = gleiche_probleme_ab(rt_probleme, fahrten, telegramme, namen, quellen)
+        befunde += p_abgleich.befunde
     ordne_befunde(fahrten, befunde)
     zaehle_zustaende(fahrten, telegramme)
     dauer = time.perf_counter() - beginn
@@ -451,6 +470,9 @@ def analysiere(
         namen_info=namen_info(halte, aus_mitschnitt, liste or {}),
         sollfahrten=sollfahrten,
         zhv_info=zhv_info(zhv_daten, halte, h_befunde),
+        rt=rt_abgleich,
+        rt_probleme=p_abgleich,
+        vorgabe=version,
         zhv_namen={
             b.objekt: zhv_daten.eintraege[station].name
             for b in h_befunde

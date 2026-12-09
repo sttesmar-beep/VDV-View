@@ -36,6 +36,11 @@
   · <a href="/analyse/{{ analyse.kennung }}/fahrt/{{ index }}/rmv">aktualisieren</a></p>
   {% if rmv.nur_rmv %}<p class="gedaempft">Nur beim RMV, nicht im Mitschnitt: {{ rmv.nur_rmv|map(attribute='name')|join(', ') }}</p>{% endif %}
 {% endif %}
+{% if analyse.rt %}{% set rt = analyse.rt.je_fahrt.get(f.schluessel) %}
+  <p class="rtinfo"><strong>RMV-Echtzeitstatistik</strong> <span class="gedaempft">(Stand {{ analyse.rt.statistik.stand|ortszeit('%H:%M') }})</span>:
+  {% if rt %}aktuell <span class="rt-wert {{ 'anders' if rt.auffaellig else 'gleich' }}">{{ rt.rmv.aktuell }} min</span>, max. {{ rt.rmv.maximal }} min, nächster Halt {{ rt.rmv.halt_name }} ({{ rt.rmv.art }} {{ rt.rmv.zeit|ortszeit('%H:%M') }}) · Mitschnitt dort {{ '%d min'|format(rt.mitschnitt_min) if rt.mitschnitt_min is not none else ('ohne Prognose' if rt.gemeldet else 'ohne Meldung bis zum Stand') if rt.halt_id else '– Halt nicht zugeordnet' }} <span class="gedaempft">· ID {{ rt.rmv.kennung }}</span>
+  {% else %}<span class="gedaempft">Fahrt nicht in der Statistik</span>{% endif %}</p>
+{% endif %}
 </section>
 
 {% if p.fahrt_befunde %}

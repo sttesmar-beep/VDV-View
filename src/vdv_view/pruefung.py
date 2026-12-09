@@ -486,6 +486,27 @@ def pruefe_plausibilitaet(telegramme: list[Telegramm]) -> list[Befund]:
 # Befunde, deren Text je eine Fahrt nennt, werden je Linie zu einer Gruppe: Regel → (Muster, Text);
 # der Text darf Gruppen des Musters verwenden (\1, siehe re.Match.expand)
 JE_LINIE: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
+    "R3": (
+        (
+            re.compile(
+                r"^(RMV ordnet die Fahrt nicht zu|RMV-Zuordnungsproblem, Fahrt inzwischen "
+                r"zugeordnet): .* – („[^“]*“)"
+            ),
+            r"\1 – \2",
+        ),
+    ),
+    "R1": (
+        (
+            re.compile(r"^Verspätung weicht von der RMV-Echtzeitstatistik ab: "),
+            "Verspätung weicht von der RMV-Echtzeitstatistik ab",
+        ),
+    ),
+    "R2": (
+        (
+            re.compile(r"^Fahrt fehlt in der RMV-Echtzeitstatistik: "),
+            "Fahrt fehlt in der RMV-Echtzeitstatistik – Zuordnung bei der RMV prüfen",
+        ),
+    ),
     "C2": ((re.compile(r"^Prognose springt zurück: "), "Prognose springt zurück"),),
     "C8": (
         (

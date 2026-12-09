@@ -32,6 +32,18 @@
   </td></tr>
   {% if analyse.namen_info %}<tr><th scope="row">Haltestellennamen</th><td>{{ analyse.namen_info }}</td></tr>{% endif %}
   {% if analyse.zhv_info %}<tr><th scope="row">Haltestellenverzeichnis</th><td>{{ analyse.zhv_info }}</td></tr>{% endif %}
+  <tr id="rtstatistik"><th scope="row">RMV-Echtzeitstatistik</th><td>
+    {% if analyse.rt or analyse.rt_probleme %}{% if analyse.rt %}Verspätungen: {{ analyse.rt.info }}{% endif %}{% if analyse.rt_probleme %}{% if analyse.rt %}<br>{% endif %}Nicht gefundene Fahrten: <a href="#rtprobleme">{{ analyse.rt_probleme.info }}</a>{% endif %}{% else %}<span class="gedaempft">nicht abgeglichen – holt die RMV-Seiten „Verspätungen“ und „Nicht gefundene Fahrten“: Verspätung je Fahrt (R1, R2) und Fahrten/Halte, die die RMV nicht zuordnen kann (R3, R4); sinnvoll für einen Mitschnitt von eben</span>{% endif %}
+    {% if analyse.rt_fehler %}<div class="hinweise rmv-fehler" role="alert">{{ analyse.rt_fehler }}</div>{% endif %}
+    <form class="inline" action="/analyse/{{ analyse.kennung }}/rtstatistik" method="post">
+      <button type="submit">RMV-Echtzeitstatistik {{ 'neu holen' if analyse.rt or analyse.rt_probleme else 'holen' }}</button>
+    </form>
+    {% if analyse.rt and analyse.rt.fehlt_im_mitschnitt %}
+    <details><summary>{{ analyse.rt.fehlt_im_mitschnitt|length }} RMV-Fahrt{{ 'en' if analyse.rt.fehlt_im_mitschnitt|length != 1 }} der Quelle{{ 'n' if analyse.rt.quellen|length != 1 }} {{ analyse.rt.quellen|map('first')|join(', ') }} {{ 'fehlt' if analyse.rt.fehlt_im_mitschnitt|length == 1 else 'fehlen' }} im Mitschnitt</summary>
+      <ul>{% for r in analyse.rt.fehlt_im_mitschnitt %}<li>{{ r.linie }} · {{ r.kennung }} · {{ r.aktuell }} min · nächster Halt {{ r.halt_name }} ({{ r.art }} {{ r.zeit|ortszeit('%H:%M') }})</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </td></tr>
   <tr><th scope="row">Dauer</th><td>{{ '%.1f'|format(analyse.dauer_sekunden) }} s</td></tr>
 </table>
 {% if andere %}
@@ -77,7 +89,39 @@
 {% endif %}
 
 {% if analyse.objekt_probleme %}
-<h2 id="objekte">Probleme je Objekt <span class="gedaempft">({{ analyse.objekt_probleme|length }}) – Halte und Linien mit Befunden (ZHV H1–H3, Zuordnungsfehler W1, Halt nicht in der Soll-Fahrt C10), je Quelle, Regel und Objekt</span></h2>
+{% if analyse.rt_probleme %}{% set rp = analyse.rt_probleme %}
+<h2 id="rtprobleme">Bei der RMV nicht zugeordnet <span class="gedaempft">– RMV „Nicht gefundene Fahrten“, nur Quellen des Mitschnitts; rot = Rohzeile, an der die Zuordnung scheitert (Regeln R3, R4)</span></h2>
+<p>{{ rp.info }}</p>
+{% if rp.halte %}
+<table class="liste" id="rtproblemhalte">
+  <thead><tr><th>Halt (RMV)</th><th>Halt im Mitschnitt</th><th>Gleis</th><th class="zahl">Fahrten</th><th>Meldung der RMV</th></tr></thead>
+  <tbody>
+  {% for h in rp.halte %}<tr><td>{{ h.halt_nr }}</td><td>{{ h.halt_id or '–' }}{% if h.name %} <span class="gedaempft">{{ h.name }}</span>{% endif %}</td><td>{{ h.gleise|join(', ') or '–' }}</td><td class="zahl">{{ h.fahrten }}</td><td>{{ h.meldungen|join('; ') }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% if rp.eintraege %}
+<table class="liste" id="rtproblemfahrten">
+  <thead><tr><th>Linie</th><th>Fahrt im Mitschnitt</th><th>RMV-Fahrt-ID</th><th>Quelle (RMV)</th><th>Zustand</th><th>letztes Problem</th><th>Meldung der RMV</th><th>Rohzeilen</th></tr></thead>
+  <tbody>
+  {% for e in rp.eintraege %}{% set pr = e.problem %}
+  <tr>
+    <td>{{ pr.linie }}</td>
+    <td>{% if e.fahrt %}<a href="/analyse/{{ analyse.kennung }}/fahrt/{{ e.fahrt_seite }}">{{ e.fahrt.fahrt }}</a>{% else %}<span class="gedaempft">nicht im Mitschnitt</span>{% endif %}</td>
+    <td>{{ pr.kennung }}</td><td>{{ pr.quelle }}</td>
+    <td>{% if pr.gematcht %}<span class="marke-schwere hinweis">zugeordnet</span>{% else %}<span class="marke-schwere warnung">nicht zugeordnet</span>{% endif %}</td>
+    <td>{{ pr.zeit|ortszeit('%d.%m. %H:%M') }}</td><td>{{ pr.meldung }}</td>
+    <td><details><summary>{% for z in pr.markiert %}{{ z.text }}{% if not loop.last %} · {% endif %}{% else %}{{ pr.zeilen|length }} Zeilen{% endfor %}</summary>
+      <pre class="rohzeilen">{% for z in pr.zeilen %}{% if z.markiert %}<span class="rot">{{ z.text }}</span>{% if z.anmerkung %}  ← {{ z.anmerkung }}{% endif %}{% else %}{{ z.text }}{% endif %}
+{% endfor %}</pre></details></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endif %}
+
+<h2 id="objekte">Probleme je Objekt <span class="gedaempft">({{ analyse.objekt_probleme|length }}) – Halte und Linien mit Befunden (ZHV H1–H3, Zuordnungsfehler W1, Halt nicht in der Soll-Fahrt C10, RMV kann Halt nicht umschlüsseln R4), je Quelle, Regel und Objekt</span></h2>
 <table class="liste objekte" id="objekttabelle">
   <thead><tr><th>Quelle</th><th>Regel</th><th>Typ</th><th>Objekt</th><th class="zahl">Fahrten</th><th class="zahl">Befunde</th><th>Linien</th><th>Zeitraum</th></tr></thead>
   <tbody>
@@ -300,10 +344,10 @@
 </form>
 <table class="liste sortierbar" id="fahrtentabelle">
   <thead>
-  <tr class="gruppen"><th colspan="6"></th><th colspan="6" class="gruppe">Halte je Perlenfarbe</th><th colspan="2"></th><th colspan="3" class="gruppe">Befunde</th><th></th></tr>
+  <tr class="gruppen"><th colspan="6"></th><th colspan="6" class="gruppe">Halte je Perlenfarbe</th><th colspan="{{ 3 if analyse.rt else 2 }}"></th><th colspan="3" class="gruppe">Befunde</th><th></th></tr>
   <tr><th>Linie</th><th>Richtung</th><th>Fahrt</th><th>Betriebstag</th><th class="zahl">Meldungen</th><th class="zahl">Halte</th>
   {% for z, name in perlen.items() %}<th class="zahl perlenspalte" title="Halte: {{ name }}" aria-label="Halte: {{ name }}"><span class="perle {{ z }}"></span></th>{% endfor %}
-  <th>Erste Meldung</th><th>Letzte Meldung</th><th class="zahl">Fehler</th><th class="zahl">Warn.</th><th class="zahl">Hinw.</th><th>Kennzeichen</th></tr></thead>
+  <th>Erste Meldung</th><th>Letzte Meldung</th>{% if analyse.rt %}<th class="zahl" title="Verspätung laut RMV-Echtzeitstatistik; rot: weicht ab {{ rt_schwelle }} min vom Mitschnitt ab">RMV</th>{% endif %}<th class="zahl">Fehler</th><th class="zahl">Warn.</th><th class="zahl">Hinw.</th><th>Kennzeichen</th></tr></thead>
   <tbody>
   {% for f in analyse.fahrten %}
   {% set fz = f.zaehler_schwere %}
@@ -312,6 +356,7 @@
     <td class="zahl">{{ f.meldungen|length }}</td><td class="zahl">{{ f.zustaende.values()|sum }}</td>
     {% for z, name in perlen.items() %}<td class="zahl perlenspalte" data-wert="{{ f.zustaende[z] }}">{% if f.zustaende[z] %}<span class="zahlperle {{ z }}" title="{{ f.zustaende[z] }} Halte: {{ name }}">{{ f.zustaende[z] }}</span>{% endif %}</td>{% endfor %}
     <td data-wert="{{ f.erste.isoformat() if f.erste else '' }}">{{ f.erste|ortszeit('%H:%M:%S') }}</td><td data-wert="{{ f.letzte.isoformat() if f.letzte else '' }}">{{ f.letzte|ortszeit('%H:%M:%S') }}</td>
+    {% if analyse.rt %}{% set rt = analyse.rt.je_fahrt.get(f.schluessel) %}<td class="zahl" data-wert="{{ rt.rmv.aktuell if rt else -1 }}">{% if rt %}<span class="rt-wert {{ 'anders' if rt.auffaellig else 'gleich' }}" title="RMV aktuell {{ rt.rmv.aktuell }} min, max. {{ rt.rmv.maximal }} min, nächster Halt {{ rt.rmv.halt_name }} ({{ rt.rmv.art }} {{ rt.rmv.zeit|ortszeit('%H:%M') }}); Mitschnitt {{ '%d min'|format(rt.mitschnitt_min) if rt.mitschnitt_min is not none else 'ohne Prognose' }}{% if not rt.halt_id %} (Halt nicht zugeordnet){% endif %}">{{ rt.rmv.aktuell }} min</span>{% else %}<span class="gedaempft" title="nicht in der RMV-Echtzeitstatistik">–</span>{% endif %}</td>{% endif %}
     <td class="zahl{{ ' fehlerzahl' if fz['Fehler'] }}">{{ fz['Fehler'] or '' }}</td><td class="zahl">{{ fz['Warnung'] or '' }}</td><td class="zahl">{{ fz['Hinweis'] or '' }}</td>
     <td>{% if f.faellt_aus %}<span class="marke-schwere warnung">fällt aus</span>{% endif %}{% if f.zusatzfahrt %} <span class="marke-schwere hinweis">Zusatzfahrt</span>{% endif %}</td>
   </tr>

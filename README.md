@@ -99,7 +99,23 @@ Zeilen der Haltestellen im Mitschnitt (gut 1 s für die ganze ZHV). Im Prüferge
 „Haltestellenverzeichnis“, wie viele DHIDs geprüft wurden. Die ZHV gehört wie alle echten Daten nicht
 ins Repository.
 
-**Probleme je Objekt** (im Prüfergebnis über den Befunden): Befunde zu Halten und Linien (H1–H3,
+**RMV-Echtzeitstatistik** (Knopf im Prüfergebnis, nur auf dem Notebook): holt die öffentliche
+HAFAS-Seite „Realtime Statistik“ des RMV (Ansicht „alle Fahrten“, ohne Schlüssel; andere Adresse in
+`VDV_VIEW_RTSTATISTIK`, nur https) und prüft den Mitschnitt damit neu. Jede RMV-Fahrt-ID
+(`MMTT-<FahrtBezeichner>#<Quelle>`) wird über FahrtBezeichner und Betriebstag einer Fahrt des
+Mitschnitts zugeordnet. Die Fahrtenliste zeigt dann die RMV-Verspätung (rot bei Abweichung), die
+Fahrtseite dazu den nächsten Halt und die Verspätung dort im Mitschnitt. Regeln R1 (Verspätung weicht
+ab 3 min ab) und R2 (Fahrt unterwegs, fehlt aber bei der RMV); RMV-Fahrten derselben Quelle, die im
+Mitschnitt fehlen, stehen aufklappbar unter „RMV-Echtzeitstatistik“. Die Seite zeigt nur den
+aktuellen Stand – sinnvoll ist der Abgleich für einen Mitschnitt, der bis eben läuft.
+Derselbe Knopf holt auch die Seite „Nicht gefundene Fahrten“ (`staType=trouble`, Adresse in
+`VDV_VIEW_RTPROBLEME`): Fahrten, die die RMV nicht oder nur mit Problemen zuordnen kann, mit Grund und
+den Rohzeilen, die bei der RMV ankamen; die Zeile, an der es scheitert, ist rot. Für die Quellen des
+Mitschnitts zeigt der Abschnitt „Bei der RMV nicht zugeordnet“ alle diese Fahrten und die markierten
+Halte; im Mitschnitt markieren R3 (Fahrt) und R4 (Halt bzw. Gleis, mit Objekt für „Probleme je
+Objekt“, also neben dem ZHV-Ergebnis) die Stellen.
+
+**Probleme je Objekt** (im Prüfergebnis über den Befunden): Befunde zu Halten und Linien (H1–H3, R4,
 Zuordnungsfehler W1, Halt nicht in der Soll-Fahrt C10) je Quelle (Lieferant laut Mitschnitt), Regel und
 Objekt – mit Anzahl Fahrten und Befunde, Linien und Zeitraum; aufgeklappt der Text und die Fahrten.
 
